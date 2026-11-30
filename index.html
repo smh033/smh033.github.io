@@ -9164,7 +9164,11 @@ const XM_GIFTS=[
    whose name starts with XMAS). Until there are enough, a skin gift waits and is handed over when one exists. */
 const XM_SKIN_IDS=['xmas-frosty','xmas-krampus','xmas-kevin','xmas-charlie-brown','xmas-grinch','xmas-scrooge'];
 function xmSkinPool(){const ids=XM_SKIN_IDS.slice();try{for(const k of SKINS.list||[])if(/^(XMAS|CHRISTMAS)/i.test(k.name||'')&&!ids.includes(k.id))ids.push(k.id);}catch(e){}return ids.filter(id=>(SKINS.list||[]).some(k=>k.id===id));}
-function xmGiveSkin(x){const own=skinsUnlocked(),free=xmSkinPool().filter(id=>!own.includes(id));if(!free.length){x.pend=(x.pend||0)+1;return null;}const id=free[0];unlockSkin(id);return id;}
+/* skins locked to one reward: the Dec 25 gift always gives the Grinch, the PLAY 25 GAMES challenge always gives Scrooge.
+   The other skin gifts hand out the rest of the pool in order and never give these two. */
+const XM_SKIN_BIG='xmas-grinch',XM_SKIN_CH='xmas-scrooge';
+function xmGiveSkin(x,want){if(want&&xmSkinPool().includes(want)){unlockSkin(want);return want;}
+ const own=skinsUnlocked(),free=xmSkinPool().filter(id=>!own.includes(id)&&id!==XM_SKIN_BIG&&id!==XM_SKIN_CH);if(!free.length){x.pend=(x.pend||0)+1;return null;}const id=free[0];unlockSkin(id);return id;}
 function xmPendCheck(){if(!XMAS)return;const x=xmGet();let got=[];while(x.pend>0){const id=xmGiveSkin(Object.assign({},x,{pend:0}));if(!id)break;x.pend--;got.push(id);}if(got.length){xmPut(x);toast('GIFT SKIN UNLOCKED: '+got.map(id=>((SKINS.list.find(k=>k.id===id)||{}).name||id).toUpperCase()).join(', '));}}
 function xmGiftTxt(g){return g.t==='coins'?g.n+' COINS':g.t==='c2'?'2X COINS · '+g.n+'H':g.t==='xp'?'2X XP · '+g.n+'H':g.t==='ball'?BALLS[XM_BALL0+g.n].n+' BALL':g.t==='skin'?'PLAYER SKIN':'THE BIG ONE';}
 function xmOpen(day){const x=xmGet(),g=XM_GIFTS[day-1];if(!g||x.op[day]||day>xmDay())return null;const H=3600e3,now=NOW(),out=[];
@@ -9174,7 +9178,7 @@ function xmOpen(day){const x=xmGet(),g=XM_GIFTS[day-1];if(!g||x.op[day]||day>xmD
  else if(g.t==='xp'){boost('xp',g.n);out.push('2X XP FOR '+g.n+' HOURS');}
  else if(g.t==='ball'){const i=XM_BALL0+g.n;if(!x.balls.includes(i))x.balls.push(i);out.push(BALLS[i].n+' BALL');}
  else if(g.t==='skin'){const id=xmGiveSkin(x);out.push(id?'SKIN: '+((SKINS.list.find(k=>k.id===id)||{}).name||id).toUpperCase():'PLAYER SKIN (COMING SOON)');}
- else if(g.t==='big'){bpTokAdd(g.n);boost('c2',24*7);boost('xp',24*7);for(let i=0;i<4;i++)if(!x.balls.includes(XM_BALL0+i))x.balls.push(XM_BALL0+i);const id=xmGiveSkin(x);
+ else if(g.t==='big'){bpTokAdd(g.n);boost('c2',24*7);boost('xp',24*7);for(let i=0;i<4;i++)if(!x.balls.includes(XM_BALL0+i))x.balls.push(XM_BALL0+i);const id=xmGiveSkin(x,XM_SKIN_BIG);
   out.push('+'+g.n+' COINS','2X COINS + 2X XP FOR A WEEK','EVERY CHRISTMAS BALL',id?'SKIN: '+((SKINS.list.find(k=>k.id===id)||{}).name||id).toUpperCase():'A LEGENDARY SKIN · ARRIVES WHEN THE CHRISTMAS SKINS DROP');}
  x.op[day]=out;xmPut(x);return out;}
 function xmReady(){if(!XMAS)return 0;const x=xmGet(),d=Math.min(25,xmDay());let n=0;for(let i=1;i<=d;i++)if(!x.op[i])n++;return n;}
@@ -9217,7 +9221,7 @@ function xmRwTxt(r){return r.coins?r.coins+' COINS':r.c2?'2X COINS '+r.c2+'H':r.
 function xmAfterGame(g){if(!XMAS)return;const x=xmGet(),msgs=[],H=3600e3,now=NOW();g=Object.assign({snow:!!(M&&M.wx==='snow')},g);
  for(const c of XM_CH){const st=x.ch[c.id]||(x.ch[c.id]={n:0,done:false});if(st.done)continue;st.n+=Math.max(0,Math.round(c.add(g)||0));
   if(st.n>=c.need){st.n=c.need;st.done=true;const r=c.rw;if(r.coins)bpTokAdd(r.coins);if(r.c2)x.c2=Math.max(x.c2||0,now)+r.c2*H;if(r.xp)x.xp=Math.max(x.xp||0,now)+r.xp*H;
-   if(r.ball!=null&&!x.balls.includes(XM_BALL0+r.ball))x.balls.push(XM_BALL0+r.ball);if(r.skin)xmGiveSkin(x);msgs.push('HOLIDAY CHALLENGE DONE: '+c.txt+' · '+xmRwTxt(r));}}
+   if(r.ball!=null&&!x.balls.includes(XM_BALL0+r.ball))x.balls.push(XM_BALL0+r.ball);if(r.skin)xmGiveSkin(x,XM_SKIN_CH);msgs.push('HOLIDAY CHALLENGE DONE: '+c.txt+' · '+xmRwTxt(r));}}
  xmPut(x);msgs.forEach((m,i)=>setTimeout(()=>toast(m),6000+i*2400));}
 function xmChHTML(){const x=xmGet();return`<div class="mp" style="width:520px;gap:6px">${ttl('HOLIDAY CHALLENGES',true)}<div class="s7 dim" style="text-align:center">ALL DECEMBER · PROGRESS ADDS UP OVER YOUR GAMES</div>
  ${XM_CH.map(c=>{const st=x.ch[c.id]||{n:0},p=Math.min(1,st.n/c.need);return`<div class="row" style="gap:8px;align-items:center"><span style="width:250px" class="s7 ${st.done?'grt':''}">${st.done?'✓ ':''}${c.txt}</span><div class="bar" style="flex:1"><i style="width:${p*100}%"></i></div><span class="s6 dim" style="width:60px;text-align:right">${c.need>1?Math.floor(st.n).toLocaleString()+'/'+c.need.toLocaleString():''}</span><span class="s6 yl" style="width:100px;text-align:right">${xmRwTxt(c.rw)}</span></div>`;}).join('')}
