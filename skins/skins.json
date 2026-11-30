@@ -19,6 +19,7 @@
     { "id": "xmas-frosty", "name": "FROSTY", "file": "xmas-frosty.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true },
     { "id": "xmas-krampus", "name": "KRAMPUS", "file": "xmas-krampus.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true },
     { "id": "xmas-kevin", "name": "KEVIN", "file": "xmas-kevin.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true },
-    { "id": "xmas-charlie-brown", "name": "CHARLIE BROWN", "file": "xmas-charlie-brown.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true }
+    { "id": "xmas-charlie-brown", "name": "CHARLIE BROWN", "file": "xmas-charlie-brown.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true },
+    { "id": "xmas-grinch", "name": "THE GRINCH", "file": "xmas-grinch.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true }
   ]
 }
