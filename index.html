@@ -9162,7 +9162,7 @@ const XM_GIFTS=[
  {t:'big',n:2500}];
 /* character skins for the gift days: Christmas skins added later in the fitter get ids listed here (or any skin
    whose name starts with XMAS). Until there are enough, a skin gift waits and is handed over when one exists. */
-const XM_SKIN_IDS=['xmas-frosty','xmas-krampus','xmas-kevin','xmas-charlie-brown','xmas-grinch'];
+const XM_SKIN_IDS=['xmas-frosty','xmas-krampus','xmas-kevin','xmas-charlie-brown','xmas-grinch','xmas-scrooge'];
 function xmSkinPool(){const ids=XM_SKIN_IDS.slice();try{for(const k of SKINS.list||[])if(/^(XMAS|CHRISTMAS)/i.test(k.name||'')&&!ids.includes(k.id))ids.push(k.id);}catch(e){}return ids.filter(id=>(SKINS.list||[]).some(k=>k.id===id));}
 function xmGiveSkin(x){const own=skinsUnlocked(),free=xmSkinPool().filter(id=>!own.includes(id));if(!free.length){x.pend=(x.pend||0)+1;return null;}const id=free[0];unlockSkin(id);return id;}
 function xmPendCheck(){if(!XMAS)return;const x=xmGet();let got=[];while(x.pend>0){const id=xmGiveSkin(Object.assign({},x,{pend:0}));if(!id)break;x.pend--;got.push(id);}if(got.length){xmPut(x);toast('GIFT SKIN UNLOCKED: '+got.map(id=>((SKINS.list.find(k=>k.id===id)||{}).name||id).toUpperCase()).join(', '));}}
