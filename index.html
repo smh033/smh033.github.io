@@ -673,6 +673,10 @@ const NFL_FIELD_LOGOS=Object.create(null);
 const NFL_FIELD_LOGO_PENDING=new Set();
 const NFL_FIELD_LOGO_FAILED=new Set();
 const CUST_LOGO={};   /* team -> uploaded logo: yours, plus the other coaches' in an online league */
+/* LEAGUE REBRANDS: a team's identity changed for everyone in one online league (keyed by league code, then team id).
+   A coach's own EDIT TEAM changes still win over these. */
+const LEAGUE_REBRAND={ZVTADK:{30:{city:'San Jose',nick:'Prospectors',abbr:'SJ',c1:'#13294B',c2:'#F2A900',logo:'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNjAiIGhlaWdodD0iMTYwIiB2aWV3Qm94PSIwIDAgMTYwIDE2MCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjRkZEMTVDIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjRTA5NDAwIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHBhdGggZD0iTTgwIDYgTDE0NiAzMCBMMTQwIDk2IFExMzIgMTMyIDgwIDE1NCBRMjggMTMyIDIwIDk2IEwxNCAzMCBaIiBmaWxsPSIjMEIxQjMzIiBzdHJva2U9InVybCgjZykiIHN0cm9rZS13aWR0aD0iNyIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjxwYXRoIGQ9Ik04MCAxOCBMMTM1IDM4IEwxMzAgOTQgUTEyMyAxMjQgODAgMTQyIFEzNyAxMjQgMzAgOTQgTDI1IDM4IFoiIGZpbGw9IiMxMzI5NEIiLz48ZyBzdHJva2U9IiMwQjFCMzMiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PGcgdHJhbnNmb3JtPSJyb3RhdGUoLTM4IDgwIDgwKSI+PHJlY3QgeD0iNzYiIHk9IjM2IiB3aWR0aD0iOCIgaGVpZ2h0PSI5MCIgcng9IjMiIGZpbGw9IiNDOUEwNkEiLz48cGF0aCBkPSJNNjAgNDYgUTgwIDMyIDEwMCA0NiBMOTcgNTIgUTgwIDQxIDYzIDUyIFoiIGZpbGw9IiNFOEU4RUMiLz48L2c+PGcgdHJhbnNmb3JtPSJyb3RhdGUoMzggODAgODApIj48cmVjdCB4PSI3NiIgeT0iMzYiIHdpZHRoPSI4IiBoZWlnaHQ9IjkwIiByeD0iMyIgZmlsbD0iI0M5QTA2QSIvPjxwYXRoIGQ9Ik02MCA0NiBRODAgMzIgMTAwIDQ2IEw5NyA1MiBRODAgNDEgNjMgNTIgWiIgZmlsbD0iI0U4RThFQyIvPjwvZz48L2c+PHBhdGggZD0iTTgwIDY0IEw4NC41IDc3IEw5OCA3NyBMODcgODUgTDkxIDk4IEw4MCA5MCBMNjkgOTggTDczIDg1IEw2MiA3NyBMNzUuNSA3NyBaIiBmaWxsPSJ1cmwoI2cpIiBzdHJva2U9IiMwQjFCMzMiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjx0ZXh0IHg9IjgwIiB5PSIxMzIiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJBcmlhbCBCbGFjayxBcmlhbCxIZWx2ZXRpY2Esc2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjkwMCIgZm9udC1zaXplPSIyNCIgZmlsbD0idXJsKCNnKSIgc3Ryb2tlPSIjMEIxQjMzIiBzdHJva2Utd2lkdGg9IjEuMiIgbGV0dGVyLXNwYWNpbmc9IjIiPlNKPC90ZXh0Pjwvc3ZnPgo='}}};
+function rebrandOf(t){const c=L&&L.online&&L.online.code,r=c&&LEAGUE_REBRAND[c];return r&&r[t]||null;}
 function loadFieldLogo(teamId){
  if(CUST_LOGO[teamId]){const im=NFL_FIELD_LOGOS[teamId];return im&&im.complete&&im.naturalWidth?im:null;}   /* an uploaded logo */
  if(NFL_FIELD_LOGOS[teamId]&&NFL_FIELD_LOGOS[teamId].complete&&NFL_FIELD_LOGOS[teamId].naturalWidth)return NFL_FIELD_LOGOS[teamId];
@@ -922,6 +926,8 @@ function applyCustomTeam(){
  /* uploaded logos: yours, and in an online league every other coach's too (their seat carries it), so both players see both */
  const want={};if(c&&c.logo&&u!=null)want[u]=c.logo;
  if(L&&L.seats)for(const k in L.seats){const o=L.seats[k].custom;if(+k!==u&&o&&o.logo&&TEAMS[+k])want[+k]=o.logo;}
+ const rb=L&&L.online&&LEAGUE_REBRAND[L.online.code];
+ if(rb)for(const k in rb){const tt=TEAMS[+k],cu=custOf(+k);if(!tt||!cu)continue;if(cu.city)tt.city=cu.city;if(cu.nick)tt.nickname=cu.nick;tt.name=tt.city+' '+tt.nickname;if(cu.logo&&!want[+k])want[+k]=cu.logo;}
  const mini=t=>{for(const k in LOGO_MINI)if(k.startsWith(t+'|'))delete LOGO_MINI[k];};let ch=false;
  for(const t in CUST_LOGO)if(CUST_LOGO[t]!==want[t]){delete CUST_LOGO[t];delete NFL_FIELD_LOGOS[t];NFL_FIELD_LOGO_FAILED.delete(+t);mini(t);ch=true;}
  for(const t in want)if(CUST_LOGO[t]!==want[t]){const src=CUST_LOGO[t]=want[t];mini(t);const im=new Image();im.onload=()=>{mini(t);if(M&&M.fieldCvs)M.fieldCvs=[];};im.src=src;NFL_FIELD_LOGOS[t]=im;ch=true;}
@@ -7737,7 +7743,7 @@ let OL=null,OL_ERR='',OLG=null;
 function humans(){return L&&L.seats?Object.keys(L.seats).map(Number).sort((a,b)=>a-b):L?[L.user]:[];}
 function isHuman(t){return !!L&&(L.seats?!!L.seats[t]:t===L.user);}
 function seatOf(t){if(!L)return null;if(t===L.user)return L;return L.seats&&L.seats[t]||null;}
-function custOf(t){const s=seatOf(t);return s?s.custom||null:null;}
+function custOf(t){const s=seatOf(t),o=s?s.custom||null:null,r=rebrandOf(t);if(!r)return o;if(!o)return r;const m=Object.assign({},r);for(const k in o)if(o[k]!=null&&o[k]!=='')m[k]=o[k];return m;}
 /* run fn as if team t's coach were on this device (their coins, offseason screen...), then put everything back */
 function olAs(t,fn){
  if(!L.seats||t===L.user)return fn();const S=L.seats[t];if(!S)return;
