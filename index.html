@@ -612,6 +612,12 @@ const HALLOWEEN=(()=>{const q=(location.search.match(/[?&]halloween=([01])/)||[]
    (xmas.html → ?xmas=1), where the day can be picked by hand to try the gift calendar. */
 const XMAS_LIVE=true,XMAS_TEST=/[?&]xmas=1\b/.test(location.search);
 const XMAS=XMAS_TEST||(XMAS_LIVE&&new Date().getMonth()===11);
+/* CHRISTMAS UPDATE PART 2 countdown on the title screen, under MERRY CHRISTMAS. Gone by itself once it's reached. */
+const XM2_AT=Date.parse('2026-12-07T07:00:00-05:00');
+function xm2Txt(){const ms=XM2_AT-Date.now();if(ms<=0)return'';const t=Math.floor(ms/1000),d=Math.floor(t/86400),h=Math.floor(t%86400/3600),m=Math.floor(t%3600/60),sc=t%60,z=n=>String(n).padStart(2,'0');
+ return(d?d+'D ':'')+z(h)+'H '+z(m)+'M '+z(sc)+'S';}
+function xm2HTML(){const t=XMAS&&xm2Txt();return t?`<div class="col ctr" style="gap:3px;margin-top:2px"><div class="s7" style="color:#9fe0ff">❄ CHRISTMAS UPDATE PART 2 ❄</div><div class="s10 yl xm2cd" style="letter-spacing:1px">${t}</div></div>`:'';}
+setInterval(()=>{const els=document.querySelectorAll('.xm2cd');if(!els.length)return;const t=xm2Txt();els.forEach(e=>{if(t)e.textContent=t;else e.parentNode.remove();});},1000);
 const THANKS=!XMAS&&(()=>{const q=(location.search.match(/[?&]thanksgiving=([01])/)||[])[1];return q?q==='1':new Date().getMonth()===10;})();
 const TG_COL=['#e2462a','#f5a623','#c8641c','#8a2a12','#e0b84a'];
 /* one pixel maple leaf as an SVG data url, in color c */
@@ -2821,7 +2827,7 @@ SCR.title=()=>{
  const sv=hasSave()?loadSave():null;
  const show=[0,13,22,30,17,4].map((t,i)=>{const lk={helm:TEAMS[t].c1,stripe:TEAMS[t].c2,jersey:TEAMS[t].c1,trim:TEAMS[t].c2,pants:'#e2e2e2',socks:TEAMS[t].c1,skin:SKIN[i%6],key:'t'+t+i};const cc=document.createElement('canvas');cc.width=40;cc.height=40;const g=cc.getContext('2d');g.drawImage(sprite(lk,{u:2,face:i<3?1:-1}),-28,-32);return`<img class="ava" src="${cc.toDataURL()}" width="40" height="40">`;}).join('');
  return`<div class="screen" style="align-items:center;justify-content:center;gap:${XMAS?9:12}px;${XMAS?'padding-top:14px':''}" data-a="egg4">
-  <div data-a="egg2" style="cursor:default">${ttl('RETRO',true)}</div><div class="row" style="gap:14px">${HALLOWEEN?hwPumpkin(4,1):XMAS?xmTree(2):THANKS?tgTurkey(3):''}<div style="font-size:32px;text-shadow:3px 3px 0 var(--nv);line-height:1;cursor:default" data-a="egg">FOOTBALL</div>${HALLOWEEN?hwPumpkin(4,1):XMAS?xmTree(2):THANKS?tgTurkey(3,1):''}</div>${HALLOWEEN?'<div class="s7 yl">HAPPY HALLOWEEN</div>':XMAS?'<div class="s7 yl">MERRY CHRISTMAS</div>':THANKS?'<div class="s7 yl">HAPPY THANKSGIVING</div>':''}
+  <div data-a="egg2" style="cursor:default">${ttl('RETRO',true)}</div><div class="row" style="gap:14px">${HALLOWEEN?hwPumpkin(4,1):XMAS?xmTree(2):THANKS?tgTurkey(3):''}<div style="font-size:32px;text-shadow:3px 3px 0 var(--nv);line-height:1;cursor:default" data-a="egg">FOOTBALL</div>${HALLOWEEN?hwPumpkin(4,1):XMAS?xmTree(2):THANKS?tgTurkey(3,1):''}</div>${HALLOWEEN?'<div class="s7 yl">HAPPY HALLOWEEN</div>':XMAS?'<div class="s7 yl">MERRY CHRISTMAS</div>'+xm2HTML():THANKS?'<div class="s7 yl">HAPPY THANKSGIVING</div>':''}
   <div class="row" style="gap:10px;cursor:default" data-a="egg3">${show}</div>
   <div class="col" style="align-items:center;gap:8px">
    ${sv?`<button class="bt y big" data-a="cont">CONTINUE · SLOT ${SLOT} · ${esc(saveTeamName(sv.user,sv.cfbTeams).toUpperCase())} Y${sv.season}</button>`:''}
