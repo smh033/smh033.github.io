@@ -610,7 +610,7 @@ const SHOP_ON=TEST_SITE||(()=>{try{return localStorage.getItem('rf_rel')==='1';}
 const HALLOWEEN=(()=>{const q=(location.search.match(/[?&]halloween=([01])/)||[])[1];return q?q==='1':new Date().getMonth()===9;})();if(HALLOWEEN)document.body.classList.add('hw');
 /* CHRISTMAS: XMAS_LIVE=true turns it on for everyone in December. Until then it only runs on the owner's test site
    (xmas.html → ?xmas=1), where the day can be picked by hand to try the gift calendar. */
-const XMAS_LIVE=false,XMAS_TEST=/[?&]xmas=1\b/.test(location.search);
+const XMAS_LIVE=true,XMAS_TEST=/[?&]xmas=1\b/.test(location.search);
 const XMAS=XMAS_TEST||(XMAS_LIVE&&new Date().getMonth()===11);
 const THANKS=!XMAS&&(()=>{const q=(location.search.match(/[?&]thanksgiving=([01])/)||[])[1];return q?q==='1':new Date().getMonth()===10;})();
 const TG_COL=['#e2462a','#f5a623','#c8641c','#8a2a12','#e0b84a'];
