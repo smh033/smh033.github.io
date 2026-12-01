@@ -4052,9 +4052,9 @@ const DOME=['DET','MIN','NO','ATL','IND','HOU','LV','ARI','LA','LAC','DAL'];
    in late-autumn cold-weather games. */
 const SNOWBELT=['BUF','GB','CLE','PIT','CHI','DEN','NE'],MIDCOLD=['CIN','KC','NYG','NYJ','NJ','NY','PHI','BAL','WAS'];
 function pickWeather(home){
+ if(XMAS)return'snow';   /* CHRISTMAS: every game is a snow game, domes and the WEATHER setting included */
  {const a=arc();if(a&&a.wx!=='auto')return a.wx;}
  const ab=abbr(home);if(DOME.includes(ab)&&!T(home).college)return'dome';
- if(XMAS)return'snow';   /* CHRISTMAS: every outdoor game is a snow game */
  const wk=L.phase==='PO'?19+(L.po?L.po.cur:0):myWk(),late=clamp((wk-9)/9,0,1);   // 0 until week 9, 1 by the playoffs
  const snowP=SNOWBELT.includes(ab)?(late>0?0.08+0.5*late:0):MIDCOLD.includes(ab)?0.03+0.3*late:(ab==='SEA'||ab==='TEN')?0.08*late:0;
  const rainP=ab==='SEA'?0.32:COLD.includes(ab)?0.14+0.08*late:['MIA','TB','JAX','CAR'].includes(ab)?0.16:0.1;
@@ -8382,7 +8382,7 @@ SCR.practice=()=>{const s=UI.sub;if(s.op==null)s.op=pracScout();
 ACT.pracOp=d=>{const s=UI.sub;let t=s.op;do{t=(t+ +d.d+32)%32;}while(t===L.user);s.op=t;render();};
 ACT.pracGo=d=>{const D=PRAC_DRILLS.find(x=>x.k===d.k),op=UI.sub.op;if(!D)return;UI.modal=null;
  startMatch({h:L.user,a:op,hs:null,as:null,prac:1},null);
- Object.assign(M,{prac:{D,reps:0,att:0,cmp:0,yds:0,td:0,to:0,stops:0,fga:0,fgm:0,long:0,fgi:0},rival:false,night:null,wx:'clear',wind:0,parts:[],ezStands:null,fieldCvs:[],clock:3600,qtr:1});
+ Object.assign(M,{prac:{D,reps:0,att:0,cmp:0,yds:0,td:0,to:0,stops:0,fga:0,fgm:0,long:0,fgi:0},rival:false,night:null,wx:XMAS?'snow':'clear',wind:0,parts:XMAS?Array.from({length:150},()=>({x:rnd(0,CW),y:rnd(0,CH),s:rnd(0.6,1.4)})):[],ezStands:null,fieldCvs:[],clock:3600,qtr:1});
  M.ov=null;pracNext();};
 /* set up the next rep */
 function pracNext(){if(!M||!M.prac)return;const P=M.prac,D=P.D;
