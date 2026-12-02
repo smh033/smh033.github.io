@@ -647,7 +647,7 @@ function colDist(a,b){const x=parseInt(a.slice(1),16),y=parseInt(b.slice(1),16);
 const ROMAN=n=>{const m=[[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']];let s='';for(const[v,r]of m)while(n>=v){s+=r;n-=v;}return s;};
 
 /* ---------- CONFIG (edit names here) ---------- */
-const CFG={champ:'SUPER BOWL',game:'RETRO FOOTBALL',startYear:2026,saveKey:'pixelGridiron_v2',cap:210,capMax:360,capStep:5,capCost:10};
+const CFG={champ:'SUPER BOWL',game:'RETRO FOOTBALL',startYear:2026,saveKey:'pixelGridiron_v2',cap:210,capMax:360,capStep:10,capCost:10};
 const DIVS=['EAST','NORTH','SOUTH','WEST'];
 /* Official NFL franchise identities. Team IDs and order intentionally stay
    stable so existing Pixel Gridiron saves keep pointing at the same clubs. */
