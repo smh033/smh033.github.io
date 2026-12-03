@@ -857,6 +857,9 @@ function arcadeHTML(back){const a=Object.assign({},ARC_DEF,L.settings.arc||{}),r
  ${opt('turbo','TURBO SPEED',[[false,'OFF'],[true,'ON']])}</div>
  <div class="row"><div class="sp"></div><button class="bt y" data-a="${back==='h2h'?'close':'settings'}">DONE</button></div></div>`;}
 /* EXTREME vs you: the computer's defense gets its own extra edge on top of the hard settings */
+/* a person is playing the defense: you, or (online, on the host's device) your friend. The defense helps that
+   only a person gets (tighter man coverage, closing on a man who got behind, diving tackles, sacks) count for both */
+const hDef=()=>!!(M&&(M.def||netHost()));
 const xd=()=>!!(M&&!M.def&&L&&L.settings&&L.settings.diff===4&&!(OLG&&OLG.live)&&!L.net);
 /* EXTREME, computer on offense (you're defending): a sharper QB, harder runners. Only the computer's players change. */
 const xo=()=>!!(M&&M.def&&L&&L.settings&&L.settings.diff===4&&!(OLG&&OLG.live)&&!L.net);
@@ -6079,7 +6082,7 @@ function upDef(f,dt){
     keeping contain a few yards off the passer, so the RB slips out the back side */
  if(M.trick&&M.trick.fool>0&&!M.thrown&&f.man&&M.trick.bite.includes(f.man)){const q=trickBiteTarget();if(q){const sd=f.y<q.y?-1:1;steer(f,q.x+2.5,q.y+sd*3.2,f.spd*0.9,f.acc,dt);return;}}
  /* zone coverage (defense mode calls): sit in the area, shade the nearest receiver, break on the throw */
- if(f.zone&&!M.thrown&&M.play==='pass'&&!(M.def&&f===M.ctl)&&M.pt>0.6&&(f.zsw||0)<=M.pt){f.zsw=M.pt+0.12;   /* smart zone: a receiver running free with nobody near him gets picked up man-to-man by the closest zone defender who isn't busy */
+ if(f.zone&&!M.thrown&&M.play==='pass'&&!(M.def&&f===M.ctl)&&!(!M.def&&f===M.rctl&&netRActive())&&M.pt>0.6&&(f.zsw||0)<=M.pt){f.zsw=M.pt+0.12;   /* smart zone: a receiver running free with nobody near him gets picked up man-to-man by the closest zone defender who isn't busy */
   let best=null,bo=5;for(const o of M.O){if(!SKILL.includes(o.role)||o===M.qb||o.pblk||!o.route||o.x<M.los+1)continue;let dm=99;for(const d of M.D){if(d.role==='DL'||d.blitz)continue;dm=Math.min(dm,Math.hypot(d.x-o.x,d.y-o.y));}if(dm>bo){bo=dm;best=o;}}
   if(best){let near=null,nd=1e9;for(const d of M.D){if(!d.zone||d.blitz||(M.def&&d===M.ctl))continue;const dd=Math.hypot(d.x-best.x,d.y-best.y);if(dd<nd){nd=dd;near=d;}}
    const busy=M.O.some(o=>o!==best&&SKILL.includes(o.role)&&o.route&&!o.pblk&&Math.hypot(o.x-f.x,o.y-f.y)<4);
@@ -6103,9 +6106,9 @@ function upDef(f,dt){
   // receiver sitting down in a curl: defender recovers to a spot behind him, he doesn't teleport onto his hip
   if(parked){steer(f,Math.min(m.x+0.6,119.5),m.y+(M.qb?(M.qb.y-m.y)*0.04:0),f.spd*0.95,f.acc*1.2,dt);return;}
   /* your defenders (defense mode) close back on a receiver who has gotten behind them */
-  const trail=M.def&&m.x>f.x-0.3&&d2(f,m)<5?1.09:1;
+  const trail=hDef()&&m.x>f.x-0.3&&d2(f,m)<5?1.09:1;
   const te=m.role==='TE'&&f.role!=='DL',rb=m.role==='RB'&&f.role==='LB',sp=te||rb?Math.max(f.spd,m.spd*(te?1.1:m.x<M.los+1?1.2:1.05)):f.spd,ac=te||rb?Math.max(f.acc,21):f.acc,gap=Math.hypot(f.x-m.x,f.y-m.y),ld=te?(gap>1.5?clamp(gap/sp,0.1,0.8):0.04):rb?clamp(gap/sp,0.2,1.2):0.1;   /* whoever has the TE (the safety on a blitz too) cuts him off once he's behind instead of chasing his back on crossers */   /* the linebacker on the tight end stays on his hip and keeps pace (TEs were running free); on the back he takes an angle to where he's going (screens and swings) */
-  steer(f,Math.min(m.x+m.vx*ld+(M.def?cush*0.6:cush)*(te?0.25:rb?0:1)*(M.custF?0.6:1)*(xd()?0.35:1),119.5),m.y+m.vy*ld,sp*0.97*trail*(M.custF?1.06:1)*(xd()?1.13:1),ac*(xd()?1.3:1),dt);return;}   /* custom plays: cover men play a step tighter and quicker */
+  steer(f,Math.min(m.x+m.vx*ld+(hDef()?cush*0.6:cush)*(te?0.25:rb?0:1)*(M.custF?0.6:1)*(xd()?0.35:1),119.5),m.y+m.vy*ld,sp*0.97*trail*(M.custF?1.06:1)*(xd()?1.13:1),ac*(xd()?1.3:1),dt);return;}   /* custom plays: cover men play a step tighter and quicker */
  steer(f,f.x,f.y,0,10,dt);
 }
 function doCatch(f,bp){
@@ -6229,11 +6232,11 @@ function maybeDefDive(f,dt){
 function stepDefDive(f,dt){
  f.dive-=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;const c=M.carrier;
  if(c&&!f.dtk&&!(c.dive>0)&&!(c.hurdle>0)&&!(c.down>0)&&d2(f,c)<1.05){f.dtk=true;
-  const pt=clamp(0.62+(A(f,'tkl')-A(c,'str'))*0.03+(c.jk>0?-0.25:0)+(c.role==='QB'&&!M.scramble?0.1:0)+(M.def?0.1:0),0.3,0.9);
+  const pt=clamp(0.62+(A(f,'tkl')-A(c,'str'))*0.03+(c.jk>0?-0.25:0)+(c.role==='QB'&&!M.scramble?0.1:0)+(hDef()?0.1:0),0.3,0.9);
   if(Math.random()<pt){c.down=1;M.shake=4;sfx('hit');pop('DIVING TACKLE!',c.x,c.y,'#ff8a8a');creditD(f,'tkl',4);endPlay('tackle',c.x+0.3,c.y);return true;}
   pop('MISSED!',c.x,c.y,'#7fffd4');hurdle(c);xpG(c.pl,2);}
  if(!c&&!f.dtk&&M.play==='pass'&&!M.thrown&&M.qb&&!(M.qb.down>0)&&d2(f,M.qb)<1.15){const q=M.qb;f.dtk=true;
-  if(f.side==='D'&&(M.def||Math.random()<0.7)){M.aim=null;q.down=1;M.shake=5;sfx('hit');cr(q.pl,'sacked',1);pop('SACK!',q.x,q.y,'#ff8a8a');creditD(f,'sck',8);creditD(f,'tkl',0);endPlay('sack',q.x,q.y);return true;}}
+  if(f.side==='D'&&(hDef()||Math.random()<0.7)){M.aim=null;q.down=1;M.shake=5;sfx('hit');cr(q.pl,'sacked',1);pop('SACK!',q.x,q.y,'#ff8a8a');creditD(f,'sck',8);creditD(f,'tkl',0);endPlay('sack',q.x,q.y);return true;}}
  if(f.dive<=0){f.dive=0;f.vx=f.vy=0;f.stun=1.0;f.down=1.0;}
  return false;
 }
@@ -7378,7 +7381,7 @@ function rctlMove(f,dt){M.rAt=M.pt;if(netRActive()){M.rTouch=M.plays;M.rTouchF=f
 function rctlPre(dt){const v=M.rjoy,f=M.rctl;if(!f)return;const sp=6.5*v.m,nx=clamp(f.x+v.x*sp*dt,M.los+(f.role==='DL'?0.9:1.2),Math.min(119,M.los+30)),ny=clamp(f.y+v.y*sp*dt,1,52.3),dx=nx-f.x,dy=ny-f.y;
  f.x=nx;f.y=ny;f.moved=true;/* zone stays put (like Madden): his line points to its centre */preAnim(f,dx,dy,dt);}
 function netSwitch(x,y){const t=x!=null?{x,y}:M.carrier||(M.ball&&M.ball.F?(M.primary||{x:M.ball.F.x1,y:M.ball.F.y1}):M.qb);if(!t)return;netEnsureKeys();
- let best=null,bd=1e9;for(const f of M.D){if(f.role==='DL'||f.eng||f.stun>0||(f.down>0&&!(f.dive>0)))continue;const d=Math.hypot(f.x-t.x,f.y-t.y);if(d<bd){bd=d;best=f;}}
+ let best=null,bd=1e9;for(const f of M.D){if(f===M.rctl||f.role==='DL'||f.eng||f.stun>0||(f.down>0&&!(f.dive>0)))continue;const d=Math.hypot(f.x-t.x,f.y-t.y);if(d<bd){bd=d;best=f;}}
  if(best){M.rctl=best;M.rkey=best.key;}}   /* the defender nearest the ball (or the receiver it's thrown to); if that's already you, you stay on him */
 function netThrow(tx,ty,bu){const q=M.qb;if(!q)return;M.passBullet=!!bu;let best=null;const gx0=wx(tx)-wx(q.x),gy0=wy(ty)-wy(q.y),l0=Math.hypot(gx0,gy0)||1;
  for(let pull=PASS.PULL_MIN;pull<=PASS.PULL_MAX+10;pull+=3){const a={sx:320,sy:200,cx:320-gx0/l0*pull,cy:200-gy0/l0*pull};const ai=aimInfo(a);if(ai.run)continue;const e=Math.hypot(ai.tx-tx,ai.ty-ty);if(!best||e<best.e)best={e,ai};}
@@ -7468,7 +7471,7 @@ function netHostMsg(m){
   if(m.t==='joy'){M.rjoy={x:+m.x||0,y:+m.y||0,m:+m.m||0,rt:performance.now()};if(M.rjoy.m>0.05)M.rAt=M.pt;return;}
   if(m.t==='tap'&&live&&M.rctl){M.rAt=M.pt;ctlTap(M.rctl);return;}
   if(m.t==='ball'&&live&&M.rctl){ballAct(m.k,M.rctl);return;}
-  if(m.t==='sw'&&live){netSwitch();return;}
+  if(m.t==='sw'&&live){const all=[...M.O,...M.D],f=m.i!=null?all[m.i]:null;if(f&&M.D.includes(f)){netEnsureKeys();M.rctl=f;M.rkey=f.key;}else netSwitch();return;}   /* the guest says which defender he switched to (newer guests); older guests: the host picks */
   if(m.t==='dive'&&live&&M.play==='intret'&&M.carrier&&M.carrier.side==='D'){dive(M.carrier);return;}
  }
 }
@@ -7596,7 +7599,8 @@ function netApply(dt){dt=dt||0.016;const B=NET.buf;if(!B.length)return;const rt=
  const gdef=!s.def;M.def=gdef;{let ud=NET.gdir==='L'?-1:1;if(NET.gdir==='S'&&s.q>=3)ud=-ud;M.udir=ud;M.dir=gdef?-ud:ud;}   /* the guest's own throwing direction */
  M.to=s.gt;M.oto=s.ht;M.cp=s.gcp;M.runoff=s.ro;M.tbOK=!!s.tk&&!gdef;M.land=s.la?{x:s.la[0],y:s.la[1]}:null;M.kr=at(s.kr);
  if(!gdef&&s.cl)M.called=s.cl;
- M.carrier=at(s.c);M.qb=at(s.qb);M.rb=at(s.rb);M.ctl=gdef?(s.pl==='intret'&&M.carrier&&M.carrier.side==='D'?M.carrier:at(s.rc)):null;M.chaser=!gdef?at(s.ch):null;
+ M.carrier=at(s.c);M.qb=at(s.qb);M.rb=at(s.rb);M.ctl=gdef?(s.pl==='intret'&&M.carrier&&M.carrier.side==='D'?M.carrier:at(s.rc)):null;
+ if(gdef&&NET.selI!=null&&M.ctl!==M.carrier){if(s.rc===NET.selI||performance.now()-NET.selT>Math.min(1500,(NET.rtt||0)+500))NET.selI=null;else if(pup[NET.selI])M.ctl=pup[NET.selI];}   /* you just switched: keep showing your pick until the host has it */M.chaser=!gdef?at(s.ch):null;
  M.ball=s.b?Object.assign({},s.b):null;
  if(M.ball&&!M.ball.done){const nb=eb&&eb.s.b;if(nb&&nb.x1===s.b.x1&&nb.y1===s.b.y1)M.ball.t=s.b.t+(nb.t-s.b.t)*u;else M.ball.t=s.b.t+Math.max(0,rt-ea.tm)/1000;}
  M.loose=s.lo?Object.assign({},s.lo):null;if(M.loose&&eb&&eb.s.lo){M.loose.x+=(eb.s.lo.x-s.lo.x)*u;M.loose.y+=(eb.s.lo.y-s.lo.y)*u;M.loose.z+=(eb.s.lo.z-s.lo.z)*u;}
@@ -7664,7 +7668,10 @@ function netInit(){
   M.aim=null;M.input=null;});
  netWrap('ctlTap',()=>{netSend({t:'tap'});});
  netWrap('ballAct',(o,k)=>{netSend({t:'ball',k});pop(k==='catch'?'CATCH!':'SWAT!',M.ctl?M.ctl.x:M.los,M.ctl?M.ctl.y:26,k==='catch'?'#7dff8a':'#ff8a8a');});
- netWrap('switchCtl',()=>{netSend({t:'sw'});});
+ netWrap('switchCtl',()=>{const pup=NET.pup||[],t=M.carrier||(M.ball&&M.ball.x1!=null?{x:M.ball.x1,y:M.ball.y1}:M.qb);let best=-1,bd=1e9;
+  if(t)pup.forEach((f,i)=>{if(!f||f.side!=='D'||f===M.ctl||f.role==='DL'||f.stun>0||(f.down>0&&!(f.dive>0)))return;const d=Math.hypot(f.x-t.x,f.y-t.y);if(d<bd){bd=d;best=i;}});
+  if(best<0){netSend({t:'sw'});return;}
+  M.ctl=pup[best];NET.selI=best;NET.selT=performance.now();sfx('tick');netSend({t:'sw',i:best});});   /* no waiting for the host: you're on him now, the host catches up */
  netWrap('defSelectAt',(o,px,py,rad)=>{const f=o(px,py,rad);if(f&&f.key)netSend({t:'sel',k:f.key});return f;});
  netWrap('timeout',()=>{if(M.phase==='pre'&&M.to>0&&M.runoff>0&&M.clock>0)netSend({t:'to'});});
  netWrap('changePlay',()=>{if(M.phase==='pre'&&M.cp>0&&!M.conv){netSend({t:'cp'});sfx('tick');}});
