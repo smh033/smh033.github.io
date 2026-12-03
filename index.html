@@ -4380,7 +4380,7 @@ function setupTrick(name){
  const keep=(f,k,r,ins)=>{if(!f||!r||!RT[k][r])return;const sx=f.x,sy=f.y;setRoute(f,k,r,ins);f.x=sx;f.y=sy;};
  const sideW=M.w1&&M.w2?((M.w2.y>M.w1.y)===(s>0)?M.w2:M.w1):(M.w2||M.w1),otherW=sideW===M.w1?M.w2:M.w1;
  const path=(f,pts)=>{if(!f)return;f.route=pts.map((p,i)=>({x:clamp(p[0],0.5,119.5),y:clamp(p[1],2,51),stop:i===pts.length-1&&p[2]!==0}));f.ri=0;f.rlen=f.route.length;};
- const T0={name,t:P0.t,s,steps:[],i:0,stage:'wait',ft:0,fool:2.1,decoy:q,bite:[],final:'pass',oq:q,biteRun:false};
+ const T0={name,t:P0.t,s,steps:[],i:0,stage:'wait',ft:0,fool:1.5,decoy:q,bite:[],final:'pass',oq:q,biteRun:false};
  const rbRoute=r=>keep(M.rb,'RB',r,r==='leak'?s:-1);
  // routes for players outside the trick
  const routeOthers=(skip)=>{if(!skip.includes(M.w1))keep(M.w1,'WR',R.w1||'go',1);if(!skip.includes(M.w2))keep(M.w2,'WR',R.w2||'go',-1);if(!skip.includes(M.te))keep(M.te,'TE',R.te||'seam',-1);if(!skip.includes(M.rb)&&R.rb)rbRoute(R.rb);};
@@ -4407,6 +4407,9 @@ function setupTrick(name){
   path(M.rb,[[bo+1.5,qy+s*1,0],[bo+3,qy+s*1.5]]);
   T0.steps=[{to:sideW,at:0.55}];T0.final='carry';T0.decoy=M.rb;T0.bite=[M.rb,M.te,sideW];T0.biteRun=true;T0.runTo=qy-s*17;routeOthers([sideW,M.rb]);
  }
+ /* balance: on a pass trick only the men handling the ball draw the bite. A receiver running a route keeps his
+    defender (biting on route runners left the TE / WR / leaking back wide open on every trick in head to head) */
+ if(T0.final==='pass'){const inT=new Set(T0.steps.map(x=>x.to));T0.bite=T0.bite.filter(p=>p&&inT.has(p));}
  M.trick=T0;M.called=name;}
 function trickBusy(){return !!(M&&M.trick&&M.trick.stage!=='ready');}
 function upTrick(dt){const T0=M.trick;if(!T0)return;if(T0.fool>0)T0.fool-=dt;if(T0.stage==='ready'||M.thrown||M.carrier)return;
@@ -4414,11 +4417,16 @@ function upTrick(dt){const T0=M.trick;if(!T0)return;if(T0.fool>0)T0.fool-=dt;if(
  if(T0.stage==='wait'){if(M.pt>=st.at){T0.stage='fly';T0.ft=0;T0.from={x:q.x,y:q.y};T0.hand=d2(q,st.to)<2.2;T0.T=T0.hand?0.12:clamp(Math.hypot(st.to.x-q.x,st.to.y-q.y)/16,0.2,0.5);T0.prev=q;sfx(T0.hand?'tick':'kick');}return;}
  if(T0.stage==='fly'){T0.ft+=dt;if(T0.ft<T0.T)return;const to=st.to;M.qb=to;T0.i++;
   if(!T0.hand)pop(T0.i===1&&T0.t==='flea'?'HANDOFF':T0.i>1&&T0.t==='flea'?'FLEA FLICKER!':'PITCH!',to.x,to.y,'#ffe94a');else if(T0.t==='reverse'&&T0.i===2)pop('REVERSE!',to.x,to.y,'#ffe94a');
-  if(T0.leak&&T0.i===1){const o=T0.oq;o.role='TE';o.route=[{x:clamp(o.x+3,0,119),y:clamp(o.y-T0.s*7,2,51)},{x:clamp(o.x+28,0,119),y:clamp(o.y-T0.s*15,2,51)}];o.ri=0;o.rlen=2;}
+  if(T0.leak&&T0.i===1){const o=T0.oq;o.role='TE';o.route=[{x:clamp(o.x+3,0,119),y:clamp(o.y-T0.s*7,2,51)},{x:clamp(o.x+28,0,119),y:clamp(o.y-T0.s*15,2,51)}];o.ri=0;o.rlen=2;trickLeakCover(o);}
   if(T0.i<T0.steps.length){T0.stage='wait';return;}
   T0.stage='ready';T0.readyAt=M.pt;
   if(T0.final==='carry'){to.route=null;setCarrier(to);to.ty=clamp(T0.runTo,3,50.3);M.qb=T0.oq;}
   else{to.route=null;to.face=1;sfx('catch');}}}
+/* throwback: the QB who leaks out gets a man on him (nobody used to cover him, so he was open every time).
+   The closest linebacker or corner who isn't on a route runner (or the closest one at all) picks him up. */
+function trickLeakCover(o){const free=d=>!(M.def&&d===M.ctl)&&d.role!=='DL'&&d.role!=='S';let best=null,bd=1e9;
+ for(const pass of[0,1])if(!best)for(const d of M.D){if(!free(d))continue;const m=d.man,busy=m&&m!==o&&(m===M.qb||(m.route&&m.route.length));if(!pass&&busy)continue;if(pass&&m===M.qb)continue;const dd=Math.hypot(d.x-o.x,d.y-o.y);if(dd<bd){bd=dd;best=d;}}
+ if(best){best.man=o;best.blitz=false;best.zone=null;best.zt=null;}}
 function trickBiteTarget(){const T0=M.trick;if(!T0)return null;if(T0.biteRun)return T0.decoy;return T0.stage==='fly'?T0.steps[T0.i].to:M.qb;}
 function drawTrickBall(){const T0=M.trick;if(!T0||T0.stage!=='fly')return;const w=T0.steps[T0.i].to,u=clamp(T0.ft/T0.T,0,1);
  drawBallAt(T0.from.x+(w.x-T0.from.x)*u,T0.from.y+(w.y-T0.from.y)*u,1.4+Math.sin(u*Math.PI)*(T0.hand?0.2:1.6),M.tt*20);}
