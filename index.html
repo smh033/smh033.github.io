@@ -4449,6 +4449,10 @@ const CPO_KEYS=['w1','w2','te','rb'],CPO_KIND={w1:'WR',w2:'WR',te:'TE',rb:'RB',o
 /* linemen can run a route too (TE routes or one you draw), but at most CP_OLR of them: the rest block.
    They keep their own speed and hands (slow, not used to catching), and fewer blockers means less time to throw. */
 const CPL_KEYS=['o0','o1','o2'],CPL_DEF={o0:[-0.7,-1.7],o1:[-0.7,0],o2:[-0.7,1.7]},CP_OLR=2;
+/* fair numbers: the defense has 5 cover men (2 corners, 2 linebackers, a safety), so a play sends out at most
+   CP_RMAX players, the same as a normal play (WR, WR, TE, RB). A lineman can only go out if the TE or RB stays in to block. */
+const CP_RMAX=4;
+const cpSkillOut=r=>r.filter(v=>v!=='block').length;
 const cpIsOL=k=>CPL_KEYS.includes(k);
 const CPO_DEF={w1:[-0.8,-14],w2:[-0.8,14],te:[-0.9,3.5],rb:[-5.2,1.9]};
 const CPO_LIM={w1:{x:[-2.5,-0.8],y:[6,22]},w2:{x:[-2.5,-0.8],y:[6,22]},te:{x:[-2.5,-0.9],y:[2.6,9]},rb:{x:[-7,-3],y:[0,3.5]}};
@@ -4481,8 +4485,8 @@ function cpSanO(o){if(!o||typeof o!=='object')return null;const n=cpName(o.n);if
  for(const k of CPO_KEYS){const p=o.f&&Array.isArray(o.f[k])?o.f[k]:CPO_DEF[k];f[k]=cpSpotO(k,p[0],p[1],f);}
  CPO_KEYS.forEach((k,i)=>{let v=o.r&&o.r[i];if(v==='draw'){const P=cpSanPath(k,f[k],o.d&&o.d[k]);if(P){d[k]=P;if(o.ds&&o.ds[k])ds[k]=1;}else v=null;}
   r.push(cpRoutes(k).includes(v)?v:(k==='te'?'seam':k==='rb'?'check':'go'));});
- const l={};let nl=0;
- for(const k of CPL_KEYS){let v=o.l&&o.l[k];if(!v||v==='block')continue;if(nl>=CP_OLR)break;
+ const l={},olMax=Math.max(0,Math.min(CP_OLR,CP_RMAX-cpSkillOut(r)));let nl=0;
+ for(const k of CPL_KEYS){let v=o.l&&o.l[k];if(!v||v==='block')continue;if(nl>=olMax)break;
   if(v==='draw'){const P=cpSanPath(k,CPL_DEF[k],o.d&&o.d[k]);if(!P)continue;d[k]=P;if(o.ds&&o.ds[k])ds[k]=1;}else if(!RT.TE[v])continue;
   l[k]=v;nl++;}
  return{n,f,r,d,ds,l};}
@@ -4554,6 +4558,7 @@ function pdNewO(){return{n:'',f:JSON.parse(JSON.stringify(CPO_DEF)),r:['go','sla
 const pdStart=(C,k)=>cpIsOL(k)?CPL_DEF[k]:C.f[k];
 function pdGetR(C,k){return cpIsOL(k)?((C.l&&C.l[k])||'block'):C.r[CPO_KEYS.indexOf(k)];}
 const pdOLN=(C,skip)=>CPL_KEYS.filter(x=>x!==skip&&C.l&&C.l[x]&&C.l[x]!=='block').length;
+const pdOut=C=>cpSkillOut(C.r)+pdOLN(C);   /* players running a route */
 function pdNewT(){return{n:'',f:'rb',t:'flea',s:1,r:{w1:'go',w2:'post',te:'seam'}};}
 const pdNewX=()=>PD.side==='o'?pdNewO():PD.side==='t'?pdNewT():pdNewD();
 const pdList=()=>PD.side==='o'?'o':PD.side==='t'?'t':'d';
@@ -4564,8 +4569,8 @@ ACT.pdNew=()=>{PD.cur=pdNewX();PD.edit=-1;PD.sel=null;PD.drawK=null;render();};
 ACT.pdLoad=d=>{const L0=cpGet()[pdList()],x=L0[+d.i];if(!x)return;PD.cur=JSON.parse(JSON.stringify(x));if(PD.side==='o'){PD.cur.d=PD.cur.d||{};PD.cur.ds=PD.cur.ds||{};PD.cur.l=PD.cur.l||{};}PD.edit=+d.i;PD.sel=null;PD.drawK=null;render();};
 ACT.pdBack=()=>go(PD.back&&SCR[PD.back]&&PD.back!=='game'?PD.back:'title');
 ACT.pdRoute=d=>{const k=PD.sel,i=CPO_KEYS.indexOf(k),C=PD.cur;
- if(cpIsOL(k)){C.l=C.l||{};if(d.v!=='block'&&pdOLN(C,k)>=CP_OLR){toast('ONLY '+CP_OLR+' LINEMEN CAN RUN ROUTES');return;}if(d.v==='block')delete C.l[k];else C.l[k]=d.v;}
- else{if(i<0)return;C.r[i]=d.v;}
+ if(cpIsOL(k)){C.l=C.l||{};if(d.v!=='block'&&pdGetR(C,k)==='block'){if(pdOLN(C,k)>=CP_OLR){toast('ONLY '+CP_OLR+' LINEMEN CAN RUN ROUTES');return;}if(pdOut(C)>=CP_RMAX){toast('ONLY '+CP_RMAX+' PLAYERS CAN GO OUT · SET THE TE OR RB TO BLOCK FIRST');return;}}if(d.v==='block')delete C.l[k];else C.l[k]=d.v;}
+ else{if(i<0)return;if(d.v!=='block'&&C.r[i]==='block'&&pdOut(C)>=CP_RMAX){toast('ONLY '+CP_RMAX+' PLAYERS CAN GO OUT · SEND A LINEMAN BACK TO BLOCK FIRST');return;}C.r[i]=d.v;}
  if(d.v==='draw'){C.d=C.d||{};C.ds=C.ds||{};if(!C.d[k])C.d[k]=[];PD.drawK=k;}else PD.drawK=null;pdDraw();};
 ACT.pdDrawUndo=()=>{const k=PD.drawK,C=PD.cur;if(k&&C.d[k])C.d[k].pop();pdDraw();};
 ACT.pdDrawClr=()=>{const k=PD.drawK,C=PD.cur;if(k)C.d[k]=[];pdDraw();};
@@ -4678,10 +4683,10 @@ function pdPanel(){const S=PD.side,C=PD.cur,k=PD.sel;
   <div class="s7 yl">2 · THEN HE</div><div style="display:grid;grid-template-columns:1fr;gap:3px">${CPT_OPTS[C.f].map(([t,l])=>b('pdTT',t,l,C.t===t)).join('')}</div>
   <div class="s7 yl">3 · SIDE</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:3px">${b('pdTS',-1,'LEFT',C.s<0)}${b('pdTS',1,'RIGHT',C.s>0)}</div>
   <div class="s7 dim" style="line-height:1.6">ORANGE = IN THE TRICK. TAP A WHITE PLAYER TO CHANGE HIS ROUTE.</div>${pdStatsHTML()}`;}
- if(!k)return`<div class="s7 dim" style="line-height:1.7">${S==='o'?'TAP A RECEIVER TO GIVE HIM A ROUTE. DRAG PLAYERS TO MOVE THEM.<br><br>PICK DRAW TO DRAW YOUR OWN ROUTE.<br><br>TE AND RB CAN STAY IN TO BLOCK. TAP A LINEMAN TO SEND HIM OUT (MAX '+CP_OLR+').':'TAP A DEFENDER TO GIVE HIM A JOB. DRAG PLAYERS TO MOVE THEM.<br><br>ZONE: DRAG THE BLUE DOT TO SET HIS AREA.<br><br>MAX '+CP_BLITZ+' BLITZERS.'}</div>${pdStatsHTML()}`;
- if(S==='o'&&cpIsOL(k)){const cur=pdGetR(C,k),full=cur==='block'&&pdOLN(C,k)>=CP_OLR,dr=PD.drawK===k,P=(C.d&&C.d[k])||[];
+ if(!k)return`<div class="s7 dim" style="line-height:1.7">${S==='o'?'TAP A RECEIVER TO GIVE HIM A ROUTE. DRAG PLAYERS TO MOVE THEM.<br><br>PICK DRAW TO DRAW YOUR OWN ROUTE.<br><br>TE AND RB CAN STAY IN TO BLOCK. TAP A LINEMAN TO SEND HIM OUT (MAX '+CP_OLR+', AND ONLY '+CP_RMAX+' PLAYERS CAN GO OUT IN ALL).<br><br>OUT NOW: '+pdOut(C)+'/'+CP_RMAX:'TAP A DEFENDER TO GIVE HIM A JOB. DRAG PLAYERS TO MOVE THEM.<br><br>ZONE: DRAG THE BLUE DOT TO SET HIS AREA.<br><br>MAX '+CP_BLITZ+' BLITZERS.'}</div>${pdStatsHTML()}`;
+ if(S==='o'&&cpIsOL(k)){const cur=pdGetR(C,k),full=cur==='block'&&(pdOLN(C,k)>=CP_OLR||pdOut(C)>=CP_RMAX),why=pdOLN(C,k)>=CP_OLR?'2 LINEMEN ARE ALREADY RUNNING ROUTES. SET ONE BACK TO BLOCK FIRST.':'ONLY '+CP_RMAX+' PLAYERS CAN GO OUT (THE DEFENSE ONLY HAS 5 TO COVER). SET THE TE OR RB TO BLOCK FIRST.',dr=PD.drawK===k,P=(C.d&&C.d[k])||[];
   const draw=dr?`<div class="s7 dim" style="line-height:1.6">DRAG FROM HIM TO DRAW IT, OR TAP TO ADD CUTS (${P.length}/${CP_PMAX}).</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:3px">${b('pdDrawUndo','','UNDO',false,!P.length)}${b('pdDrawClr','','CLEAR',false,!P.length)}${b('pdDrawStop','',C.ds&&C.ds[k]?'ENDS: STOP':'ENDS: KEEP GOING',!!(C.ds&&C.ds[k]))}${b('pdDrawDone','','DONE',false)}</div>`:'';
-  return`<div class="s7 yl">LINEMAN (${CPO_LAB[k]})</div><div class="s7 dim" style="line-height:1.6">${full?'2 LINEMEN ARE ALREADY RUNNING ROUTES. SET ONE BACK TO BLOCK FIRST.':'UP TO '+CP_OLR+' LINEMEN CAN GO OUT. HE IS SLOW AND HAS STONE HANDS!'}</div>${draw}<div style="display:grid;grid-template-columns:1fr 1fr;gap:3px">${cpOLRoutes().map(r=>b('pdRoute',r,r==='block'?'BLOCK':r==='draw'?(cur==='draw'&&!dr?'EDIT DRAWING':'DRAW'):RLAB[r],cur===r,full&&r!=='block')).join('')}</div>`;}
+  return`<div class="s7 yl">LINEMAN (${CPO_LAB[k]})</div><div class="s7 dim" style="line-height:1.6">${full?why:'UP TO '+CP_OLR+' LINEMEN CAN GO OUT, '+CP_RMAX+' PLAYERS IN ALL. HE IS SLOW AND HAS STONE HANDS!'}</div>${draw}<div style="display:grid;grid-template-columns:1fr 1fr;gap:3px">${cpOLRoutes().map(r=>b('pdRoute',r,r==='block'?'BLOCK':r==='draw'?(cur==='draw'&&!dr?'EDIT DRAWING':'DRAW'):RLAB[r],cur===r,full&&r!=='block')).join('')}</div>`;}
  if(S==='o'){const i=CPO_KEYS.indexOf(k),dr=PD.drawK===k,P=(C.d&&C.d[k])||[];
   const draw=dr?`<div class="s7 yl" style="line-height:1.6;margin-top:3px">DRAWING ${CPO_LAB[k]}</div><div class="s7 dim" style="line-height:1.6">DRAG FROM HIM TO DRAW IT, OR TAP THE FIELD TO ADD CUTS (${P.length}/${CP_PMAX}).</div>
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:3px">${b('pdDrawUndo','','UNDO',false,!P.length)}${b('pdDrawClr','','CLEAR',false,!P.length)}${b('pdDrawStop','',C.ds&&C.ds[k]?'ENDS: STOP':'ENDS: KEEP GOING',!!(C.ds&&C.ds[k]))}${b('pdDrawDone','','DONE',false)}</div>`:'';
@@ -4738,7 +4743,9 @@ function dpbHTML(){const L0=cpGet().d;return`<div class="gov" style="z-index:35"
  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px">${L0.map(x=>`<button class="bt ${M.dcall==='C:'+x.n?'y':''}" style="padding:6px 4px 5px;white-space:normal" data-a="gDPick" data-n="${esc(x.n)}">${esc(x.n)}</button>`).join('')}</div></div></div>`;}
 
 cpRegister();
-{const d=cpGet(),t=JSON.stringify({o:d.o,d:d.d,t:d.t});try{const raw=localStorage.getItem(CP_KEY);if(raw&&raw!==t)localStorage.setItem(CP_KEY,t);}catch(e){}}   /* saved plays that break the current rules (trips etc.) are fixed and saved back */
+{const d=cpGet(),t=JSON.stringify({o:d.o,d:d.d,t:d.t});try{const raw=localStorage.getItem(CP_KEY);if(raw&&raw!==t){
+  let cut=0;try{const o0=JSON.parse(raw).o||[];for(const x of d.o){const was=o0.find(y=>y&&cpName(y.n)===x.n);const n0=was&&was.l?Object.values(was.l).filter(v=>v&&v!=='block').length:0;if(n0>Object.keys(x.l||{}).length)cut++;}}catch(e){}
+  localStorage.setItem(CP_KEY,t);if(cut)setTimeout(()=>toast(cut+(cut>1?' OF YOUR PLAYS WERE':' OF YOUR PLAYS WAS')+' ADJUSTED: ONLY '+CP_RMAX+' PLAYERS CAN GO OUT'),1800);}}catch(e){}}   /* saved plays that break the current rules (trips etc.) are fixed and saved back */
 /* Small route diagram for a play card. */
 function playSVG(name){
  const P0=PLAYS[name],W=58,H=34,X=x=>clamp(9+(x+6)*1.35,1,W-1),Y=y=>clamp(H/2+y*1.05,1,H-1);let g='';
@@ -5179,7 +5186,7 @@ function defAlign(){const by=M.ballY;for(const f of M.D){if(f.role==='DL'||f.bli
    against a corner whose zone / spot is on the empty side) gets the idle corner (then the idle safety, then an idle linebacker for
    an inside man) sliding over to him before the snap, instead of that corner starting 20 yards away */
 function coverFix(){const by=M.ballY,D=M.D.filter(f=>f.role!=='DL'&&!f.blitz);
- const thr=M.O.filter(o=>SKILL.includes(o.role)&&o!==M.qb&&!o.pblk&&(o.role==='WR'||Math.abs(o.y-by)>5));
+ const thr=M.O.filter(o=>SKILL.includes(o.role)&&o!==M.qb&&!o.pblk&&(o.role==='WR'||o.olr||Math.abs(o.y-by)>5));   /* a lineman running a route always gets picked up */
  const near=(f,o)=>Math.abs(f.y-o.y)<5;
  const covered=o=>D.some(f=>f.man===o||(!f.man&&f.zone&&near(f,o)&&f.role!=='LB'));
  const idle=f=>{if(f.man&&M.O.includes(f.man)&&!f.man.pblk)return false;return !thr.some(o=>near(f,o))||thr.every(o=>o.pblk);};
@@ -5187,7 +5194,18 @@ function coverFix(){const by=M.ballY,D=M.D.filter(f=>f.role!=='DL'&&!f.blitz);
  for(const o of open){const pool=D.filter(f=>idle(f)&&(f.role==='DB'||(f.role==='LB'&&Math.abs(o.y-by)<11)));
   const pref=f=>(f.role0||f.role)==='DB'?0:f.role==='DB'?1:2;   /* a corner first, a safety playing corner next, a linebacker last */
   pool.sort((a,b)=>pref(a)-pref(b)||Math.abs(a.y-o.y)-Math.abs(b.y-o.y));const f=pool[0];if(!f)continue;
-  f.y=o.y;if(f.zone)f.zone.y=clamp(o.y,3,50);else if(!f.man||!M.O.includes(f.man)||f.man.pblk)f.man=o;}}
+  f.y=o.y;if(f.zone)f.zone.y=clamp(o.y,3,50);else if(!f.man||!M.O.includes(f.man)||f.man.pblk)f.man=o;}
+ olCover();}
+/* a lineman running a route is always somebody's man. Only 4 players can go out, so if a lineman does, the TE or RB
+   stayed in to block and the defender who had him is free: a linebacker first, then the safety, and only against
+   the computer's defense a blitzer drops back if nobody else is free. */
+function olCover(){const out=M.O.filter(o=>o.olr&&o.route&&!o.pblk);if(!out.length)return;const human=M.def||netHost();
+ const taken=new Set(out.map(o=>M.D.find(f=>f.man===o)).filter(Boolean));
+ for(const o of out){if(M.D.some(f=>f.man===o))continue;
+  const free=f=>f.role!=='DL'&&!taken.has(f)&&(!f.man||!M.O.includes(f.man)||f.man.pblk);
+  const rank=f=>(f.role==='LB'?0:f.role==='S'?1:2)+(f.blitz?10:0);
+  const pool=M.D.filter(f=>free(f)&&(!f.blitz||!human||(f.man&&f.man.pblk))).sort(   /* your blitz: the backer who had the RB drops if the RB stays in */(a,b)=>rank(a)-rank(b)||Math.abs(a.y-o.y)-Math.abs(b.y-o.y));
+  const f=pool[0];if(!f)continue;taken.add(f);f.blitz=false;f.zone=null;f.man=o;if(f.role==='LB')f.y=clamp(o.y+(o.y<M.ballY?-1:1),2,51.3);else{f.y=o.y;f.x=Math.min(f.x,M.los+6);}}}   /* a deep safety comes down over him */
 ACT.dCall=d=>{if(!M||!M.def||M.phase!=='pre')return;M.dcall=d.c;applyDefCall();sfx('tick');};
 ACT.gSwitch=()=>switchCtl();ACT.gDDive=()=>{if(M&&M.def)ctlTap();};
 /* CATCH / SWAT while the ball is in the air (Madden style): your defender breaks on the ball and
