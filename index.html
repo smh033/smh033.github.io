@@ -6657,10 +6657,10 @@ function drawSnowGround(){const G=snowGfx(),vd=viewDir(),vc=viewCam(),x0=Math.ro
  const tile=(img,w,y)=>{let x=((x0%w)+w)%w-w;for(;x<CW;x+=w)cx.drawImage(img,x,y);};
  const st=Math.round(((x0*0.6)%G.BW+G.BW)%G.BW);   /* the stands scroll a little slower than the field */
  rect(0,ST,CW,FT-16-ST,'rgba(236,243,250,.16)');                                   // a dusting on the crowd
- rect(0,FT-16,CW,FH+30,'rgba(208,228,214,.30)');                                   // the turf goes pale under the snow
- tile(G.t,G.TW,FT-16);
- rect(0,FT-16,CW,2,'rgba(255,255,255,.35)');
- {let x=st-G.BW;for(;x<CW;x+=G.BW)cx.drawImage(G.b,x,FT-16-G.BH+10);}            // snowbank in front of the stands
+ /* the far sideline strip (FT-16..FT) has the benches, coaches and cameramen painted on it: no snow over them */
+ rect(0,FT-1,CW,FH+16,'rgba(208,228,214,.30)');                                    // the turf goes pale under the snow
+ cx.save();cx.beginPath();cx.rect(0,FT-1,CW,FH+16);cx.clip();tile(G.t,G.TW,FT-16);cx.restore();
+ {let x=st-G.BW;for(;x<CW;x+=G.BW)cx.drawImage(G.b,0,0,G.BW,14,x,FT-30,G.BW,14);}   // snowbank piled on the wall in front of the stands, behind the sideline people
  tile(G.b,G.BW,FB+4);}                                                       // snowbank along the near sideline
 function arrowTo_(x0,y0,x1,y1,col){const a=Math.atan2(y1-y0,x1-x0);cx.fillStyle=col;cx.beginPath();cx.moveTo(x1+Math.cos(a)*4,y1+Math.sin(a)*4);cx.lineTo(x1+Math.cos(a+2.4)*6,y1+Math.sin(a+2.4)*6);cx.lineTo(x1+Math.cos(a-2.4)*6,y1+Math.sin(a-2.4)*6);cx.closePath();cx.fill();}
 function drawRoutes(){
