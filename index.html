@@ -4220,7 +4220,7 @@ function mkF(pl,side,role,x,y){
  return f;
 }
 const RT={
- WR:{go:[[45,0]],slant:[[2,0],[14,7]],out:[[8,0],[8,-14]],in:[[8,0],[8,16]],post:[[11,0],[32,11]],corner:[[11,0],[30,-11]],curl:[[11,0],[9.5,1,1]],comeback:[[15,0],[12.5,-3,1]],hitch:[[6,0],[5,0,1]],qout:[[4,0],[4,-10]],dig:[[13,0],[13,20]],fade:[[38,-5]]},
+ WR:{drift:[[9.5,0.8],[11,3],[12.5,8]],swirl:[[10,0],[15,-5],[13.5,-3,1]],go:[[45,0]],slant:[[2,0],[14,7]],out:[[8,0],[8,-14]],in:[[8,0],[8,16]],post:[[11,0],[32,11]],corner:[[11,0],[30,-11]],curl:[[11,0],[9.5,1,1]],comeback:[[15,0],[12.5,-3,1]],hitch:[[6,0],[5,0,1]],qout:[[4,0],[4,-10]],dig:[[13,0],[13,20]],fade:[[38,-5]]},
  TE:{seam:[[40,0]],in:[[7,0],[7,14]],out:[[6,0],[6,-10]],drag:[[2,0],[4,22]],curl:[[9,0],[7.5,1,1]],corner:[[10,0],[26,-10]]},
  RB:{flat:[[0.5,-2],[3,-9],[16,-12]],wheel:[[0.5,-2],[3,-8],[34,-10]],check:[[2,1],[5,1,1]],angle:[[1,-4],[6,5]],swing:[[-1,-5],[5,-12]],leak:[[1.5,-3],[6,-6],[34,-8]]},
 };
@@ -4341,13 +4341,14 @@ function teamStyle(t){const S=L&&seatOf(t);if(S&&S.style)return S.style;return S
    Runs work the same way (each team's runs have their own names). No trick plays. The same league gives the
    same books on every device (online games send play names). */
 const RDEEP={go:1,post:1,corner:1,fade:1,seam:1,wheel:1,leak:1,comeback:0.5,dig:0.5};
-const RLAB={draw:'DRAW',go:'GO',slant:'SLANT',out:'OUT',in:'IN',post:'POST',corner:'CORNER',curl:'CURL',comeback:'COMEBACK',hitch:'HITCH',qout:'SPEED OUT',dig:'DIG',fade:'FADE',seam:'SEAM',drag:'DRAG',flat:'FLAT',wheel:'WHEEL',check:'CHECK',angle:'ANGLE',swing:'SWING',leak:'LEAK'};
+const RT_DESIGNER_ONLY=['drift','swirl'];   /* routes from the Play Designer only (adding them to the playbook pool would reshuffle every team's book) */
+const RLAB={drift:'DRIFT',swirl:'SWIRL',draw:'DRAW',go:'GO',slant:'SLANT',out:'OUT',in:'IN',post:'POST',corner:'CORNER',curl:'CURL',comeback:'COMEBACK',hitch:'HITCH',qout:'SPEED OUT',dig:'DIG',fade:'FADE',seam:'SEAM',drag:'DRAG',flat:'FLAT',wheel:'WHEEL',check:'CHECK',angle:'ANGLE',swing:'SWING',leak:'LEAK'};
 const PB_WORDS=['BLAZE','STORM','VIPER','THUNDER','GHOST','RAZOR','COMET','TITAN','NOVA','FURY','COBRA','RAVEN','ROCKET','JET','TORNADO','PHANTOM','ARROW','BOLT','CYCLONE','DAGGER','EAGLE','FALCON','GRIZZLY','HAMMER','ICE','JACKAL','KNIGHT','LASER','MUSTANG','NITRO','ORBIT','PANTHER','QUAKE','RANGER','SABER','TALON','URANUS','VORTEX','WOLF','XRAY','YETI','ZEPHYR','APEX','BANDIT','CANNON','DRAGON','ECLIPSE','FLASH','GLACIER','HAWK','INFERNO','JAGUAR','KRAKEN','LIGHTNING','METEOR','NEON','OUTLAW','PYTHON','REBEL','SHADOW','TURBO','VENOM','WARP','ZENITH','ATLAS','BISON','CHROME','DIESEL','EMBER','FROST','GRANITE','HYDRA','IRON','JOKER','KODIAK','LYNX','MAGMA','NINJA','ONYX','PIRATE','RHINO','SPARTAN','TIDE','ULTRA','VALOR','WIZARD','BLITZ','CRUSH','DYNAMO','EXPRESS','FORGE','GALAXY','HURRICANE','IMPACT','JOLT','KILLSWITCH','LEGEND','MAVERICK','NEBULA','OMEGA','PULSE','RIOT','SURGE','TEMPEST','UPROAR','VOLT','WILDFIRE','AVALANCHE','BREAKER','COMMANDO','DELTA','ENIGMA','FIREBALL','GAMBIT','HAVOC','INVADER','JUGGERNAUT'];
 const RUN_KIND=[['dive',['DIVE','INSIDE ZONE','TRAP','SLAM','PLUNGE','WEDGE','BLAST']],['toss',['TOSS','STRETCH','SWEEP','PITCH','OUTSIDE ZONE','TOSS CRACK']],['draw',['DRAW','DELAY','SHOTGUN DRAW','SLOW DRAW']],['qb',['QB DRAW','QB KEEPER','QB SNEAK','QB SPIN']],['power',['POWER','COUNTER','POWER O','COUNTER TREY','PULL']]];
 let PB_ALL=null;
 function pbBuild(n){
  if(PB_ALL&&PB_ALL.n>=n)return PB_ALL;
- const W=Object.keys(RT.WR),TE=Object.keys(RT.TE),RB=Object.keys(RT.RB),combos=[];
+ const W=Object.keys(RT.WR).filter(r=>!RT_DESIGNER_ONLY.includes(r)),TE=Object.keys(RT.TE),RB=Object.keys(RT.RB),combos=[];
  for(const a of W)for(const b of W)for(const c of TE)for(const d of RB){
   const rs=[a,b,c,d],deep=rs.reduce((v,r)=>v+(RDEEP[r]||0),0),short=4-deep;
   if(deep<1||short<1)continue;                   /* something deep and something short on every play */
@@ -4500,7 +4501,13 @@ function cpSanO(o){if(!o||typeof o!=='object')return null;const n=cpName(o.n);if
  for(const k of CPL_KEYS){let v=o.l&&o.l[k];if(!v||v==='block')continue;if(nl>=olMax)break;
   if(v==='draw'){const P=cpSanPath(k,CPL_DEF[k],o.d&&o.d[k]);if(!P)continue;d[k]=P;if(o.ds&&o.ds[k])ds[k]=1;}else if(!RT.TE[v])continue;
   l[k]=v;nl++;}
- return{n,f,r,d,ds,l};}
+ /* after the route he blocks (e), the TE / back blocks for a moment before he goes out (c), one man in motion (m: where he ends up, yards from the ball) */
+ const e={},c={},m={};let nm=0;
+ CPO_KEYS.forEach((k,i)=>{if(r[i]==='block')return;
+  if(o.e&&o.e[k]==='block')e[k]='block';
+  if((k==='te'||k==='rb')&&o.c&&o.c[k])c[k]=1;
+  if(!nm&&o.m&&o.m[k]!=null&&isFinite(+o.m[k])){let y=clamp(Math.round(+o.m[k]*10)/10,-22,22);if(Math.abs(y)<2.5)y=(y<0?-1:1)*2.5;if(Math.abs(y-f[k][1])>=2){m[k]=y;nm=1;}}});
+ return{n,f,r,d,ds,l,e,c,m};}
 function cpOLRoutes(){return['block','draw',...Object.keys(RT.TE)];}
 /* the players who handle the ball in a trick (they have no route of their own) */
 function cptInv(T){const sw=T.s>0?'w2':'w1';switch(T.t){case'rbpass':case'flea':return['rb'];case'reverse':return['rb',sw];case'endaround':return[sw,'rb'];case'tepass':return['te'];case'throwback':return[T.f==='te'?'te':sw];default:return[sw];}}
@@ -4530,16 +4537,35 @@ const cpLab=c=>String(c||'MAN').replace(/^[CG]:/,'');
 /* put the offense in the custom formation and give everyone his route */
 function cpApplyO(c){const los=M.los,by=M.ballY,F={w1:M.w1,w2:M.w2,te:M.te,rb:M.rb};M.custF=true;
  CPO_KEYS.forEach((k,i)=>{const f=F[k];if(!f)return;const[dx,dy]=c.f[k];f.x=los+dx;f.y=clamp(by+dy,1.5,51.8);f.pblk=false;f.blk=null;const r=c.r[i];
-  if(r==='block'){f.route=null;f.rname='block';f.pblk=true;}else if(r==='draw'&&c.d&&c.d[k])setPath(f,c.d[k],c.ds&&c.ds[k]);else if(RT[CPO_KIND[k]][r])setRoute(f,CPO_KIND[k],r,f.y>=by?-1:1);});
+  f.thenBlk=false;f.blkN=0;f.chip=0;f.mo=null;f.rspec=null;f.blkDown=false;
+  if(r==='block'){f.route=null;f.rname='block';f.pblk=true;return;}
+  if(r==='draw'&&c.d&&c.d[k])f.rspec={p:c.d[k],st:!!(c.ds&&c.ds[k])};else if(RT[CPO_KIND[k]][r])f.rspec={k:CPO_KIND[k],r};
+  if(!f.rspec)return;cpRouteNow(f);
+  f.blkN=f.rspec.p?f.rspec.p.length:RT[f.rspec.k][f.rspec.r].length;f.thenBlk=!!(c.e&&c.e[k]==='block');
+  if(c.c&&c.c[k])f.chip=1.1;
+  if(c.m&&c.m[k]!=null)f.mo=clamp(by+c.m[k],1.5,51.8);});
  cpOLReset();const ol=M.O.filter(f=>f.role==='OL').sort((a,b)=>a.y-b.y);
  if(c.l&&ol.length===3)CPL_KEYS.forEach((k,i)=>{const r=c.l[k],f=ol[i];if(!r||r==='block')return;
   f.olr=1;f.role='TE';f.blk=null;f.eng=null;f.pblk=false;   /* he plays like a tight end on this snap (his own ratings) */
   if(r==='draw'&&c.d&&c.d[k])setPath(f,c.d[k],c.ds&&c.ds[k]);else if(RT.TE[r])setRoute(f,'TE',r,f.y>=by?-1:1);else{f.olr=0;f.role='OL';}});
  cpDefRedo();}
+/* (re)lay his route from where he is now (after motion the route starts from his new spot, inside/outside from his new side) */
+function cpRouteNow(f){const R=f.rspec;if(!R)return;const sx=f.x,sy=f.y;if(R.p)setPath(f,R.p,R.st);else setRoute(f,R.k,R.r,f.y>=M.ballY?-1:1);f.x=sx;f.y=sy;}
+/* pre-snap motion: he jogs across the formation to his spot; the man covering him walks with him */
+function upMotion(dt){for(const f of M.O){if(f.mo==null)continue;const dy=f.mo-f.y;
+  if(Math.abs(dy)<0.15){f.y=f.mo;f.mo=null;f.vx=f.vy=0;cpRouteNow(f);continue;}
+  const st=Math.sign(dy)*Math.min(Math.abs(dy),6.2*dt);f.y+=st;f.vy=Math.sign(dy)*6.2;f.vx=0;f.face=1;
+  for(const d of M.D)if(d.man===f&&d.role!=='DL'&&!d.blitz)d.y=clamp(d.y+st,1.2,52.1);
+  cpRouteNow(f);}}
+/* he finished his route: now he blocks. Near the line he picks up a rusher; downfield he takes the nearest defender */
+function upDownBlk(f,dt){if(f.blk&&(f.blk.stun>0||(f.blk.eng&&f.blk.eng!==f)||(f.blk.shed>0&&f.blk.eng!==f)))f.blk=null;
+ if(!f.blk){let best=null,bd=7;for(const d of M.D){if(d.eng||d.shed>0||d.stun>0||d.role==='DL'||(M.def&&d===M.ctl&&ctlActive()))continue;if(M.O.some(o=>o!==f&&o.blk===d))continue;const dd=d2(f,d);if(dd<bd){bd=dd;best=d;}}f.blk=best;}
+ const d=f.blk;if(!d){steer(f,f.x,f.y,0,12,dt);return;}
+ if(d.eng===f)holdBlock(f,d,dt);else{steer(f,d.x-0.6,d.y,f.spd,30,dt);if(d2(f,d)<1.1&&!d.eng&&d.shed<=0)engage(f,d);}}
 function cpOLReset(){for(const f of M.O)if(f.olr){f.olr=0;f.role='OL';f.route=null;f.rname=null;}}
 function cpDefRedo(){if(M.def||netHost())applyDefCall();else cpLineUpD();}   /* a person on defense: their call lines up again over the new formation */
 function cpResetO(){if(!M.custF)return;M.custF=false;cpOLReset();const los=M.los,by=M.ballY,F={w1:M.w1,w2:M.w2,te:M.te,rb:M.rb};
- for(const k of CPO_KEYS){const f=F[k];if(!f)continue;const[dx,dy]=CPO_DEF[k];f.x=los+dx;f.y=k==='w1'||k==='w2'?clamp(by+dy,3,50):by+dy;f.pblk=false;}cpDefRedo();}
+ for(const k of CPO_KEYS){const f=F[k];if(!f)continue;const[dx,dy]=CPO_DEF[k];f.x=los+dx;f.y=k==='w1'||k==='w2'?clamp(by+dy,3,50):by+dy;f.pblk=false;f.thenBlk=false;f.chip=0;f.mo=null;f.rspec=null;f.blkDown=false;f.vx=f.vy=0;}cpDefRedo();}
 /* the computer's corners and safety line up over the receivers wherever they went */
 function cpLineUpD(){if(M.def)return;const by=M.ballY;
  for(const d of M.D){if(d.man0===undefined){d.man0=d.man||null;d.y0=d.y;}d.man=d.man0;d.zone=null;d.y=d.y0;}   /* start from the computer's normal call each time */
@@ -4566,7 +4592,13 @@ function cpApplyD(def){const los=M.los,by=M.ballY,R={w1:M.w1,w2:M.w2,te:M.te,rb:
 /* ---------- the designer screen ---------- */
 const PD={};   /* editor state: side, cur (the play being edited), sel (selected player), drag */
 function pdNewO(){return{n:'',f:JSON.parse(JSON.stringify(CPO_DEF)),r:['go','slant','curl','flat'],d:{},ds:{},l:{}};}
-const pdStart=(C,k)=>cpIsOL(k)?CPL_DEF[k]:C.f[k];
+const pdStart=(C,k)=>cpIsOL(k)?CPL_DEF[k]:(C.m&&C.m[k]!=null?[C.f[k][0],C.m[k]]:C.f[k]);   /* in motion: his route starts where the motion ends */
+/* where each motion takes him (yards from the ball); null = that motion doesn't fit from his spot */
+function pdMoT(C,k){const y0=C.f[k][1],a=Math.abs(y0),sg=y0<0?-1:1,ok=t=>Math.abs(t-y0)>=2?Math.round(t*10)/10:null;
+ return{across:ok(-sg*clamp(Math.max(a*0.8,4),4,18)),in:ok(sg*Math.max(2.5,a-6)),out:ok(sg*Math.min(22,a+6))};}
+ACT.pdEnd=d=>{const k=PD.sel,C=PD.cur;C.e=C.e||{};if(d.v==='block')C.e[k]='block';else delete C.e[k];pdDraw();};
+ACT.pdChip=d=>{const k=PD.sel,C=PD.cur;C.c=C.c||{};if(d.v==='1')C.c[k]=1;else delete C.c[k];pdDraw();};
+ACT.pdMo=d=>{const k=PD.sel,C=PD.cur;const t=d.v==='none'?null:pdMoT(C,k)[d.v];C.m={};if(t!=null)C.m[k]=t;pdDraw();};   /* one man in motion per play */
 function pdGetR(C,k){return cpIsOL(k)?((C.l&&C.l[k])||'block'):C.r[CPO_KEYS.indexOf(k)];}
 const pdOLN=(C,skip)=>CPL_KEYS.filter(x=>x!==skip&&C.l&&C.l[x]&&C.l[x]!=='block').length;
 const pdOut=C=>cpSkillOut(C.r)+pdOLN(C);   /* players running a route */
@@ -4581,7 +4613,7 @@ ACT.pdLoad=d=>{const L0=cpGet()[pdList()],x=L0[+d.i];if(!x)return;PD.cur=JSON.pa
 ACT.pdBack=()=>go(PD.back&&SCR[PD.back]&&PD.back!=='game'?PD.back:'title');
 ACT.pdRoute=d=>{const k=PD.sel,i=CPO_KEYS.indexOf(k),C=PD.cur;
  if(cpIsOL(k)){C.l=C.l||{};if(d.v!=='block'&&pdGetR(C,k)==='block'){if(pdOLN(C,k)>=CP_OLR){toast('ONLY '+CP_OLR+' LINEMEN CAN RUN ROUTES');return;}if(pdOut(C)>=CP_RMAX){toast('ONLY '+CP_RMAX+' PLAYERS CAN GO OUT · SET THE TE OR RB TO BLOCK FIRST');return;}}if(d.v==='block')delete C.l[k];else C.l[k]=d.v;}
- else{if(i<0)return;if(d.v!=='block'&&C.r[i]==='block'&&pdOut(C)>=CP_RMAX){toast('ONLY '+CP_RMAX+' PLAYERS CAN GO OUT · SEND A LINEMAN BACK TO BLOCK FIRST');return;}C.r[i]=d.v;}
+ else{if(i<0)return;if(d.v!=='block'&&C.r[i]==='block'&&pdOut(C)>=CP_RMAX){toast('ONLY '+CP_RMAX+' PLAYERS CAN GO OUT · SEND A LINEMAN BACK TO BLOCK FIRST');return;}C.r[i]=d.v;if(d.v==='block'){if(C.e)delete C.e[k];if(C.c)delete C.c[k];if(C.m)delete C.m[k];}}
  if(d.v==='draw'){C.d=C.d||{};C.ds=C.ds||{};if(!C.d[k])C.d[k]=[];PD.drawK=k;}else PD.drawK=null;pdDraw();};
 ACT.pdDrawUndo=()=>{const k=PD.drawK,C=PD.cur;if(k&&C.d[k])C.d[k].pop();pdDraw();};
 ACT.pdDrawClr=()=>{const k=PD.drawK,C=PD.cur;if(k)C.d[k]=[];pdDraw();};
@@ -4664,9 +4696,14 @@ function pdSVG(){const S=PD.side,C=PD.cur;let g='';
  if(S!=='o')for(const dy of[-1.7,0,1.7])g+=`<circle cx="${pdX(dy)}" cy="${pdY(-0.7)}" r="0.8" fill="#fff" stroke="#000" stroke-width="0.2" opacity=".55"/>`;
  g+=dot('qb',-4.6,0,'#fff','QB',true);
  if(S==='o'){CPO_KEYS.forEach((k,i)=>{const r=C.r[i];if(r==='block'){const[dx,dy]=OF[k];g+=poly([[dx,dy],[dx+1.6,dy*0.85]],'#ff9a3d',0.45)+`<line x1="${pdX(dy*0.85)-0.9}" x2="${pdX(dy*0.85)+0.9}" y1="${pdY(dx+1.6)}" y2="${pdY(dx+1.6)}" stroke="#ff9a3d" stroke-width="0.45"/>`;}
-   else{const pts=pdRoutePts(k,OF[k],r,C);g+=poly(pts,k==='rb'?'#6fb0ff':'#7dff6a',PD.sel===k?0.55:0.4,r==='draw'&&PD.drawK===k);
+   else{const S0=pdStart(C,k);if(S0!==OF[k])g+=poly([OF[k],S0],'#ffe94a',0.35,true);   /* motion: dashed yellow to where he'll be at the snap */
+    let pts=pdRoutePts(k,S0,r,C);const bl=C.e&&C.e[k]==='block';
+    if(bl){const n=r==='draw'?((C.d&&C.d[k])||[]).length:(RT[CPO_KIND[k]][r]||[]).length;pts=pts.slice(0,n+1);}
+    if(C.c&&C.c[k]){const[x0,y0]=S0;g+=`<line x1="${pdX(y0)-0.8}" x2="${pdX(y0)+0.8}" y1="${pdY(x0+1.1)}" y2="${pdY(x0+1.1)}" stroke="#ff9a3d" stroke-width="0.4"/>`;}   /* blocks first */
+    g+=poly(pts,k==='rb'?'#6fb0ff':'#7dff6a',PD.sel===k?0.55:0.4,r==='draw'&&PD.drawK===k);
+    if(bl&&pts.length>1){const e=pts[pts.length-1],q=pts[pts.length-2],ex=e[0]-q[0],ey=e[1]-q[1],l=Math.hypot(ex,ey)||1,px=-ey/l*0.9,py=ex/l*0.9;g+=poly([[e[0]+px,e[1]+py],[e[0]-px,e[1]-py]],'#ff9a3d',0.45);}   /* then blocks: a T at the end */
     if(r==='draw'&&C.ds&&C.ds[k]&&pts.length>1){const e=pts[pts.length-1];g+=`<circle cx="${pdX(e[1])}" cy="${pdY(e[0])}" r="0.55" fill="none" stroke="#7dff6a" stroke-width="0.3"/>`;}
-    if(r==='draw'&&PD.drawK===k)for(const q of(C.d[k]||[])){const x=pdX(OF[k][1]+q[1]),y=pdY(OF[k][0]+q[0]);g+=`<rect x="${x-0.5}" y="${y-0.5}" width="1" height="1" fill="#ffe94a" stroke="#000" stroke-width="0.12" style="pointer-events:none"/>`;}}});
+    if(r==='draw'&&PD.drawK===k)for(const q of(C.d[k]||[])){const S1=pdStart(C,k),x=pdX(S1[1]+q[1]),y=pdY(S1[0]+q[0]);g+=`<rect x="${x-0.5}" y="${y-0.5}" width="1" height="1" fill="#ffe94a" stroke="#000" stroke-width="0.12" style="pointer-events:none"/>`;}}});
   for(const k of CPL_KEYS){const r=pdGetR(C,k);if(r==='block')continue;const st=CPL_DEF[k],pts=pdRoutePts(k,st,r,C,st[1]>=0?-1:1);g+=poly(pts,'#ffb25a',PD.sel===k?0.55:0.4,r==='draw'&&PD.drawK===k);
    if(r==='draw'&&PD.drawK===k)for(const q of(C.d[k]||[])){const x=pdX(st[1]+q[1]),y=pdY(st[0]+q[0]);g+=`<rect x="${x-0.5}" y="${y-0.5}" width="1" height="1" fill="#ffe94a" stroke="#000" stroke-width="0.12" style="pointer-events:none"/>`;}}
   const odot=(k)=>{const[dx,dy]=CPL_DEF[k],x=pdX(dy),y=pdY(dx),on=PD.sel===k,run=pdGetR(C,k)!=='block';return`<g data-k="${k}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="0.85" fill="transparent"/>${on?`<circle cx="${x}" cy="${y}" r="1.25" fill="none" stroke="#ffe94a" stroke-width="0.3"/>`:''}<circle cx="${x}" cy="${y}" r="0.82" fill="${run?'#ffb25a':'#fff'}" stroke="#000" stroke-width="0.2"/><text x="${x}" y="${y+0.28}" font-size="0.62" text-anchor="middle" fill="#000" font-family="'Press Start 2P',monospace" style="pointer-events:none">${CPO_LAB[k]}</text></g>`;};
@@ -4694,14 +4731,18 @@ function pdPanel(){const S=PD.side,C=PD.cur,k=PD.sel;
   <div class="s7 yl">2 · THEN HE</div><div style="display:grid;grid-template-columns:1fr;gap:3px">${CPT_OPTS[C.f].map(([t,l])=>b('pdTT',t,l,C.t===t)).join('')}</div>
   <div class="s7 yl">3 · SIDE</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:3px">${b('pdTS',-1,'LEFT',C.s<0)}${b('pdTS',1,'RIGHT',C.s>0)}</div>
   <div class="s7 dim" style="line-height:1.6">ORANGE = IN THE TRICK. TAP A WHITE PLAYER TO CHANGE HIS ROUTE.</div>${pdStatsHTML()}`;}
- if(!k)return`<div class="s7 dim" style="line-height:1.7">${S==='o'?'TAP A RECEIVER TO GIVE HIM A ROUTE. DRAG PLAYERS TO MOVE THEM.<br><br>PICK DRAW TO DRAW YOUR OWN ROUTE.<br><br>TE AND RB CAN STAY IN TO BLOCK. TAP A LINEMAN TO SEND HIM OUT (MAX '+CP_OLR+', AND ONLY '+CP_RMAX+' PLAYERS CAN GO OUT IN ALL).<br><br>OUT NOW: '+pdOut(C)+'/'+CP_RMAX:'TAP A DEFENDER TO GIVE HIM A JOB. DRAG PLAYERS TO MOVE THEM.<br><br>ZONE: DRAG THE BLUE DOT TO SET HIS AREA.<br><br>MAX '+CP_BLITZ+' BLITZERS.'}</div>${pdStatsHTML()}`;
+ if(!k)return`<div class="s7 dim" style="line-height:1.7">${S==='o'?'TAP A RECEIVER TO GIVE HIM A ROUTE. DRAG PLAYERS TO MOVE THEM.<br><br>PICK DRAW TO DRAW YOUR OWN ROUTE.<br><br>ANY RECEIVER CAN BLOCK AFTER HIS ROUTE, THE TE AND RB CAN BLOCK FIRST, AND ONE PLAYER CAN GO IN MOTION.<br><br>TE AND RB CAN STAY IN TO BLOCK. TAP A LINEMAN TO SEND HIM OUT (MAX '+CP_OLR+', AND ONLY '+CP_RMAX+' PLAYERS CAN GO OUT IN ALL).<br><br>OUT NOW: '+pdOut(C)+'/'+CP_RMAX:'TAP A DEFENDER TO GIVE HIM A JOB. DRAG PLAYERS TO MOVE THEM.<br><br>ZONE: DRAG THE BLUE DOT TO SET HIS AREA.<br><br>MAX '+CP_BLITZ+' BLITZERS.'}</div>${pdStatsHTML()}`;
  if(S==='o'&&cpIsOL(k)){const cur=pdGetR(C,k),full=cur==='block'&&(pdOLN(C,k)>=CP_OLR||pdOut(C)>=CP_RMAX),why=pdOLN(C,k)>=CP_OLR?'2 LINEMEN ARE ALREADY RUNNING ROUTES. SET ONE BACK TO BLOCK FIRST.':'ONLY '+CP_RMAX+' PLAYERS CAN GO OUT (THE DEFENSE ONLY HAS 5 TO COVER). SET THE TE OR RB TO BLOCK FIRST.',dr=PD.drawK===k,P=(C.d&&C.d[k])||[];
   const draw=dr?`<div class="s7 dim" style="line-height:1.6">DRAG FROM HIM TO DRAW IT, OR TAP TO ADD CUTS (${P.length}/${CP_PMAX}).</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:3px">${b('pdDrawUndo','','UNDO',false,!P.length)}${b('pdDrawClr','','CLEAR',false,!P.length)}${b('pdDrawStop','',C.ds&&C.ds[k]?'ENDS: STOP':'ENDS: KEEP GOING',!!(C.ds&&C.ds[k]))}${b('pdDrawDone','','DONE',false)}</div>`:'';
   return`<div class="s7 yl">LINEMAN (${CPO_LAB[k]})</div><div class="s7 dim" style="line-height:1.6">${full?why:'UP TO '+CP_OLR+' LINEMEN CAN GO OUT, '+CP_RMAX+' PLAYERS IN ALL. HE IS SLOW AND HAS STONE HANDS!'}</div>${draw}<div style="display:grid;grid-template-columns:1fr 1fr;gap:3px">${cpOLRoutes().map(r=>b('pdRoute',r,r==='block'?'BLOCK':r==='draw'?(cur==='draw'&&!dr?'EDIT DRAWING':'DRAW'):RLAB[r],cur===r,full&&r!=='block')).join('')}</div>`;}
  if(S==='o'){const i=CPO_KEYS.indexOf(k),dr=PD.drawK===k,P=(C.d&&C.d[k])||[];
   const draw=dr?`<div class="s7 yl" style="line-height:1.6;margin-top:3px">DRAWING ${CPO_LAB[k]}</div><div class="s7 dim" style="line-height:1.6">DRAG FROM HIM TO DRAW IT, OR TAP THE FIELD TO ADD CUTS (${P.length}/${CP_PMAX}).</div>
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:3px">${b('pdDrawUndo','','UNDO',false,!P.length)}${b('pdDrawClr','','CLEAR',false,!P.length)}${b('pdDrawStop','',C.ds&&C.ds[k]?'ENDS: STOP':'ENDS: KEEP GOING',!!(C.ds&&C.ds[k]))}${b('pdDrawDone','','DONE',false)}</div>`:'';
-  return`<div class="s7 yl">${CPO_LAB[k]} ROUTE</div>${draw}<div style="display:grid;grid-template-columns:1fr 1fr;gap:3px">${cpRoutes(k).map(r=>b('pdRoute',r,r==='block'?'BLOCK':r==='draw'?(C.r[i]==='draw'&&!dr?'EDIT DRAWING':'DRAW'):RLAB[r],C.r[i]===r)).join('')}</div>`;}
+  let more='';if(C.r[i]!=='block'){const g2=x=>`<div style="display:grid;grid-template-columns:1fr 1fr;gap:3px">${x}</div>`,mo=C.m&&C.m[k]!=null?C.m[k]:null,T=pdMoT(C,k),mon=v=>mo!=null&&T[v]===mo;
+   more=`<div class="s7 yl" style="margin-top:4px">AFTER HIS ROUTE</div>${g2(b('pdEnd','catch','GET OPEN',!(C.e&&C.e[k]))+b('pdEnd','block','BLOCK',!!(C.e&&C.e[k])))}`
+    +(k==='te'||k==='rb'?`<div class="s7 yl">AT THE SNAP</div>${g2(b('pdChip','0','GO',!(C.c&&C.c[k]))+b('pdChip','1','BLOCK FIRST',!!(C.c&&C.c[k])))}`:'')
+    +`<div class="s7 yl">MOTION${C.m&&Object.keys(C.m).length&&mo==null?' (MOVES '+CPO_LAB[Object.keys(C.m)[0]]+')':''}</div>${g2(b('pdMo','none','NONE',mo==null)+['across','in','out'].map(v=>b('pdMo',v,v.toUpperCase(),mon(v),T[v]==null)).join(''))}`;}
+  return`<div class="s7 yl">${CPO_LAB[k]} ROUTE</div>${draw}<div style="display:grid;grid-template-columns:1fr 1fr;gap:3px">${cpRoutes(k).map(r=>b('pdRoute',r,r==='block'?'BLOCK':r==='draw'?(C.r[i]==='draw'&&!dr?'EDIT DRAWING':'DRAW'):RLAB[r],C.r[i]===r)).join('')}</div>${more}`;}
  if(cpRole(k)==='DL')return`<div class="s7 yl">DEFENSIVE LINE</div><div class="s7 dim" style="line-height:1.6">ALWAYS RUSHES THE QB. DRAG HIM ALONG THE LINE.</div>`;
  const j=C.a[k]||{},nb=CPD_KEYS.filter(x=>x!==k&&C.a[x]&&C.a[x].t==='blitz').length;
  return`<div class="s7 yl">${CPD_LAB[k]} JOB</div><div class="s7 dim">MAN ON:</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:3px">${CPO_KEYS.map(m=>b('pdJob',m,CPO_LAB[m],j.t==='man'&&j.m===m)).join('')}</div>
@@ -5530,6 +5571,7 @@ function setupPlay(){
 function snap(type){
  if(M.phase!=='pre')return;M.aimShake=0;olmLive();
  M.play=type;M.phase='live';M.pt=0;M.banT=0;M.thrown=false;M.ball=null;M.carrier=null;M.comp=null;M.passBullet=false;M.primary=null;M.handed=false;M.scramble=false;M.steer=null;M.plays++;M.went4=false;
+ if(M.custF)for(const f of M.O)if(f.mo!=null){f.mo=null;cpRouteNow(f);}   /* snapped while he was still in motion: he runs it from there, already moving */
  if(M.trick&&type==='pass'&&!M.prac){if(M.def)M.otk=0;else M.tk=0;}   /* one trick play per drive: it's used once it's snapped */
  if(M.runoff>0){const used=(M.ro0||0)-M.runoff,extra=Math.max(0,Math.min(M.runoff,5-used));M.clock-=Math.min(extra,Math.max(0,M.clock-1));M.runoff=0;}   /* hurry-up: a quick snap only costs the ~5s to get set */
  sfx('whistle');recStart();M.leap=false;M.rp=null;
@@ -5958,7 +6000,9 @@ function upLive(dt){
   if(M.play==='ret'&&f===M.kr&&!M.caught){steer(f,M.land.x,M.land.y,f.spd,f.acc,dt);f.face=1;continue;}
   if(M.carrier||M.play==='run'||M.play==='ret'){upBlocker(f,dt);continue;}
   if(b&&f===M.primary){upChase(f,dt);continue;}
-  if(f.pblk&&M.play==='pass'){upPB(f,dt);continue;}
+  if(f.chip>0&&M.play==='pass'){if(M.pt<f.chip){upPB(f,dt);continue;}f.chip=0;if(f.blk&&f.blk.eng===f){f.blk.eng=null;f.blk.shed=0.3;}if(f.eng){f.eng=null;}f.blk=null;}   /* blocks first, then out on his route */
+  if(f.thenBlk&&M.play==='pass'&&f.route&&(f.ri>=f.blkN||(f.route[f.blkN-1]&&f.route[f.blkN-1].stop&&f.ri>=f.blkN-1&&d2(f,f.route[f.blkN-1])<0.9))){f.route=null;f.rname='block';f.pblk=true;f.blkDown=f.x>M.los+2;f.blk=null;}   /* route done: he turns into a blocker */
+  if(f.pblk&&M.play==='pass'){if(f.blkDown)upDownBlk(f,dt);else upPB(f,dt);continue;}
   followRoute(f,dt);
  }
  for(const f of M.D){tickF(f,dt);
@@ -6513,6 +6557,7 @@ function step(dt){
  if(M.def&&M.phase==='pre'&&M.dragD)dragPre(dt);
  if(M.def&&M.phase==='pre'&&M.input==='joy')joyPre(dt);
  if(!M.def&&M.phase==='pre'&&M.rctl&&netRActive())rctlPre(dt);
+ if(M.phase==='pre'&&M.custF)upMotion(dt);
  if(M.def&&M.phase==='pre'&&!M.paused&&M.aiSnapT!=null){M.aiSnapT-=dt;if(M.aiSnapT<=0){M.aiSnapT=null;aiSnap();return;}}
  if(M.phase==='pre'&&M.runoff>0){const d=Math.min(M.runoff,dt*1.6);   /* game clock runs with the play clock (25s here ~ the NFL's 40s), not on fast-forward */
  M.runoff-=d;M.clock-=d;if(M.clock<=0){M.clock=0;M.runoff=0;M.aim=null;M.input=null;clockCheck(toPre);return;}}
