@@ -6638,30 +6638,21 @@ function drawField(){
   drawChain();}
 }
 /* ---------- snow games: a frosted field ----------
-   The turf goes pale and powdery with snow speckled over it (it scrolls with the field), the stands get a dusting,
-   and lumpy snowbanks run along both sidelines. The yard lines and numbers still show through. */
+   The turf goes pale and powdery with snow speckled over it (it scrolls with the field), and the stands get a dusting. The yard lines and numbers still show through. */
 let SNOW_GFX=null;
 function snowGfx(){if(SNOW_GFX)return SNOW_GFX;const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d')];};
  const R=seedRand('snow-field'),TW=512,TH=FH+30;
  const[t,g]=mk(TW,TH);   /* snow lying on the turf: soft drifts, then fine speckle */
  for(let i=0;i<90;i++){const x=R()*TW,y=R()*TH,w=8+R()*30,h=3+R()*7;for(let k=0;k<60;k++){const a=R()*Math.PI*2,r=Math.sqrt(R());g.fillStyle=`rgba(245,249,252,${0.18+R()*0.25})`;g.fillRect(Math.round(x+Math.cos(a)*r*w),Math.round(y+Math.sin(a)*r*h),R()<0.3?2:1,1);}}   /* drifts: loose clusters of flakes, not blocks */
  for(let i=0;i<2600;i++){const x=Math.floor(R()*TW),y=Math.floor(R()*TH),b=R();g.fillStyle=b<0.15?'rgba(205,220,236,.5)':`rgba(255,255,255,${0.2+R()*0.45})`;g.fillRect(x,y,b>0.9?2:1,b>0.75?2:1);}
- const BW=512,BH=26,[b,h]=mk(BW,BH);   /* a snowbank: lumpy top, blue shade underneath, sparkles */
- const top=x=>{const a=2*Math.PI*x/BW;return 9+3*Math.sin(a*22)+2.2*Math.sin(a*55+1.7)+1.2*Math.sin(a*125+0.4)+(Math.sin(a*8)>0.6?-3:0);};   /* whole waves per tile: no seam */
- for(let x=0;x<BW;x++){const y0=Math.max(1,Math.round(top(x)));
-  h.fillStyle='#f6f9fd';h.fillRect(x,y0,1,BH-y0);h.fillStyle='#ffffff';h.fillRect(x,y0,1,2);
-  h.fillStyle='rgba(176,196,222,.55)';h.fillRect(x,Math.round(y0+(BH-y0)*0.55),1,BH);h.fillStyle='rgba(140,165,200,.45)';h.fillRect(x,BH-3,1,3);}
- for(let i=0;i<90;i++){h.fillStyle=R()<0.5?'#ffffff':'rgba(190,208,230,.8)';h.fillRect(Math.floor(R()*BW),Math.floor(8+R()*(BH-9)),1,1);}
- return SNOW_GFX={t,TW,b,BW,BH};}
+ return SNOW_GFX={t,TW};}
 function drawSnowGround(){const G=snowGfx(),vd=viewDir(),vc=viewCam(),x0=Math.round(-(vd<0?120-vc:vc)*PXY+CW/2);
  const tile=(img,w,y)=>{let x=((x0%w)+w)%w-w;for(;x<CW;x+=w)cx.drawImage(img,x,y);};
- const st=Math.round(((x0*0.6)%G.BW+G.BW)%G.BW);   /* the stands scroll a little slower than the field */
  rect(0,ST,CW,FT-16-ST,'rgba(236,243,250,.16)');                                   // a dusting on the crowd
  /* the far sideline strip (FT-16..FT) has the benches, coaches and cameramen painted on it: no snow over them */
  rect(0,FT-1,CW,FH+16,'rgba(208,228,214,.30)');                                    // the turf goes pale under the snow
  cx.save();cx.beginPath();cx.rect(0,FT-1,CW,FH+16);cx.clip();tile(G.t,G.TW,FT-16);cx.restore();
- {let x=st-G.BW;for(;x<CW;x+=G.BW)cx.drawImage(G.b,0,0,G.BW,14,x,FT-30,G.BW,14);}   // snowbank piled on the wall in front of the stands, behind the sideline people
- tile(G.b,G.BW,FB+4);}                                                       // snowbank along the near sideline
+}
 function arrowTo_(x0,y0,x1,y1,col){const a=Math.atan2(y1-y0,x1-x0);cx.fillStyle=col;cx.beginPath();cx.moveTo(x1+Math.cos(a)*4,y1+Math.sin(a)*4);cx.lineTo(x1+Math.cos(a+2.4)*6,y1+Math.sin(a+2.4)*6);cx.lineTo(x1+Math.cos(a-2.4)*6,y1+Math.sin(a-2.4)*6);cx.closePath();cx.fill();}
 function drawRoutes(){
  cx.lineJoin='miter';cx.lineCap='square';
