@@ -3372,20 +3372,30 @@ ACT.pSkin2=d=>{const p=P(UI.sub.id);if(!p||p.team!==L.user)return;if(d.v&&!skinO
    body traits (speed, strength, stamina) 1 below, position skills (catching, blocking, tackling, accuracy) 2 below.
    STRENGTH means arm for a QB and leg for a K, so each kind is kept apart (p.sx) and comes back if he moves back. */
 const STR_KIND=pos=>pos==='QB'?'arm':pos==='K'?'leg':'body',POS_SKILL=['cat','blk','tkl','acc','kac'];
-function posAttrs(p,np){const a=Object.assign({},p.a),sx=Object.assign({},p.sx||{}),ok=STR_KIND(p.pos),nk=STR_KIND(np);
- const kn=POSDEF[p.pos].map(k=>p.a[k]).filter(v=>v!=null),base=kn.length?kn.reduce((x,y)=>x+y,0)/kn.length:4,fill=k=>clamp(Math.round(base-(POS_SKILL.includes(k)||k==='str'&&nk!=='body'?2:1)),1,10);
+/* Body size matters too. Every position has a build (0 small ... 3 linemen). Played at a smaller position than
+   his natural one he's 2 speed slower per size (a lineman at WR is slow); at a bigger one he's 2 strength weaker
+   per size (a corner on the line gets pushed around). Skills he has never used start 3 below his level (a lineman
+   has no hands). The size penalty is kept in p.pen and taken off again whenever he moves, so moving him back
+   (to his natural position, p.hpos) gives him his ratings back, including what he gained in the meantime. */
+const POS_SIZE={WR:0,DB:0,K:0,RB:1,QB:1,LB:2,TE:2,DL:3,OL:3};
+function posAttrs(p,np){const a=Object.assign({},p.a),sx=Object.assign({},p.sx||{}),ok=STR_KIND(p.pos),nk=STR_KIND(np),old=p.pen||{};
+ for(const k in old)if(a[k]!=null)a[k]=clamp(a[k]-old[k],1,10);   /* undo the last move's size penalty first */
+ const kn=POSDEF[p.pos].map(k=>a[k]).filter(v=>v!=null),base=kn.length?kn.reduce((x,y)=>x+y,0)/kn.length:4,fill=k=>clamp(Math.round(base-(POS_SKILL.includes(k)?3:k==='str'&&nk!=='body'?2:1)),1,10);
  if(ok!==nk){if(a.str!=null)sx[ok]=a.str;a.str=sx[nk]!=null?sx[nk]:fill('str');}
  for(const k of POSDEF[np])if(a[k]==null)a[k]=fill(k);
- return{a,sx};}
+ const home=p.hpos||p.pos,d=(POS_SIZE[np]??1)-(POS_SIZE[home]??1),pen={},hit=(k,v)=>{if(a[k]==null||!v)return;const n=clamp(a[k]+v,1,10);if(n!==a[k]){pen[k]=n-a[k];a[k]=n;}};
+ if(d<0)hit('spd',2*d);                       /* too big for the spot: slower */
+ if(d>0&&STR_KIND(np)==='body')hit('str',-2*d);   /* too small for the spot: not strong enough */
+ return{a,sx,pen};}
 const posPreview=(p,np)=>np===p.pos?starsOf(p):starsOf(Object.assign({},p,{pos:np,a:posAttrs(p,np).a}));
 ACT.pPos=()=>{const p=P(UI.sub.id);if(!p||p.team!==L.user)return;
  const cell=np=>`<button class="bt ${np===p.pos?'y':''}" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px 4px 5px" ${np===p.pos?'disabled':`data-a="pPos2" data-v="${np}"`}><span class="s10">${np}</span>${stars(posPreview(p,np))}</button>`;
  modal(`<div class="mp" style="width:440px;align-items:center;gap:8px">${ttl('POSITION · '+esc(pname(p).toUpperCase()),true)}
-  <div class="s7 dim" style="text-align:center;line-height:1.8">HIS STARS AT EACH POSITION. SKILLS HE ALREADY HAS CARRY OVER; NEW ONES START A BIT LOWER. MOVE HIM BACK AND HE GETS HIS OLD RATINGS BACK.</div>
+  <div class="s7 dim" style="text-align:center;line-height:1.8">HIS STARS AT EACH POSITION. SKILLS HE HAS CARRY OVER; ONES HE NEVER USED START LOW. A BIG MAN IS SLOWER AT A SMALLER POSITION, A SMALL MAN WEAKER AT A BIGGER ONE.${p.hpos?' NATURAL POSITION: '+p.hpos+'.':''} MOVE HIM BACK AND HE GETS HIS RATINGS BACK.</div>
   <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;width:100%">${POSL.map(cell).join('')}</div>
   <button class="bt" data-a="close">CANCEL</button></div>`);};
 ACT.pPos2=d=>{const p=P(UI.sub.id),np=d.v;if(!p||p.team!==L.user||!POSDEF[np]||np===p.pos)return;const was=p.pos,t=p.team,r=posAttrs(p,np);
- p.a=r.a;p.sx=r.sx;p.pos=np;p.pot=Math.max(p.pot||0,ovr(p));p.peak=Math.max(p.peak||0,ovr(p));
+ if(!p.hpos)p.hpos=was;p.a=r.a;p.sx=r.sx;p.pen=r.pen;if(!Object.keys(p.pen).length)delete p.pen;p.pos=np;if(np===p.hpos)delete p.hpos;p.pot=Math.max(p.pot||0,ovr(p));p.peak=Math.max(p.peak||0,ovr(p));
  if(p.bk&&!bkFree(t,np)){p.bk=false;}   /* that position's backup spot is taken: he joins the stars */
  PRC.clear();for(const k in AVC)delete AVC[k];
  news(fullname(p)+' moves from '+was+' to '+np+'.');save();sfx('coin');closeModal();toast(pname(p).toUpperCase()+' IS NOW A '+np+' · '+starsOf(p)+' STARS');};
