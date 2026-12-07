@@ -5039,9 +5039,9 @@ function buildField(flip){
  const gUni=t=>{try{return lookFor(null,t,t===L.user?M.uU:M.uO);}catch(e){const c=teamCol(t);return{helm:c.c1,stripe:c.c2,jersey:c.c1,trim:c.c2,pants:'#e2e2e2',socks:c.c1};}};
  const hU=gUni(M.g.h),aU=gUni(M.g.a),team=(u,s)=>Object.assign({},u,{skin:SKIN[s%6]});
  R('#1d2a6b',30*PXY,TOP-5,28*PXY,3);R('#1d2a6b',62*PXY,TOP-5,28*PXY,3);
- for(let yd=31;yd<58;yd+=1.6)person(yd*PXY,team(hU,Math.floor(yd*7)),Math.random()<.5?1:-1);
- for(let yd=63;yd<90;yd+=1.6)person(yd*PXY,team(aU,Math.floor(yd*5)),Math.random()<.5?1:-1);
- person(45*PXY,coach,1);person(75*PXY,coach,-1);
+ if(!BENCH_LIVE){for(let yd=31;yd<58;yd+=1.6)person(yd*PXY,team(hU,Math.floor(yd*7)),Math.random()<.5?1:-1);}   /* the team benches are drawn live now (drawBench) */
+ if(!BENCH_LIVE){for(let yd=63;yd<90;yd+=1.6)person(yd*PXY,team(aU,Math.floor(yd*5)),Math.random()<.5?1:-1);}
+ if(!BENCH_LIVE){person(45*PXY,coach,1);person(75*PXY,coach,-1);}
  for(const yd of[22,98]){person(yd*PXY,camL,yd<60?1:-1);R('#111',yd*PXY+(yd<60?3:-9),TOP-13,6,4);}
  for(const yd of[29,59,91]){R('#f08a24',yd*PXY,TOP-7,6,6);R('#fff',yd*PXY+1,TOP-7,4,1);}
  for(const yd of[6,10,110,114]){const cl={helm:hc.c1,stripe:hc.c1,jersey:'#f4f4f4',trim:hc.c1,pants:hc.c1,socks:'#f4f4f4',skin:SKIN[(yd*3)%6]};person(yd*PXY,cl,1);}
@@ -7525,6 +7525,7 @@ function drawReplay(){
  const mix=(a,b)=>a+(b-a)*u;M.cam=mix(f0.cam,f1.cam);
  drawField();
  const same=f0.ps.length===f1.ps.length,list=f0.ps.map((a,k)=>{const b=same?f1.ps[k]:a;return{x:mix(a.x,b.x),y:mix(a.y,b.y),jy:Math.round(mix(a.jy,b.jy)),lk:a.lk,star:a.star,dn:u<0.5?a.dn:b.dn,o:u<0.5?a.o:b.o};}).sort((a,b)=>a.y-b.y);
+ drawBench();
  for(const st of list)drawPS(st);
  if(M.night)nightFX();
  const bl=(a,b)=>a&&b?{x:mix(a.x,b.x),y:mix(a.y,b.y),z:mix(a.z,b.z)}:a;
@@ -7911,7 +7912,25 @@ function drawPS(st){const sx=wx(st.x),sy=wy(st.y);if(sx<-30||sx>CW+30)return;
  if(st.lk&&st.lk.spr&&st.o.run)skinTrail(st,sx,sy);
  const blk=boovLook(st);if(glitchNow(st))glitchSelf(st,sx,sy);else if(blk&&blk.spr&&SKINS.img[blk.spr]&&HIK>1)drawSkinHi(sx,sy-st.jy,blk,st.o);else drawSpr(cx,sx,sy-st.jy,blk,st.o);LOGO_Q.push({sx,sy:sy-st.jy,lk:st.lk,o:st.o});
  if(st.star&&!st.dn&&M.phase!=='kick')miniStar(sx,sy-40-st.jy);}
+/* ---------- SIDELINES (Retro Bowl style) ----------
+   Both teams stand on the far sideline at full size in this game's uniforms: a loose two-row crowd behind the
+   team area (home left of midfield, away right), a head coach out front, each guy facing his own way and
+   shifting his weight now and then. When a team scores, its sideline jumps. Drawn every frame with the same
+   sprites (and helmet logos) as the players on the field. */
+const BENCH_LIVE=true;
+function benchMk(){const out=[];let s=97;const R=()=>(s=(s*16807)%2147483647)/2147483647;
+ const look=t=>{try{return lookFor(null,t,t===L.user?M.uU:M.uO);}catch(e){const c=teamCol(t);return{helm:c.c1,stripe:c.c2,jersey:c.c1,trim:c.c2,pants:'#e2e2e2',socks:c.c1};}};
+ for(const[t,a,b]of[[M.g.h,31,57],[M.g.a,63,89]]){const lk=look(t);
+  for(let row=0;row<2;row++)for(let x=a+(row?1.6:0.3);x<b;x+=row?3.4:2.9){if(R()<(row?0.3:0.18))continue;out.push({t,x:x+(R()-0.5)*1.1,row,dy:(R()-0.5)*2,face:R()<0.5?1:-1,ph:R()*6,lk:Object.assign({},lk,{skin:SKIN[Math.floor(R()*6)]})});}
+  out.push({t,x:(a+b)/2+(R()-0.5)*4,row:2,coach:1,face:t===M.g.h?1:-1,ph:0,lk:{helm:'#2a2a2a',stripe:'#2a2a2a',jersey:teamCol(t).c1,trim:teamCol(t).c2,pants:'#c8b48a',socks:'#222',skin:SKIN[Math.floor(R()*6)],nohelm:1}});}
+ return out;}
+function drawBench(){if(!BENCH_LIVE||!M||M.prac||!M.g)return;if(!M.bench||M.benchK!==M.g.h+'|'+M.g.a+'|'+M.uU+'|'+M.uO){M.bench=benchMk();M.benchK=M.g.h+'|'+M.g.a+'|'+M.uU+'|'+M.uO;}
+ const yRow=[-10,-6.5,-2.5].map(px=>px/PYY),cel=M.celeb&&M.celeb.who&&M.celeb.who.pl?M.celeb.who.pl.team:null,t=M.tt||0;
+ for(const r of [0,1,2])for(const b of M.bench){if(b.row!==r)continue;const sx=wx(b.x);if(sx<-30||sx>CW+30)continue;
+  const hop=cel!=null&&b.t===cel&&!b.coach?Math.max(0,Math.sin(t*9+b.ph))*6:0,turn=Math.sin(t*0.35+b.ph)>0.92?-b.face:b.face;
+  drawPS({x:b.x,y:yRow[r]+(b.dy||0)/PYY,jy:Math.round(hop),lk:b.lk,o:{u:2,face:turn,shadow:!hop}});}}
 function drawPlayers(){
+ drawBench();
  const all=[...M.O,...M.D].sort((a,b)=>a.y-b.y),holder=curHolder();
  const ctl=M.def?(M.play==='intret'?M.carrier:M.ctl):M.play==='intret'||M.phase==='kick'?null:M.carrier&&M.carrier.side==='O'?M.carrier:(M.phase==='pre'||(M.phase==='live'&&M.play==='pass'&&!M.thrown))?M.qb:null;
  for(const f of all){
