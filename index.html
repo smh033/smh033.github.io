@@ -334,6 +334,61 @@ function ttYard(){let s='<ellipse cx="160" cy="198" rx="252" ry="74" fill="#d6e2
  for(const[x,y,w]of[[22,160,46],[250,166,52],[70,174,40],[204,178,44],[132,186,60]])s+='<ellipse cx="'+x+'" cy="'+y+'" rx="'+w/2+'" ry="3" fill="#c6d5ef"/><ellipse cx="'+x+'" cy="'+(y-1)+'" rx="'+(w/2-3)+'" ry="2" fill="#ffffff"/>';
  for(let i=0;i<60;i++){const x=(i*71+23)%320,y=134+((i*43)%44);s+=lgR(x,y,1,1,i%3?'#cfdcf2':'#ffffff',i%5?'':'lgb'+(i%3));}
  return s;}
+/* ===== WINTER LODGE yard props as pixel art (candy canes, snowman, sled, firewood, log ends) ===== */
+function ttPx(x,y,c){return lgR(Math.round(x),Math.round(y),1,1,c);}
+/* candy cane: 3-wide shaft with diagonal stripes, shaded right edge, a round hook, and a shadow on the snow */
+function lgCane(x,by,h){let s='<ellipse cx="'+(x+2)+'" cy="'+(by+1)+'" rx="5" ry="1.5" fill="#b8c8e8"/>';const R='#d8201a',W='#ffffff',RS='#9a1410',WS='#d4dcea';
+ const top=by-h+5;
+ for(let y=top;y<by;y++)for(let k=0;k<3;k++){const red=((y+k*2)%6)<2,sh=k===2;s+=ttPx(x+k,y,red?(sh?RS:R):(sh?WS:W));}
+ const cx=x+4,cy=top;
+ for(let dy=-5;dy<=1;dy++)for(let dx=-5;dx<=5;dx++){const d=Math.hypot(dx+0.5-0.5,dy+0.5),px=cx+dx,py=cy+dy;
+  if(d<2||d>4.3)continue;if(dy>0&&dx<0)continue;if(px<x)continue;
+  const a=Math.atan2(dy,dx),red=(Math.floor((a+Math.PI)*3)+(d>3.2?1:0))%3===0,sh=d>3.5&&dy>-2;
+  s+=ttPx(px,py,red?(sh?RS:R):(sh?WS:W));}
+ for(let y=cy+1;y<cy+3;y++)for(let k=0;k<2;k++)s+=ttPx(cx+3+k,y,(y+k)%3?W:R);
+ return s;}
+/* snowman: three shaded pixel snowballs, coal eyes and buttons, carrot nose, stick arms, striped scarf, top hat */
+function ttBall(cx,cy,r){let s='';for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const d=Math.hypot(dx,dy);if(d>r+0.2)continue;
+  const l=(-dx-dy)/(r*1.4),edge=d>r-0.9;const c=edge?(dy>0||dx>0?'#9cb0d4':'#d4def0'):l>0.45?'#ffffff':l>-0.2?'#f0f4fc':l>-0.6?'#dbe4f4':'#c2cfe8';s+=ttPx(cx+dx,cy+dy,c);}return s;}
+function lgSnowman(x,by){let s='<ellipse cx="'+(x+2)+'" cy="'+(by+1)+'" rx="11" ry="2.5" fill="#b8c8e8"/>';
+ s+=ttBall(x,by-7,7)+ttBall(x,by-18,5)+ttBall(x,by-26,4);
+ /* stick arms */
+ for(let i=0;i<7;i++){s+=ttPx(x-6-i,by-20-Math.round(i*0.6),'#5a3418');s+=ttPx(x+6+i,by-19-Math.round(i*0.8),'#5a3418');}
+ s+=ttPx(x-12,by-25,'#5a3418')+ttPx(x-11,by-25,'#5a3418')+ttPx(x+11,by-25,'#5a3418')+ttPx(x+12,by-26,'#5a3418')+ttPx(x+13,by-24,'#5a3418');
+ /* face */
+ s+=lgR(x-2,by-28,1,1,'#1a1a22')+lgR(x+1,by-28,1,1,'#1a1a22')+lgR(x,by-26,3,1,'#ff8a1a')+lgR(x+3,by-26,1,1,'#d86a0a');
+ for(const dx of[-2,-1,0,1])s+=ttPx(x+dx,by-24+(dx===-2||dx===1?-1:0),'#3a3a44');
+ /* buttons */
+ for(const dy of[-20,-17,-14])s+=lgR(x,by+dy,1,1,'#1a1a22');for(const dy of[-9,-6])s+=lgR(x,by+dy,1,1,'#1a1a22');
+ /* scarf */
+ s+=lgR(x-4,by-23,9,2,'#d8201a')+lgR(x-4,by-23,9,1,'#ff5a4e');for(let k=-4;k<5;k+=3)s+=lgR(x+k,by-23,1,2,'#2e9e54');
+ s+=lgR(x+2,by-21,2,5,'#d8201a')+lgR(x+3,by-21,1,5,'#a8161a')+lgR(x+2,by-18,2,1,'#2e9e54')+lgR(x+2,by-16,1,1,'#ff5a4e')+lgR(x+3,by-16,1,1,'#d8201a');
+ /* top hat */
+ s+=lgR(x-5,by-31,11,2,'#18181f')+lgR(x-5,by-31,11,1,'#34343e')+lgR(x-3,by-38,7,7,'#18181f')+lgR(x-3,by-38,1,7,'#34343e')+lgR(x-3,by-33,7,2,'#c8201a')+lgR(x-1,by-33,1,1,'#ffd65a')+lgR(x-3,by-39,7,1,'#eef4ff');
+ return s;}
+/* a wooden sled with curled red runners and a bit of snow on it */
+function ttSled(x,y){let s='<ellipse cx="'+(x+10)+'" cy="'+(y+4)+'" rx="13" ry="2" fill="#b8c8e8"/>';
+ /* runners */
+ s+=lgR(x,y+2,19,1,'#8a1410')+lgR(x,y+1,19,1,'#d8201a')+ttPx(x+19,y+1,'#d8201a')+ttPx(x+20,y,'#d8201a')+ttPx(x+20,y-1,'#d8201a')+ttPx(x+19,y-2,'#d8201a')+ttPx(x+18,y-2,'#ff5a4e');
+ for(const k of[3,9,15])s+=lgR(x+k,y-2,1,3,'#8a1410');
+ /* slats */
+ s+=lgR(x,y-4,19,2,'#a86a34');for(let k=0;k<19;k+=4)s+=lgR(x+k,y-4,3,1,'#c88a4a')+lgR(x+k+3,y-4,1,2,'#6a3e1e');
+ s+=lgR(x,y-3,19,1,'#8a5224');
+ /* snow on top, rope */
+ s+=lgR(x+2,y-5,9,1,'#ffffff')+lgR(x+4,y-6,4,1,'#ffffff')+lgR(x+12,y-5,3,1,'#eef4ff');
+ s+=ttPx(x+20,y-3,'#c8b48a')+ttPx(x+21,y-4,'#c8b48a')+ttPx(x+22,y-4,'#c8b48a')+ttPx(x+23,y-3,'#c8b48a')+ttPx(x+23,y-2,'#c8b48a');
+ return s;}
+/* one log end: round pixel cross-section with bark rim, growth ring and a lit top-left */
+function ttLogEnd(x,y,big){x=Math.round(x);y=Math.round(y);if(!big)return lgR(x,y-2,3,4,'#5a3418')+lgR(x-1,y-1,5,2,'#5a3418')+lgR(x,y-1,3,2,'#c8925a')+ttPx(x+1,y-1,'#e0b07a')+ttPx(x+2,y,'#9a6234');
+ return lgR(x+1,y,4,6,'#4a2a12')+lgR(x,y+1,6,4,'#4a2a12')+lgR(x+1,y+1,4,4,'#c8925a')+lgR(x+1,y+1,2,1,'#e6b884')+ttPx(x+1,y+2,'#e6b884')+lgR(x+2,y+2,2,2,'#a8703a')+ttPx(x+2,y+2,'#8a5424')+ttPx(x+4,y+4,'#9a6234');}
+/* firewood stacked in a pyramid on a little rack, with snow on top */
+function ttWood(x,by){let s='<ellipse cx="'+(x+12)+'" cy="'+(by+1)+'" rx="15" ry="2" fill="#b8c8e8"/>';
+ s+=lgR(x-1,by-1,26,2,'#3a2210')+lgR(x,by,2,2,'#2a1608')+lgR(x+22,by,2,2,'#2a1608');
+ for(let r=0;r<4;r++)for(let c=0;c<4-r;c++)s+=ttLogEnd(x+c*6+r*3,by-7-r*5,true);
+ s+=lgR(x+8,by-27,8,2,'#ffffff')+lgR(x+5,by-23,3,1,'#eef4ff')+lgR(x+16,by-23,3,1,'#eef4ff')+lgR(x+9,by-28,6,1,'#eef4ff');
+ return s;}
+/* battle pass season end: Friday Dec 11 2026, 11:59 PM Eastern */
+function ttBpLeft(){const ms=BP_END_AT-NOW();if(ms<=0)return 'ENDED';const h=Math.floor(ms/3600e3),d=Math.floor(h/24);return d?d+'D '+(h%24)+'H LEFT':h?h+'H '+Math.floor(ms%3600e3/60e3)+'M LEFT':Math.max(1,Math.floor(ms/60e3))+'M LEFT';}
 function drawSnowGround(){rect(0,ST,CW,FT-16-ST,'rgba(236,243,250,.16)');ttEzSnow();}   /* a dusting on the crowd, and drifts over the end zone messages */
 /* ---- end zone message: a white band just inside each end line with a stencilled message (home team's choice) ---- */
 function ttEzMsg(){try{const cu=M&&M.g?custOf(M.g.h):null;const m=cu&&cu.ezMsg!=null?cu.ezMsg:'END RACISM';return String(m).toUpperCase().slice(0,16);}catch(e){return 'END RACISM';}}
@@ -693,6 +748,14 @@ Promise.all([fetch(RF_SRC+'?p2t='+Date.now(),{cache:'no-store'}).then(r=>r.text(
  P(" for(let k=0;k<5;k++){const y0=30+k*16;for(let i=0;i<14;i++){const y=y0+Math.round(i*0.9),hw=Math.round((y-12)*0.36)-1,x=270-hw+Math.round(i/13*hw*2);s+=lgR(x,y,2,1,'#ffd65a');}}\n const C=['#ff4a3e','#ffd65a','#5ab4ff','#ff8ad8','#c0c0d0'];for(let i=0;i<34;i++){const y=22+((i*37)%84),hw=Math.round((y-12)*0.34)-2,x=270+((i*29)%(hw*2+1))-hw;s+=`<circle cx=\"${x+1.5}\" cy=\"${y+1.5}\" r=\"2\" fill=\"${C[i%5]}\"/>`+lgR(x+1,y+1,1,1,'#ffffff');}\n const tl=[];for(let i=0;i<30;i++){const y=18+i*3,hw=Math.round((y-12)*0.36),x=270-hw+((i*11)%(hw*2+1));tl.push([x,y]);}s+=lgLights(tl);","","lgTreeDeco");
  P("f[dst-W]=Math.max(0,p-((Math.random()*2.5)|0));","f[dst-W]=Math.max(0,p-((Math.random()*3.1)|0));","fireCool");
  P("d[i*4+3]=f[i]<4?150:255;}else d[i*4+3]=0;}","const fx=i%W,fy=(i/W)|0,lim=H*(0.12+0.62*Math.pow(Math.abs(fx-21.5)/22,1.5)),fa=fy<lim?0:Math.min(1,(fy-lim)/6);d[i*4+3]=Math.round(fa*(f[i]<4?150:255));}else d[i*4+3]=0;}","fireShape");
+ P("function lgCane(x,by,h){let r='';for(","function lgCane0(x,by,h){let r='';for(","lgCane");
+ P("function lgSnowman(x,by){return`<circle","function lgSnowman0(x,by){return`<circle","lgSnowman");
+ P("s+=lgR(214,134,16,3,'#c8201a')+lgR(214,133,16,1,'#ff5a4e')+lgR(216,137,1,3,'#6a6c78')+lgR(227,137,1,3,'#6a6c78')+lgR(213,140,18,1,'#6a6c78')+lgR(230,131,1,9,'#6a6c78');","s+=ttSled(211,138);","lgSled");
+ P("for(let r=0;r<4;r++)for(let c=0;c<4-r;c++){const x=210+c*5+r*2.5,y=120-r*4.5;s+=`<circle cx=\"${x}\" cy=\"${y}\" r=\"2.4\" fill=\"#c08850\"/><circle cx=\"${x}\" cy=\"${y}\" r=\"1\" fill=\"#8a5a2a\"/>`;}s+=lgR(208,105,22,2,'#eef4ff');","s+=ttWood(206,123);","lgWood");
+ P("for(let y=98;y<123;y+=4)s+=`<circle cx=\"80\" cy=\"${y+2}\" r=\"2\" fill=\"#b8763e\"/><circle cx=\"80\" cy=\"${y+2}\" r=\"1\" fill=\"#8a5024\"/>`;","for(let y=98;y<123;y+=4)s+=ttLogEnd(79,y+2);","lgEnds1");
+ P("for(let y=88;y<123;y+=4)s+=`<circle cx=\"115\" cy=\"${y+2}\" r=\"2\" fill=\"#b8763e\"/><circle cx=\"205\" cy=\"${y+2}\" r=\"2\" fill=\"#b8763e\"/><circle cx=\"115\" cy=\"${y+2}\" r=\"1\" fill=\"#8a5024\"/><circle cx=\"205\" cy=\"${y+2}\" r=\"1\" fill=\"#8a5024\"/>`;","for(let y=88;y<123;y+=4)s+=ttLogEnd(114,y+2)+ttLogEnd(204,y+2);","lgEnds2");
+ P("const BP_HIDDEN=false;","const BP_END_AT=Date.parse('2026-12-11T23:59:00-05:00'),BP_HIDDEN=NOW()>=BP_END_AT;","bpEnd");
+ P("<span class=\"s10\" style=\"white-space:nowrap\">TIER ${tier}/${BPASS.tiers}</span>","<span class=\"s10\" style=\"white-space:nowrap\">TIER ${tier}/${BPASS.tiers}</span><span class=\"s7 yl\" style=\"white-space:nowrap\">ENDS FRI DEC 11 \u00b7 ${ttBpLeft()}</span>","bpEndTxt");
  P("if(M.plays<3){const lab=[[M.w1,'1']","if(false){const lab=[[M.w1,'1']",'tipNums');
  P("if(M.plays<6){const c=M.dcall||'MAN'","if(false){const c=M.dcall||'MAN'",'tipCover');
  P("function drawBall(){","function drawBall(){ttMarks();",'marks');
