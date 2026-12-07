@@ -58,7 +58,9 @@ function snowBank(x,W,H,flip,PXY){
   for(let j=k-1;j<=k+1;j++){const c=j*P+hs(j*7+sd)*5,r=3+hs(j*13+sd)*3.5,dx=u+.5-c;if(Math.abs(dx)<r)d=Math.max(d,Math.sqrt(r*r-dx*dx));}
   return Math.max(1,Math.round(d));};
  const ZW=10*PXY;   /* icy end zones: team colour shows faintly through the ice */
- x.fillStyle='rgba(176,201,232,.82)';x.fillRect(0,0,ZW,H);x.fillRect(W-ZW,0,ZW,H);
+ x.fillStyle='rgba(176,201,232,.6)';x.fillRect(0,0,ZW,H);x.fillRect(W-ZW,0,ZW,H);
+ /* the same frosty grain as the snowy turf, so the field's snow carries on into the end zones */
+ for(let i=0;i<ZW*H/5;i++){const px=Math.floor(hs(i*3+1)*ZW),py=Math.floor(hs(i*5+2)*H),b=hs(i*7+3);x.fillStyle=b<.4?'rgba(90,130,70,.10)':b<.88?'rgba(255,255,255,.24)':'rgba(255,255,255,.55)';x.fillRect(px,py,1,b>.93?2:1);x.fillRect(W-1-px,(py*7+3)%H,1,b>.93?2:1);}
  x.fillStyle='rgba(255,255,255,.25)';for(let i=0;i<ZW*H/14;i++){const px=(i*37)%ZW,py=Math.floor(hs(i)*H);x.fillRect(px,py,1,1);x.fillRect(W-1-px,(py*7)%H,1,1);}
  const SN='#f6f9fd',HI='#ffffff',RIM='#c9d6e6',SH='rgba(96,124,160,.32)';
  const px=(a,b,c)=>{x.fillStyle=c;x.fillRect(a,b,1,1);};
@@ -389,7 +391,7 @@ function ttWood(x,by){let s='<ellipse cx="'+(x+12)+'" cy="'+(by+1)+'" rx="15" ry
  return s;}
 /* battle pass season end: Friday Dec 11 2026, 11:59 PM Eastern */
 function ttBpLeft(){const ms=BP_END_AT-NOW();if(ms<=0)return 'ENDED';const h=Math.floor(ms/3600e3),d=Math.floor(h/24);return d?d+'D '+(h%24)+'H LEFT':h?h+'H '+Math.floor(ms%3600e3/60e3)+'M LEFT':Math.max(1,Math.floor(ms/60e3))+'M LEFT';}
-function drawSnowGround(){rect(0,ST,CW,FT-16-ST,'rgba(236,243,250,.16)');ttEzSnow();}   /* a dusting on the crowd, and drifts over the end zone messages */
+let SNOW_FROST=null;function snowFrost(){if(SNOW_FROST)return SNOW_FROST;const c=document.createElement('canvas');c.width=CW;c.height=CH;const g=c.getContext('2d');let q=777;const R=()=>(q=(q*16807)%2147483647)/2147483647;for(let yd=0;yd<CW;yd+=40){g.fillStyle=(yd/40)%2?'#b1ca97':'#bcd4a2';g.fillRect(yd,0,40,CH);}for(let i=0;i<CW*CH/9;i++){const b=R();g.fillStyle=b<.45?'rgba(90,130,70,.10)':b<.9?'rgba(255,255,255,.22)':'rgba(255,255,255,.5)';g.fillRect(Math.floor(R()*CW),Math.floor(R()*CH),1,b>.93?2:1);}for(let y=0;y<CH;y+=4){g.fillStyle='rgba(0,0,0,.035)';g.fillRect(0,y,CW,2);}return SNOW_FROST=c;}function drawSnowGround(){rect(0,ST,CW,FT-16-ST,'rgba(236,243,250,.16)');/* frosted turf past the end lines and below the near sideline, so the snow never stops at a hard edge */const F=snowFrost(),y1=FT+FH+14;if(y1<CH)cx.drawImage(F,0,y1,CW,CH-y1,0,y1,CW,CH-y1);ttEzSnow();}   /* a dusting on the crowd, and drifts over the end zone messages */
 /* ---- end zone message: a white band just inside each end line with a stencilled message (home team's choice) ---- */
 function ttEzMsg(){try{const cu=M&&M.g?custOf(M.g.h):null;const m=cu&&cu.ezMsg!=null?cu.ezMsg:'END RACISM';return String(m).toUpperCase().slice(0,16);}catch(e){return 'END RACISM';}}
 const TT_EZ0=0.35,TT_EZ1=1.85;
@@ -677,7 +679,7 @@ Promise.all([fetch(RF_SRC+'?p2t='+Date.now(),{cache:'no-store'}).then(r=>r.text(
  P("R('#2c7a31',0,0,W,TOP);R('#2c7a31',0,TOP+H,W,BOT);","if(M.wx==='snow')snowSide(x,W,TOP,H,BOT);else{R('#2c7a31',0,0,W,TOP);R('#2c7a31',0,TOP+H,W,BOT);}",'snowSide');
  P(" x.translate(0,-TOP);\n // sideline life (top)"," if(M.wx==='snow')snowBank(x,W,H,flip,PXY);\n x.translate(0,-TOP);\n // sideline life (top)",'snowBank');
  P("if(M.prac)key='prac|'+key;","if(M.prac)key='prac|'+key;key=(M.wx||'')+'|'+key;",'fieldKey');   /* snow and clear fields are cached apart */
- P("if(lo>0)rect(0,FT-16,lo,FH+30,'#2c7a31');if(hi<CW)rect(hi,FT-16,CW-hi,FH+30,'#2c7a31');","{const g=M.wx==='snow'?SNOW_C:'#2c7a31';if(lo>0)rect(0,FT-16,lo,FH+30,g);if(hi<CW)rect(hi,FT-16,CW-hi,FH+30,g);}",'endTurf');
+ P("if(lo>0)rect(0,FT-16,lo,FH+30,'#2c7a31');if(hi<CW)rect(hi,FT-16,CW-hi,FH+30,'#2c7a31');","{const g=M.wx==='snow'?'#b3cc98':'#2c7a31';if(lo>0)rect(0,FT-16,lo,FH+30,g);if(hi<CW)rect(hi,FT-16,CW-hi,FH+30,g);if(M.wx==='snow'&&typeof snowFrost==='function'){const F=snowFrost(),y0=FT-16,h=FH+30;if(lo>0)cx.drawImage(F,0,y0,lo,h,0,y0,lo,h);if(hi<CW)cx.drawImage(F,hi,y0,CW-hi,h,hi,y0,CW-hi,h);}}",'endTurf');
  t=t.replace('<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">',FONT_LINK);
  t=t.split('Press Start 2P').join('Silkscreen');
  /* NEW PLAYER SPRITE: skins/test-player.png (9 frames, 30x25, team colours keyed yellow/magenta/cyan) is added as a
@@ -7743,6 +7745,8 @@ function drawSnowGround(){const G=snowGfx(),vd=viewDir(),vc=viewCam(),x0=Math.ro
  /* the far sideline strip (FT-16..FT) has the benches, coaches and cameramen painted on it: no snow over them */
  rect(0,FT-1,CW,FH+16,'rgba(208,228,214,.30)');                                    // the turf goes pale under the snow
  cx.save();cx.beginPath();cx.rect(0,FT-1,CW,FH+16);cx.clip();tile(G.t,G.TW,FT-16);cx.restore();
+ /* below the near sideline: frosted grass with the same snow on it (it used to stop there and leave a dark green strip) */
+ {const y0=FT+FH+14;if(y0<CH){rect(0,y0,CW,CH-y0,'#b3cc98');rect(0,y0,CW,CH-y0,'rgba(208,228,214,.30)');cx.save();cx.beginPath();cx.rect(0,y0,CW,CH-y0);cx.clip();tile(G.t,G.TW,y0-20);cx.restore();}}
 }
 function arrowTo_(x0,y0,x1,y1,col){const a=Math.atan2(y1-y0,x1-x0);cx.fillStyle=col;cx.beginPath();cx.moveTo(x1+Math.cos(a)*4,y1+Math.sin(a)*4);cx.lineTo(x1+Math.cos(a+2.4)*6,y1+Math.sin(a+2.4)*6);cx.lineTo(x1+Math.cos(a-2.4)*6,y1+Math.sin(a-2.4)*6);cx.closePath();cx.fill();}
 function drawRoutes(){
