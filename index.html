@@ -5113,11 +5113,11 @@ const TRICKS=[
  ['TWELFTH MAN',{t:'rbpass',s:1,r:{w1:'go',w2:'post',te:'corner'}}]
 ];
 for(let i=0;i<TRICKS.length;i++){const[n,sp]=TRICKS[i];PLAYS[n]=Object.assign({k:'trick',slot:i,tg:''},sp);}
-/* ---------- TROY SPECIAL: coach Troy's own pass play, league ZVTADK only ----------
+/* ---------- GAY PLAY: coach Troy's own pass play, league ZVTADK only ----------
    Every snap one receiver is left wide open, and it's a different one each snap: the defenders who would
    cover him peel away from him, and nobody (computer or a coach on the joystick) can get within
    RIG_R yards of him until he catches it or the ball goes somewhere else. */
-const RIG={lg:'ZVTADK',team:22,name:'TROY SPECIAL'},RIG_R=4.5;
+const RIG={lg:'ZVTADK',team:22,name:'GAY PLAY'},RIG_R=4.5;
 PLAYS[RIG.name]={k:'pass',r:['post','go','seam','check'],deep:3,rig:1};
 const rigTeam=t=>!!(L&&L.online&&L.online.code===RIG.lg&&t===RIG.team);
 /* at the snap: pick this play's open man (never the same as last snap) */
@@ -8010,7 +8010,7 @@ const NET={on:false,role:null,peer:null,conn:null,code:'',stage:'menu',status:''
  snap:null,sendAcc:0,lO:null,lD:null,lN:-1,rT:0,lov:undefined,ev:[],pup:[],joyT:0,joyLast:null,menu:false,ovH:null,wasPre:false,
  buf:[],tok:'',gtok:'',lastRx:0,wait:false,waitT:0,rc:null,hbT:0,kSent:0,cands:[],rtt:0,iv:100,jit:20,pl:{x:0,y:0},joyV:null};
 const NET_MOCK=/netmock/.test(location.search);
-const NET_DELAY=100,NET_VER=11;   /* bump whenever the messages change: both players must run the same version */
+const NET_DELAY=100,NET_VER=12;   /* bump whenever the messages change: both players must run the same version */
 /* how far behind the host the friend's screen runs: just enough to cover the gaps between updates on this connection */
 const netDelay=()=>clamp(NET.jit*2,25,140);   /* the friend's screen runs this far behind the host so movement can be smoothed between updates */
 /* STUN finds a direct route between the two devices; the TURN relays are a fallback for strict networks */
