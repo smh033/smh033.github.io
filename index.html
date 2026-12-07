@@ -272,13 +272,68 @@ function ttTitleMenu(h){try{
  const hot=G.extras.some(x=>x.y),gift=G.extras.find(x=>x.a==='xmGifts');
  const btn=(k,lbl,cls)=>'<button class="bt big ttmb '+(cls||'')+'" data-a="ttMenuOpen" data-k="'+k+'">'+lbl+'</button>';
  const row=document.createElement('div');row.className='col';row.style.cssText='gap:8px;align-items:center';
- row.innerHTML='<div class="row" style="gap:10px">'+btn('play','PLAY')+btn('shop','SHOP')+btn('extras','EXTRAS'+(hot&&gift?' <span class="rdt">!</span>':''),hot?'y':'')+'</div>'+
+ if(gift)G.extras.splice(G.extras.indexOf(gift),1);const hot2=G.extras.some(x=>x.y);row.innerHTML='<div class="row" style="gap:10px">'+btn('play','PLAY')+btn('shop','SHOP')+btn('extras','EXTRAS',hot2?'y':'')+'</div>'+(gift?'<button class="bt'+(gift.y?' y':'')+' ttmb" data-a="xmGifts">'+gift.html+'</button>':'')+
   (keep.length||test?'<div class="row" style="gap:8px">'+keep.join('')+(test?test.outerHTML:'')+'</div>':'');
  rows.forEach(r=>r.remove());rowA.replaceWith(row);
  return d.innerHTML;}catch(e){console.error(e);return h;}}
 ACT.ttMenuOpen=d=>{const L2=TT_MENU[d.k]||[];const T2={play:'PLAY',shop:'SHOP',extras:'EXTRAS'}[d.k];
  modal('<div class="mp ttmenu">'+ttl(T2,true)+'<div class="col" style="gap:7px">'+L2.map((x,i)=>'<button class="bt big'+(x.y?' y':'')+'" data-a="ttMenuGo" data-k="'+d.k+'" data-i="'+i+'">'+x.html+'</button>').join('')+'</div><div class="row end"><button class="bt" data-a="close">CLOSE</button></div></div>');};
 ACT.ttMenuGo=(d,el,e)=>{const x=(TT_MENU[d.k]||[])[+d.i];if(!x)return;UI.modal=null;render();if(ACT[x.a])ACT[x.a](x.ds,el,e);};
+/* ===== WINTER LODGE polish: shaded pines, detailed Christmas tree, mountains, snow ===== */
+/* a pine in tiers: each tier droops into branch tips, lit on the left, shaded on the right and underneath,
+   with snow sitting on top of each tier */
+function lgPine(x,by,h,c1,c2,sn){let r='';const n=Math.max(3,Math.round(h/13)),w0=h*0.4,th=h/n,
+  lit=shade(c2,26),mid=c2,dk=c1,und=shade(c1,-14);
+ for(let y=0;y<h;y++){const ti=Math.min(n-1,Math.floor(y/th)),t=(y-ti*th)/th,
+   top=w0*(ti/n)*0.5+1,bot=w0*((ti+1)/n),half=Math.round(top+(bot-top)*Math.pow(t,0.75)+(((y*7+x)%5)===0?1:0));
+  const yy=by-h+y,L=x-half,W=half*2+1,a=Math.max(1,Math.round(W*0.3)),b=Math.max(1,Math.round(W*0.38));
+  if(t>0.8){r+=lgR(L,yy,W,1,und);continue;}
+  r+=lgR(L,yy,a,1,lit)+lgR(L+a,yy,b,1,mid)+lgR(L+a+b,yy,W-a-b,1,dk);
+  if(sn&&t<0.17&&y>1)r+=lgR(L+1,yy,Math.max(1,Math.round(W*(t<0.09?0.55:0.3))),1,sn);
+  if(t>0.62&&t<=0.8)r+=lgR(L-1,yy,1,1,dk)+lgR(L+W,yy,1,1,und);}
+ return r+lgR(x-1,by,3,Math.max(2,Math.round(h/9)),'#2a1a10')+lgR(x-1,by,1,Math.max(2,Math.round(h/9)),'#4a2e18');}
+/* the lodge's Christmas tree: full shaded tiers, gold tinsel swags, shiny baubles, bows and twinkling lights */
+function ttTree(x,by,h){let s='';const C=['#0c3d1b','#125226','#1a6a32','#258a40','#3aa857'],n=7,th=h/n,w0=h*0.4;
+ const half=y=>{const ti=Math.min(n-1,Math.floor(y/th)),t=(y-ti*th)/th,top=w0*(ti/n)*0.55+1,bot=w0*((ti+1)/n);return top+(bot-top)*Math.pow(t,0.7);};
+ for(let y=0;y<h;y++){const hw=Math.round(half(y)+(((y*5)%7)===0?1:0)),yy=by-h+y,t=(y%th)/th,L=x-hw,W=hw*2+1;
+  if(t>0.82){s+=lgR(L,yy,W,1,C[0]);s+=lgR(L+2,yy,Math.max(1,W-4),1,C[1]);continue;}
+  const segs=[[0,0.18,C[4]],[0.18,0.42,C[3]],[0.42,0.7,C[2]],[0.7,1,C[1]]];
+  for(const[a,b,c]of segs){const xa=L+Math.round(W*a),xb=L+Math.round(W*b);if(xb>xa)s+=lgR(xa,yy,xb-xa,1,c);}
+  /* needle texture */
+  for(let k=(y*3)%4;k<W;k+=4)if(((k+y)%3)===0)s+=lgR(L+k,yy,1,1,k<W*0.4?C[4]:C[0]);
+  if(t>0.6&&t<=0.82)s+=lgR(L-1,yy,1,1,C[2])+lgR(L+W,yy,1,1,C[0]);}
+ /* tinsel swags: dotted gold garland that dips across each tier */
+ for(let k=1;k<n;k++){const y0=Math.round(k*th-th*0.45);for(let i=-20;i<=20;i++){const yy=y0+Math.round(Math.abs(i)*0.18)+Math.round(Math.sin(i*0.5)*1),hw=half(yy)-2;if(Math.abs(i)>hw)continue;
+   const px=x+Math.round(i*hw/20);if(i%2===0)s+=lgR(px,by-h+yy,2,1,(i+k)%4?'#ffd65a':'#fff3b0');}}
+ /* baubles */
+ const B=['#e8312a','#2f7bff','#ffd65a','#d83ab8','#e8e8f0','#ff8a1a'];
+ for(let i=0;i<34;i++){const y=12+Math.floor((i+0.5)/34*(h-18)),hw=Math.floor(half(y))-3;if(hw<2)continue;const px=x-hw+((i*37+y*13)%(hw*2+1)),py=by-h+y,c=B[i%B.length];
+  s+=lgR(px,py-1,1,1,'#c99a2a')+lgR(px-1,py,3,3,c)+lgR(px,py-1+1,1,1,shade(c,60))+lgR(px-1,py+2,3,1,shade(c,-50))+lgR(px-1,py,1,1,'#ffffff');}
+ /* bows */
+ for(let i=0;i<5;i++){const y=22+i*((h-30)/5|0),hw=Math.floor(half(y))-4;if(hw<3)continue;const px=x+((i%2)?hw-2:-hw+2),py=by-h+y;s+=lgR(px-2,py,2,2,'#c8201a')+lgR(px+1,py,2,2,'#c8201a')+lgR(px,py,1,2,'#ff5a4e')+lgR(px-1,py+2,1,2,'#a8161a')+lgR(px+1,py+2,1,2,'#a8161a');}
+ /* lights */
+ const LC=['#ff4a3e','#4ee08a','#ffd65a','#5ab4ff','#ff8ad8'];
+ for(let i=0;i<50;i++){const y=6+Math.floor((i+0.5)/50*(h-10)),hw=Math.floor(half(y))-1;if(hw<1)continue;const px=x-hw+((i*53+y*7)%(hw*2+1)),py=by-h+y,lc=LC[i%5],cl='lgb'+(i%3);s+='<g class="'+cl+'"><rect x="'+(px-1)+'" y="'+py+'" width="3" height="1" fill="'+lc+'" opacity=".45"/><rect x="'+px+'" y="'+(py-1)+'" width="1" height="3" fill="'+lc+'" opacity=".45"/>'+lgR(px,py,1,1,lc)+'</g>';}
+ return s+lgR(x-2,by,5,Math.max(3,Math.round(h/10)),'#3a2210')+lgR(x-2,by,1,Math.max(3,Math.round(h/10)),'#5a3a1e');}
+/* the mountains behind the lodge: a far pale range and a near range, every peak lit on the left with a ragged snow cap */
+function ttPeak(px,py,base,lit,dk,snowL,snowR){const hh=base-py,hw=Math.round(hh*1.35),c=hh*0.34;
+ let s='<polygon points="'+px+','+py+' '+(px-hw)+','+base+' '+px+','+base+'" fill="'+lit+'"/>';
+ s+='<polygon points="'+px+','+py+' '+(px+hw)+','+base+' '+(px+hw*0.2)+','+base+' '+(px+hw*0.08)+','+(py+hh*0.5)+' '+(px-2)+','+(py+hh*0.2)+'" fill="'+dk+'"/>';
+ s+='<polygon points="'+px+','+py+' '+(px-c*1.1)+','+(py+c*0.95)+' '+(px-c*0.75)+','+(py+c*0.7)+' '+(px-c*0.45)+','+(py+c*1.05)+' '+(px-c*0.15)+','+(py+c*0.72)+' '+px+','+(py+c*0.9)+'" fill="'+snowL+'"/>';
+ s+='<polygon points="'+px+','+py+' '+px+','+(py+c*0.9)+' '+(px+c*0.3)+','+(py+c*1.0)+' '+(px+c*0.6)+','+(py+c*0.7)+' '+(px+c*1.05)+','+(py+c*0.92)+'" fill="'+snowR+'"/>';
+ return s;}
+function ttMtns(){let s='';
+ for(const[x,y]of[[4,80],[74,72],[150,68],[232,74],[318,76],[118,80],[270,82]])s+=ttPeak(x,y,124,'#3a52a0','#2c4088','#c8d6f4','#9db0e0');
+ for(const[x,y]of[[38,64],[110,52],[192,58],[282,66]])s+=ttPeak(x,y,124,'#2e4596','#1f3274','#eef4ff','#aabde8');
+ return s;}
+/* rolling snowy hills behind the yard: three bands with a lit rim, and some glitter */
+function ttHills(){let s='<ellipse cx="160" cy="150" rx="250" ry="58" fill="#4a62aa"/><ellipse cx="160" cy="154" rx="242" ry="56" fill="#6a83c4"/><ellipse cx="160" cy="160" rx="232" ry="54" fill="#8ca4dc"/><ellipse cx="160" cy="166" rx="224" ry="54" fill="#a3b8e6"/>';
+ for(let i=0;i<40;i++)s+=lgR((i*47+11)%320,106+((i*23)%22),1,1,i%4?'#c8d8ff':'#ffffff','lgb'+(i%3));return s;}
+/* the yard: layered snow with soft blue shadows, drifts and sparkle */
+function ttYard(){let s='<ellipse cx="160" cy="198" rx="252" ry="74" fill="#d6e2f8"/><ellipse cx="160" cy="202" rx="236" ry="68" fill="#e6eefc"/><ellipse cx="160" cy="208" rx="206" ry="62" fill="#f4f8ff"/>';
+ for(const[x,y,w]of[[22,160,46],[250,166,52],[70,174,40],[204,178,44],[132,186,60]])s+='<ellipse cx="'+x+'" cy="'+y+'" rx="'+w/2+'" ry="3" fill="#c6d5ef"/><ellipse cx="'+x+'" cy="'+(y-1)+'" rx="'+(w/2-3)+'" ry="2" fill="#ffffff"/>';
+ for(let i=0;i<60;i++){const x=(i*71+23)%320,y=134+((i*43)%44);s+=lgR(x,y,1,1,i%3?'#cfdcf2':'#ffffff',i%5?'':'lgb'+(i%3));}
+ return s;}
 function drawSnowGround(){rect(0,ST,CW,FT-16-ST,'rgba(236,243,250,.16)');ttEzSnow();}   /* a dusting on the crowd, and drifts over the end zone messages */
 /* ---- end zone message: a white band just inside each end line with a stencilled message (home team's choice) ---- */
 function ttEzMsg(){try{const cu=M&&M.g?custOf(M.g.h):null;const m=cu&&cu.ezMsg!=null?cu.ezMsg:'END RACISM';return String(m).toUpperCase().slice(0,16);}catch(e){return 'END RACISM';}}
@@ -630,6 +685,14 @@ Promise.all([fetch(RF_SRC+'?p2t='+Date.now(),{cache:'no-store'}).then(r=>r.text(
  P('<span class="lbl">${esc(divName(d))}</span><table class="tbl">','<span class="lbl">${esc(divName(d))}</span><table class="tbl ttst">','standTbl');
  P("SCR.title=()=>{","SCR.title=()=>ttTitleMenu(ttTitle0());const ttTitle0=()=>{",'titleMenu');
  P("let mine='';try{mine=big(","let mine=window.__RF_ORIG_BIG||'';try{if(!mine)mine=big(",'freshMine');
+ P("function lgPine(x,by,h,c1,c2,snow){","function lgPine0(x,by,h,c1,c2,snow){","lgPine");
+ P("s+=`<polygon points=\"-10,112 38,64 70,86 110,52 150,94 192,58 238,96 282,66 330,104 330,124 -10,124\" fill=\"#22357c\"/>`;\n for(const[x,y]of[[38,64],[110,52],[192,58],[282,66]])s+=`<polygon points=\"${x},${y} ${x-9},${y+10} ${x-4},${y+8} ${x},${y+11} ${x+4},${y+8} ${x+9},${y+10}\" fill=\"#b8c8f0\"/>`;","s+=ttMtns();","lgMtns");
+ P("s+=`<ellipse cx=\"160\" cy=\"150\" rx=\"250\" ry=\"58\" fill=\"#5a73b8\"/><ellipse cx=\"160\" cy=\"160\" rx=\"232\" ry=\"54\" fill=\"#8aa2dc\"/>`;","s+=ttHills();","lgHills");
+ P("<ellipse cx=\"160\" cy=\"200\" rx=\"250\" ry=\"72\" fill=\"#e8f0ff\"/><ellipse cx=\"160\" cy=\"205\" rx=\"200\" ry=\"62\" fill=\"#f6f9ff\"/>","`+ttYard()+`","lgYard");
+ P("+lgPine(270,108,96,'#16702e','#1d8a3e','#2a9a48');","+ttTree(270,108,96);","lgTree");
+ P(" for(let k=0;k<5;k++){const y0=30+k*16;for(let i=0;i<14;i++){const y=y0+Math.round(i*0.9),hw=Math.round((y-12)*0.36)-1,x=270-hw+Math.round(i/13*hw*2);s+=lgR(x,y,2,1,'#ffd65a');}}\n const C=['#ff4a3e','#ffd65a','#5ab4ff','#ff8ad8','#c0c0d0'];for(let i=0;i<34;i++){const y=22+((i*37)%84),hw=Math.round((y-12)*0.34)-2,x=270+((i*29)%(hw*2+1))-hw;s+=`<circle cx=\"${x+1.5}\" cy=\"${y+1.5}\" r=\"2\" fill=\"${C[i%5]}\"/>`+lgR(x+1,y+1,1,1,'#ffffff');}\n const tl=[];for(let i=0;i<30;i++){const y=18+i*3,hw=Math.round((y-12)*0.36),x=270-hw+((i*11)%(hw*2+1));tl.push([x,y]);}s+=lgLights(tl);","","lgTreeDeco");
+ P("f[dst-W]=Math.max(0,p-((Math.random()*2.5)|0));","f[dst-W]=Math.max(0,p-((Math.random()*3.1)|0));","fireCool");
+ P("d[i*4+3]=f[i]<4?150:255;}else d[i*4+3]=0;}","const fx=i%W,fy=(i/W)|0,lim=H*(0.12+0.62*Math.pow(Math.abs(fx-21.5)/22,1.5)),fa=fy<lim?0:Math.min(1,(fy-lim)/6);d[i*4+3]=Math.round(fa*(f[i]<4?150:255));}else d[i*4+3]=0;}","fireShape");
  P("if(M.plays<3){const lab=[[M.w1,'1']","if(false){const lab=[[M.w1,'1']",'tipNums');
  P("if(M.plays<6){const c=M.dcall||'MAN'","if(false){const c=M.dcall||'MAN'",'tipCover');
  P("function drawBall(){","function drawBall(){ttMarks();",'marks');
