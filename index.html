@@ -782,9 +782,9 @@ Promise.all([fetch(RF_SRC+'?p2t='+Date.now(),{cache:'no-store'}).then(r=>r.text(
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Retro Football">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=hw1">
-<link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png?v=hw1">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon.png?v=hw1">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=xm1">
+<link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png?v=xm1">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon.png?v=xm1">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Retro Football</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1619,12 +1619,49 @@ const ccCost=p=>Math.max(2,Math.round(starsOf(p)*starsOf(p)*1.1));
 /* Re-signing cost in coins: a longer contract costs more (3 years = the base price). */
 const YRS_MULT=[0,0.55,0.8,1,1.3,1.6];
 const extCost=(p,yrs)=>Math.max(1,Math.round(starsOf(p)*1.8*YRS_MULT[clamp(yrs||3,1,5)]));
+/* ---------- CONTRACT NEGOTIATION ----------
+   Re-signing is a negotiation. A player names his price for the length you pick:
+   - happy players (high morale) give you a discount, unhappy ones want more
+   - under 27 he bets on himself (long deals cost extra, short ones a bit less); 31+ he wants security
+     (long deals cheaper, short ones dearer)
+   - a star playing on a cheap deal who asked for a raise wants 10% more
+   Offer at or above his ask: he signs. Within 15%: he counters halfway. Lower: he's insulted (morale -5).
+   Three lowballs and talks break off for the season (he'll still re-sign in the offseason, at +25%).
+   Raises: at the end of a season a 4+ star still under contract but paid well under his worth asks for a new
+   deal. Ignore him and his morale slides every week; offline, if it drops under 30 he HOLDS OUT (won't play)
+   until you pay him. */
+const NEG_STRIKES=3,NEG_COUNTER=0.85;
+function negAsk(p,yrs){yrs=clamp(yrs||3,1,5);
+ const m=1.15-(clamp(p.mor,0,100)-50)/250,ag=p.age<27?(yrs>=4?1.12:yrs<=2?0.95:1):p.age>=31?(yrs>=4?0.9:yrs<=2?1.1:1):1;
+ let a=Math.max(1,Math.round(extCost(p,yrs)*m*ag*(p.raise?1.1:1)*(p.negBrk===L.year?1.25:1)));
+ const c=p.negC;if(c&&c.y===L.year&&c.yrs===yrs)a=Math.min(a,c.c);return a;}
+const negOpen=p=>p&&p.team===L.user&&p.negBrk!==L.year&&(L.phase==='OFF'?!!(L.off&&L.off.step==='con'&&L.off.expiring.includes(p.id)):(p.yrs<=1||!!p.raise));
+function negHTML(){const N=UI.neg,p=N&&P(N.id);if(!p)return'';const ask=negAsk(p,N.yrs),off=clamp(N.off==null?Math.round(ask*0.9):N.off,1,999);N.off=off;
+ const S=(p.negS&&p.negS.y===L.year)?p.negS.n:0,yc=[1,2,3,4,5].map(y=>`<span class="chip ${N.yrs===y?'on':''}" data-a="negYrs" data-v="${y}">${y} YR${y>1?'S':''}</span>`).join('');
+ return`<div class="mp" style="width:440px;gap:8px">${ttl('CONTRACT TALKS',true)}
+ <div class="row" style="gap:8px"><span class="yl">${esc(fullname(p).toUpperCase())}</span><span class="s7">${p.pos} · AGE ${p.age}</span>${stars(starsOf(p),'xs')}<span class="s7">${MORW(p.mor)} ${face(p.mor)}</span></div>
+ ${p.raise?'<div class="s7 rdt">HE WANTS A NEW DEAL'+(p.ho?' · HOLDING OUT':'')+'</div>':''}
+ <div class="s7 dim" style="line-height:1.6">${p.age<27?'YOUNG: WANTS A SHORT DEAL TO CASH IN LATER':p.age>=31?'VETERAN: WANTS A LONG DEAL':'OPEN TO ANY LENGTH'} · HAPPY PLAYERS TAKE LESS</div>
+ <div class="row" style="gap:4px;flex-wrap:wrap">${yc}</div>
+ <div class="row" style="gap:10px;align-items:center"><span>HE ASKS <span class="yl">${ask}</span> <i class="cc"></i></span><div class="sp"></div><span>YOUR OFFER</span>
+  <button class="bt" data-a="negAdj" data-v="-1">-</button><span class="yl" style="min-width:30px;text-align:center">${off}</span><button class="bt" data-a="negAdj" data-v="1">+</button><i class="cc"></i></div>
+ ${N.msg?`<div class="s7 ${N.ok?'grt':'yl'}" style="line-height:1.6">${N.msg}</div>`:''}
+ <div class="s6 dim">LOWBALLS LEFT: ${NEG_STRIKES-S} · YOU HAVE ${L.cc} <i class="cc"></i></div>
+ <div class="row" style="gap:6px"><button class="bt" data-a="negBack">BACK</button><div class="sp"></div><button class="bt y" data-a="negGo" ${L.phase==='OFF'||L.cc>=off?'':'disabled'}>MAKE OFFER</button></div></div>`;}
+/* offseason cost of keeping him: the deal you made, otherwise his asking price */
+const keepCost=(p,yrs)=>{const D=L.off&&L.off.deal&&L.off.deal[p.id];return D&&D.yrs===yrs?D.c:negAsk(p,yrs);};
+/* end of a season: underpaid stars ask for a raise */
+function negRaises(){if(!L||L.user==null)return;for(const p of rosterOf(L.user)){if(p.raise||p.yrs<2||starsOf(p)<4)continue;
+ if(p.sal<salFor(starsOf(p),p.age)*0.8){p.raise={y:L.year};news(fullname(p)+' ('+p.pos+') wants a new contract.');}}}
+/* every week: a star waiting on a raise gets unhappier; offline he holds out once he's miserable */
+function negWeek(){if(!L||L.user==null)return;for(const p of rosterOf(L.user)){if(!p.raise)continue;p.mor=clamp(p.mor-2,0,100);
+ if(!L.online&&!L.seats&&!p.ho&&p.mor<30){p.ho=true;news(fullname(p)+' is HOLDING OUT for a new contract.');toast(fullname(p).toUpperCase()+' IS HOLDING OUT');}}}
 
 /* ---------- lineup (10/12 stars + filler) ---------- */
 const SLOTS=['QB','RB','WR','WR','TE','OL','OL','DL','DL','LB','LB','DB','DB','DB','K'];
 const ALTS={WR:['TE','RB'],TE:['WR'],RB:['WR'],DL:['LB'],LB:['DL','DB'],DB:['LB'],OL:['TE','DL'],QB:[],K:[]};
 function lineup(t){
- const all=rosterOf(t).filter(p=>p.inj<=0&&!p.bench&&!p.ir),r=all.filter(p=>!isBk(p)),bk=all.filter(isBk),used=new Set(),res={QB:[],RB:[],WR:[],TE:[],OL:[],DL:[],LB:[],DB:[],K:[]},slot=[];
+ const all=rosterOf(t).filter(p=>p.inj<=0&&!p.bench&&!p.ir&&!p.ho),r=all.filter(p=>!isBk(p)),bk=all.filter(isBk),used=new Set(),res={QB:[],RB:[],WR:[],TE:[],OL:[],DL:[],LB:[],DB:[],K:[]},slot=[];
  for(const s of SLOTS){let best=null;for(const p of r){if(used.has(p.id)||p.pos!==s)continue;if(!best||ovr(p)>ovr(best))best=p;}if(best)used.add(best.id);slot.push(best);}
  SLOTS.forEach((s,i)=>{if(slot[i])return;const b=bk.find(p=>p.pos===s&&!used.has(p.id));if(b){used.add(b.id);slot[i]=b;}});   /* the backup steps in */
  SLOTS.forEach((s,i)=>{if(slot[i])return;let best=null;for(const p of all){if(used.has(p.id)||!ALTS[s].includes(p.pos))continue;if(!best||ovr(p)>ovr(best))best=p;}if(best&&ovr(best)-1.5>FILL){used.add(best.id);slot[i]=best;}});
@@ -2081,7 +2118,7 @@ function userGame(){if(L.seats&&L.phase==='REG'&&L.wk!=null){const w=L.sched[L.w
 function finishGame(g,hs,as){g.hs=hs;g.as=as;if(L.phase==='REG')applyResult(g);}
 function simWeekOthers(){for(const g of curGames())if(g.hs==null){const[hs,as]=simScore(g.h,g.a,L.phase==='PO');finishGame(g,hs,as);}}
 function weeklyUpkeep(bye){
- for(const p of L.players){if(L.seats&&p.team>=0&&isHuman(p.team))continue;if(p.inj>0)p.inj--;p.cond=Math.min(100,p.cond+(bye?26:13)+L.fac.rehab*1.6);}if(!L.seats)irReturns(L.user);
+ for(const p of L.players){if(L.seats&&p.team>=0&&isHuman(p.team))continue;if(p.inj>0)p.inj--;p.cond=Math.min(100,p.cond+(bye?26:13)+L.fac.rehab*1.6);}if(!L.seats)irReturns(L.user);if(!L.seats)negWeek();
  for(const p of L.players)if(p.team>=0&&!isHuman(p.team)&&Math.random()<0.005)p.inj=ri(1,3);
  if(L.rosterMode!=='NFL'){const fa=faList().filter(p=>!p.rel);for(let i=0;i<3&&fa.length>30;i++){const x=pick(fa);if(x)removePlayer(x);}for(let i=0;i<3;i++)addFA();}
  if(!L.seats)for(const p of rosterOf(L.user))p.mor=clamp(p.mor+(65-p.mor)*0.06,0,100);
@@ -2304,6 +2341,7 @@ function seasonResultText(t){
 }
 function endSeason(){
  L.phase='OFF';for(const p of L.players)if(p.ir){p.ir=false;}
+ olEach(negRaises);
  olEach(()=>{const R=L.teams[L.user],res=seasonResultText();
   let bonus=3;if(inPlayoffs(L.user))bonus+=4;if(L.po.champ===L.user)bonus+=10;L.cc+=bonus;
   L.hist.unshift({year:L.year,team:L.user,w:R.w,l:R.l,t:R.t,res,champ:L.po.champ,pf:R.pf,pa:R.pa});
@@ -2401,9 +2439,9 @@ function runOffseasonAging(){
 }
 function finishResign(keep){
  for(const id of L.off.expiring){const p=P(id);if(!p||p.team!==L.user)continue;   // traded away meanwhile
-  if(keep.includes(id)){p.yrs=(L.off.yrs&&L.off.yrs[id])||3;p.sal=salFor(starsOf(p),p.age);p.mor=clamp(p.mor+10,0,100);}
+  if(keep.includes(id)){p.yrs=(L.off.yrs&&L.off.yrs[id])||3;p.sal=salFor(starsOf(p),p.age);p.mor=clamp(p.mor+10,0,100);p.raise=null;p.ho=false;p.negC=null;}
   else{p.team=-1;p.yrs=ri(1,3);news(fullname(p)+' leaves in free agency.');}}
- L.off.expiring=[];
+ L.off.expiring=[];L.off.deal=null;
 }
 
 /* ---------- draft: rounds narrow the pool, other teams take players ---------- */
@@ -3623,7 +3661,7 @@ ACT.fs=()=>{if(IS_IPHONE&&!IS_STANDALONE){modal(`<div class="mp" style="width:44
  <button class="bt y" data-a="close">GOT IT</button></div>`);return;}goFS();};
 function pcard(p,t,o){
  o=o||{};const side=sideOf(p.pos),c=teamCol(t>=0?t:L.user);
- const tag=p.ir?`<span class="tg inj">IR</span>`:p.inj>0?`<span class="tg inj">INJ</span>`:isBk(p)&&!o.noBk?`<span class="tg ex">BK</span>`:p.bench&&p.team===L.user?`<span class="tg ex">BENCH</span>`:p.sp>0&&p.team===L.user?`<span class="tg sp">+${p.sp}</span>`:o.tag||'';
+ const tag=p.ho&&p.team===L.user?`<span class="tg inj">HOLD</span>`:p.ir?`<span class="tg inj">IR</span>`:p.inj>0?`<span class="tg inj">INJ</span>`:isBk(p)&&!o.noBk?`<span class="tg ex">BK</span>`:p.bench&&p.team===L.user?`<span class="tg ex">BENCH</span>`:p.sp>0&&p.team===L.user?`<span class="tg sp">+${p.sp}</span>`:o.tag||'';
  return`<div class="pcard ${side} ${o.sm?'sm':''} ${o.dis?'dis':''}" data-a="${o.act||'pc'}" data-id="${p.id}"><div class="ph"><span class="pos">${p.pos}</span><span class="fc">${face(p.mor)}</span>${tag}<img class="ava" src="${portrait(p,t>=0?t:L.user,o.sm?2:2)}" width="48" height="48">${p.rings?`<span class="rgs">${ringIcons(p,10)}</span>`:''}</div><div class="nm">${esc(p.ln.toUpperCase())}</div><div class="st">${stars(starsOf(p),'xs')}</div><div class="cb"><i style="width:${p.cond}%;background:${p.cond<50?'var(--rd)':p.cond<75?'var(--yl)':'var(--gr)'}"></i></div>${o.extra||''}</div>`;
 }
 
@@ -4099,7 +4137,7 @@ function pmHTML(p,o){
  const rows=POSDEF[p.pos].map(k=>`<div class="row" style="gap:6px"><span style="width:118px">${ATTR[k]}</span>${pips(p.a[k])}${mine?`<button class="bt" style="padding:2px 5px 1px" data-a="spAdd" data-id="${p.id}" data-k="${k}" ${p.sp>0&&p.a[k]<10?'':'disabled'}>+</button>`:''}</div>`).join('');
  let btns='';
  if(o.sign){const c=ccCost(p),full=!rosRoom(L.user,p.pos),asBk=!full&&mainN(L.user)>=rmax(),ok=L.cc>=c;btns=`<button class="bt" data-a="close">BACK</button><button class="bt y" data-a="sign" data-id="${p.id}" ${ok?'':'disabled'}>SIGN · ${c} <i class="cc"></i></button>${full?'<span class="s7 rdt">ROSTER FULL: YOU WILL RELEASE SOMEONE</span>':asBk?'<span class="s7 yl">STARS FULL: SOMEONE MOVES TO A BACKUP SPOT</span>':''}`;}
- else if(mine)btns=`<button class="bt" data-a="close">BACK</button>${p.yrs<=1&&L.phase!=='OFF'?`<button class="bt g" data-a="extend" data-id="${p.id}" ${L.cc>=extCost(p)?'':'disabled'}>EXTEND · ${extCost(p)} <i class="cc"></i></button>`:''}${irBtn(p)}<button class="bt r" data-a="release" data-id="${p.id}">RELEASE</button>`;
+ else if(mine)btns=`<button class="bt" data-a="close">BACK</button>${L.phase!=='OFF'&&negOpen(p)?`<button class="bt g" data-a="extend" data-id="${p.id}">${p.raise?'NEW DEAL':'NEGOTIATE'}</button>`:L.phase!=='OFF'&&p.team===L.user&&p.negBrk===L.year&&(p.yrs<=1||p.raise)?'<span class="s7 dim">TALKS OFF TILL THE OFFSEASON</span>':''}${irBtn(p)}<button class="bt r" data-a="release" data-id="${p.id}">RELEASE</button>`;
  else btns=`<button class="bt" data-a="close">BACK</button>`;
  return`<div class="mp" style="width:560px"><div class="row stretch" style="gap:12px">
   <div class="col" style="align-items:center;gap:6px;width:110px"><div class="pcard ${sideOf(p.pos)}" style="width:100px;cursor:default"><div class="ph" style="height:78px"><span class="pos">${p.pos}</span><span class="fc">${face(p.mor)}</span><img class="ava" src="${portrait(p,t,3)}" width="72" height="72"></div></div>
@@ -4358,8 +4396,22 @@ ACT.pTrade2=()=>{const p=P(UI.sub.id),r=tradePlayer(p);if(!r)return;sfx('coin');
 ACT.pRename=()=>{const p=P(UI.sub.id);modal(`<div class="mp" style="width:380px">${ttl('RENAME',true)}<div>FIRST NAME</div><input class="txt" id="rnF" maxlength="12" value="${esc(p.fn.toUpperCase())}"><div>LAST NAME</div><input class="txt" id="rnL" maxlength="14" value="${esc(p.ln.toUpperCase())}"><div class="row end"><button class="bt" data-a="close">CANCEL</button><button class="bt y" data-a="pRename2">SAVE</button></div></div>`);};
 ACT.pRename2=()=>{const p=P(UI.sub.id),f=($('#rnF').value||'').trim(),l=($('#rnL').value||'').trim();const cap=x=>x.charAt(0).toUpperCase()+x.slice(1).toLowerCase();if(f)p.fn=cap(f);if(l)p.ln=cap(l);save();closeModal();};
 ACT.spAdd=d=>{const p=P(+d.id);if(p.sp>0&&p.a[d.k]<10){p.a[d.k]++;p.sp--;p.peak=Math.max(p.peak||0,ovr(p));sfx('coin');save();modal(pmHTML(p));}};
-ACT.extend=d=>{const p=P(+d.id),c=extCost(p);if(L.cc<c)return;L.cc-=c;p.yrs+=3;p.sal=salFor(starsOf(p),p.age);p.mor=clamp(p.mor+15,0,100);news(fullname(p)+' signs a 3-year extension.');save();sfx('coin');modal(pmHTML(p));};
+
 ACT.release=d=>{const p=P(+d.id);modal(`<div class="mp" style="width:380px;align-items:center;text-align:center">${ttl('RELEASE',true)}<div>RELEASE ${esc(fullname(p).toUpperCase())}?</div><div class="s7 dim">HE BECOMES A FREE AGENT. TEAM MORALE DROPS A LITTLE.</div><div class="row"><button class="bt" data-a="pc" data-id="${p.id}">CANCEL</button><button class="bt r" data-a="release2" data-id="${p.id}">RELEASE</button></div></div>`);};
+ACT.extend=d=>{const p=P(+d.id);if(!negOpen(p))return;UI.neg={id:p.id,yrs:L.phase==='OFF'?((L.off.yrs||{})[p.id]||3):3,off:null,msg:''};modal(negHTML());};
+ACT.negYrs=d=>{const N=UI.neg;if(!N)return;N.yrs=+d.v;N.off=null;N.msg='';modal(negHTML());};
+ACT.negAdj=d=>{const N=UI.neg;if(!N)return;N.off=clamp((N.off||1)+(+d.v),1,999);modal(negHTML());};
+ACT.negBack=()=>{const N=UI.neg;UI.neg=null;const p=N&&P(N.id);if(L.phase==='OFF'){UI.modal=null;render();}else if(p)modal(pmHTML(p));else{UI.modal=null;render();}};
+ACT.negGo=()=>{const N=UI.neg,p=N&&P(N.id);if(!p||!negOpen(p))return;const ask=negAsk(p,N.yrs),off=N.off,O=L.off,inOff=L.phase==='OFF';
+ if(!inOff&&L.cc<off)return;
+ if(off>=ask){p.negC=null;
+  if(inOff){O.deal=O.deal||{};O.deal[p.id]={yrs:N.yrs,c:off};O.yrs=O.yrs||{};O.yrs[p.id]=N.yrs;if(!O.keep.includes(p.id))O.keep.push(p.id);N.ok=1;N.msg='DEAL! '+N.yrs+' YEAR'+(N.yrs>1?'S':'')+' FOR '+off+' COINS (PAID WHEN YOU GO TO THE DRAFT).';sfx('coin');save();UI.neg=null;UI.modal=null;UI.keepScroll=true;render();toast('DEAL · '+fullname(p).toUpperCase());return;}
+  L.cc-=off;p.yrs+=N.yrs;p.sal=salFor(starsOf(p),p.age);p.mor=clamp(p.mor+15,0,100);const ho=p.ho;p.raise=null;p.ho=false;news(fullname(p)+' signs a '+N.yrs+'-year deal'+(ho?' and ends his holdout':'')+'.');sfx('coin');save();UI.neg=null;modal(pmHTML(p));toast('SIGNED · '+N.yrs+' YR');return;}
+ if(off>=ask*NEG_COUNTER||off>=ask-1){const c=Math.max(off+1,Math.round((ask+off)/2));p.negC={y:L.year,yrs:N.yrs,c};N.off=c;N.ok=0;N.msg='"MEET ME AT '+c+'." HE COUNTERS.';sfx('tick');save();modal(negHTML());return;}
+ const S=p.negS&&p.negS.y===L.year?p.negS:(p.negS={y:L.year,n:0});S.n++;p.mor=clamp(p.mor-5,0,100);
+ if(S.n>=NEG_STRIKES){p.negBrk=L.year;news('Talks with '+fullname(p)+' broke off.');N.ok=0;sfx('bad');save();UI.neg=null;
+  if(inOff){UI.modal=null;UI.keepScroll=true;render();toast('TALKS BROKE OFF · HIS PRICE IS UP 25%');}else{modal(pmHTML(p));toast('TALKS BROKE OFF FOR THIS SEASON');}return;}
+ N.ok=0;N.msg='"THAT\'S AN INSULT." MORALE DOWN. ('+(NEG_STRIKES-S.n)+' LOWBALL'+(NEG_STRIKES-S.n>1?'S':'')+' LEFT)';sfx('bad');save();modal(negHTML());};
 ACT.release2=d=>{const p=P(+d.id);p.team=-1;p.bk=false;p.yrs=ri(1,2);for(const q of rosterOf(L.user))q.mor=clamp(q.mor-3,0,100);news('You released '+p.pos+' '+fullname(p)+'.');save();UI.modal=null;if(UI.after){const f=UI.after;UI.after=null;f();}else if(UI.scr==='player')go('roster');else render();};
 function needSpotThen(fn,pos){if(rosRoom(L.user,pos))return fn();UI.after=fn;modal(`<div class="mp" style="width:600px">${ttl('ROSTER FULL',true)}<div style="text-align:center">TAP A PLAYER TO RELEASE AND MAKE ROOM</div><div class="row ctr" style="flex-wrap:wrap;gap:6px">${rosterOf(L.user).map(p=>pcard(p,L.user,{sm:true,act:'relPick'})).join('')}</div><div class="row end"><button class="bt" data-a="cancelAfter">CANCEL</button></div></div>`);}
 ACT.relPick=d=>{ACT.release2(d);};
@@ -4842,9 +4894,9 @@ SCR.off=()=>{
  if(O.step==='con'){const rows=O.expiring.map(id=>{const p=P(id);if(!p)return'';const k=O.keep.includes(id),yr=(O.yrs||{})[id]||3;
    // one row of chips: CUT, or tap a year length to keep him for that long
    const chips=`<span class="chip" style="padding:4px 5px 3px;${k?'':'background:#c8322b'}" data-a="keepSet" data-id="${id}" data-v="0">CUT</span>`+[1,2,3,4,5].map(y=>`<span class="chip ${k&&yr===y?'on':''}" style="padding:4px 5px 3px" data-a="conYr" data-id="${id}" data-v="${y}">${y}Y</span>`).join('');
-   return`<tr><td>${p.pos}</td><td><div style="max-width:118px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(fullname(p).toUpperCase())}</div></td><td class="c">${p.age}</td><td>${stars(starsOf(p),'xs')}</td><td class="r">${salFor(starsOf(p),p.age).toFixed(1)}M</td><td class="r">${k?extCost(p,yr)+' <i class="cc"></i>':'<span class="dim">-</span>'}</td><td class="r"><span style="display:inline-flex;gap:3px">${chips}</span></td></tr>`;}).join('');
-  const cost=O.keep.reduce((s,id)=>s+extCost(P(id),(O.yrs||{})[id]||3),0);
-  return`<div class="screen"><div class="row">${coinBox()}<div class="grow">${ttl('CONTRACTS')}</div><div style="width:50px"></div></div><div class="box grow scroll" style="padding:4px 6px"><table class="tbl s7"><tr><th>POS</th><th>NAME</th><th class="c">AGE</th><th>RATING</th><th class="r">SALARY</th><th class="r">COST</th><th class="r">CUT OR KEEP FOR</th></tr>${rows||'<tr><td colspan="7" class="dim">NO EXPIRING CONTRACTS</td></tr>'}</table></div><div class="row"><span>COST: <span class="${cost>L.cc?'rdt':'yl'}">${cost}</span> <i class="cc"></i></span>${cost>L.cc?'<span class="s7 rdt" style="margin-left:10px">NOT ENOUGH COINS · CUT SOMEONE OR PICK SHORTER DEALS</span>':''}<div class="sp"></div><button class="bt y big" data-a="off3" ${cost>L.cc?'disabled':''}>TO THE DRAFT &gt;</button></div></div>`;}
+   return`<tr><td>${p.pos}</td><td><div style="max-width:118px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(fullname(p).toUpperCase())}</div></td><td class="c">${p.age}</td><td>${stars(starsOf(p),'xs')}</td><td class="r">${salFor(starsOf(p),p.age).toFixed(1)}M</td><td class="r">${k?keepCost(p,yr)+' <i class="cc"></i>'+(O.deal&&O.deal[id]&&O.deal[id].yrs===yr?' <span class="grt">DEAL</span>':''):'<span class="dim">-</span>'}</td><td class="r"><span style="display:inline-flex;gap:3px">${chips}${negOpen(p)?`<span class="chip" style="padding:4px 5px 3px;background:#2b6fc8" data-a="extend" data-id="${id}">TALK</span>`:''}</span></td></tr>`;}).join('');
+  const cost=O.keep.reduce((s,id)=>s+keepCost(P(id),(O.yrs||{})[id]||3),0);
+  return`<div class="screen"><div class="row">${coinBox()}<div class="grow">${ttl('CONTRACTS')}</div><div style="width:50px"></div></div><div class="box grow scroll" style="padding:4px 6px"><table class="tbl s7"><tr><th>POS</th><th>NAME</th><th class="c">AGE</th><th>RATING</th><th class="r">SALARY</th><th class="r">ASKING</th><th class="r">CUT, KEEP FOR, OR TALK</th></tr>${rows||'<tr><td colspan="7" class="dim">NO EXPIRING CONTRACTS</td></tr>'}</table></div><div class="row"><span>COST: <span class="${cost>L.cc?'rdt':'yl'}">${cost}</span> <i class="cc"></i></span>${cost>L.cc?'<span class="s7 rdt" style="margin-left:10px">NOT ENOUGH COINS · CUT SOMEONE OR PICK SHORTER DEALS</span>':''}<div class="sp"></div><button class="bt y big" data-a="off3" ${cost>L.cc?'disabled':''}>TO THE DRAFT &gt;</button></div></div>`;}
  if(O.step==='draft')return SCR.draft();
  if(O.step==='jobs'){const c=UI.sub.c||T(L.user).conf;return`<div class="screen">${ttl('JOB OFFERS')}
   <div class="row ctr" style="gap:10px"><button class="bt ${c==='AFC'?'y':''}" style="width:150px" data-a="jc" data-c="AFC">${CN('AFC')}</button><button class="bt ${c==='NFC'?'y':''}" style="width:150px" data-a="jc" data-c="NFC">${CN('NFC')}</button></div>
@@ -4858,7 +4910,7 @@ ACT.keepSet=d=>{const id=+d.id,O=L.off;O.yrs=O.yrs||{};const i=O.keep.indexOf(id
 ACT.conYr=d=>{const id=+d.id,O=L.off;O.yrs=O.yrs||{};if(!O.keep.includes(id))O.keep.push(id);O.yrs[id]=+d.v;UI.keepScroll=true;save();render();};
 ACT.keepYrs=d=>{const O=L.off;O.yrs=O.yrs||{};O.yrs[+d.id]=+d.v;UI.keepScroll=true;save();render();};
 ACT.keep=d=>{const id=+d.id,O=L.off;const i=O.keep.indexOf(id);if(i>=0)O.keep.splice(i,1);else O.keep.push(id);UI.keepScroll=true;render();};
-ACT.off3=()=>{const O=L.off,cost=O.keep.reduce((s,id)=>s+extCost(P(id),(O.yrs||{})[id]||3),0);if(cost>L.cc)return;L.cc-=cost;finishResign(O.keep);O.keep=[];if(L.online){O.step='dwait';save();UI.sub={};return olTx(olGates).then(olResume);}setupDraft(false);O.step='draft';save();UI.sub={};render();};
+ACT.off3=()=>{const O=L.off,cost=O.keep.reduce((s,id)=>s+keepCost(P(id),(O.yrs||{})[id]||3),0);if(cost>L.cc)return;L.cc-=cost;finishResign(O.keep);O.keep=[];if(L.online){O.step='dwait';save();UI.sub={};return olTx(olGates).then(olResume);}setupDraft(false);O.step='draft';save();UI.sub={};render();};
 ACT.jc=d=>{UI.sub.c=d.c;render();};
 ACT.jobT=d=>{const t=+d.t,R=teamRatings(t);modal(`<div class="mp" style="width:600px;align-items:center;text-align:center">${ttl(esc(T(t).name.toUpperCase()),true)}${L.jobWhy&&L.jobWhy[t]?`<div class="s7 yl">${esc(L.jobWhy[t])}</div>`:''}<div class="row ctr" style="gap:14px"><span>${recStr(t)} LAST SEASON</span>${stars(R.offS,'o')}${stars(R.defS,'d')}</div><div class="row ctr" style="flex-wrap:wrap;gap:5px">${rosterOf(t).map(p=>pcard(p,t,{sm:true,act:'close'})).join('')}</div><div class="row"><button class="bt" data-a="close">BACK</button><button class="bt y big" data-a="jobT2" data-t="${t}">ACCEPT JOB</button></div></div>`);};
 ACT.jobT2=d=>{if(L.online)return olJobTx(+d.t);switchTeam(+d.t);L.off.step='new';L.jobs=null;save();UI.modal=null;go('off');toast('WELCOME TO '+T(+d.t).name.toUpperCase());};
@@ -5055,7 +5107,7 @@ function mkF(pl,side,role,x,y){
  f.star=!!pl&&pl.team===L.user;
  const adj=L.settings.diff===4?(aiSide(side)?M.dAdj:0):side==='D'?M.dAdj:0;   /* extreme: the boost is the computer's, on offense too (never your defenders) */
  /* speed matters: a steeper curve (a 10-speed runner is ~25% faster than a 6), and difficulty only adds a little speed */
- f.spd=(4.9+clamp(eff(pl,'spd')+Math.min(adj,1.2),1,11)*0.55)*(role==='OL'||role==='DL'?0.85:role==='TE'?0.88:role==='DB'||role==='S'?(netHost()?1:1.03):role==='LB'?0.97:1)*(aiSide(side)?1+0.03*Math.max(0,diffLvl()):1);
+ f.spd=(4.9+clamp(eff(pl,'spd')+Math.min(adj,1.2),1,11)*0.55)*(role==='OL'||role==='DL'?0.85:role==='TE'?0.88:role==='DB'||role==='S'?(netHost()?1:1.03):role==='LB'?0.97:1)*(aiSide(side)?1+0.03*Math.max(0,diffLvl()):1)*wxE().sp;
  f.acc=22+eff(pl,'spd')*1.2;if(arc()&&arc().turbo){f.spd*=1.12;f.acc*=1.15;}
  return f;
 }
@@ -5171,9 +5223,14 @@ for(let i=0;i<TRICKS.length;i++){const[n,sp]=TRICKS[i];PLAYS[n]=Object.assign({k
    RIG_R yards of him until he catches it or the ball goes somewhere else. */
 const RIG={lg:'ZVTADK',team:22,name:'GAY PLAY'},RIG_R=4.5;
 PLAYS[RIG.name]={k:'pass',r:['post','go','seam','check'],deep:3,rig:1};
+/* Coach Troy can edit GAY PLAY's formation and routes in the Play Designer (saved on his device). The edited
+   version is a designer play that keeps the open-man rig; DELETE puts the original routes back. */
+const RIG_KEY='rf_rigplay';
+function rigCust(){try{const c=cpSanO(JSON.parse(localStorage.getItem(RIG_KEY)||'null'));if(c){c.n=RIG.name;c.om=0;}return c;}catch(e){return null;}}
+function rigRegister(){const c=rigCust();PLAYS[RIG.name]=c?{k:'pass',r:c.r.slice(),cust:c,deep:0,rig:1}:{k:'pass',r:['post','go','seam','check'],deep:3,rig:1};}
 const rigTeam=t=>!!(L&&L.online&&L.online.code===RIG.lg&&t===RIG.team);
 /* at the snap: pick this play's open man (never the same as last snap) */
-function rigPick(type){M.rig=null;const P0=PLAYS[M.called];if(type!=='pass'||!P0||!P0.rig||!rigTeam(M.def?M.op:L.user))return;
+function rigPick(type){M.rig=null;const P0=PLAYS[M.called||(M.aiPlay&&M.aiPlay.n)];if(type!=='pass'||!P0||!P0.rig||!rigTeam(M.def?M.op:L.user))return;
  const c=['w1','w2','te','rb'].filter(k=>{const f=M[k];return f&&M.O.includes(f)&&f.route&&f.route.length&&f!==M.qb;});if(!c.length)return;   /* by slot: the players are new objects every play */
  const pool=c.length>1?c.filter(k=>k!==M.rigLast):c,k=pool[Math.floor(Math.random()*pool.length)];M.rig=M[k];M.rigLast=k;}
 /* is the open man still being protected? (until a catch, a run, or a throw that isn't to him) */
@@ -5318,7 +5375,7 @@ function applyRoutes(name){
    Saved on this device (and carried over by SYNC DEVICES). Online, the play travels with the call
    and the host checks it against the same limits.
    ===================================================================== */
-const CP_KEY='rf_cplays',CP_MAXO=8,CP_MAXD=6,CP_MAXT=6,CP_BLITZ=2,CP_PMAX=4;
+const CP_KEY='rf_cplays',CP_MAXO=12,CP_MAXD=12,CP_MAXT=3,CP_MAXT_OLD=6,CP_OMAHA=2,CP_BLITZ=2,CP_PMAX=4;
 /* trick play builder: who gets the ball first, then what he does. Each pair is one of the game's own
    trick plays (same pitches, same fake, same odds), so a custom trick is never stronger than a team's. */
 const CPT_FIRST={rb:'RB',wr:'WR',te:'TE'};
@@ -5344,7 +5401,7 @@ const cpRole=k=>k.replace(/\d$/,'');
 const cpNum=(v,a,b,d)=>{v=+v;return isFinite(v)?clamp(v,a,b):d;};
 const cpName=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9 '!&\-]/g,'').replace(/\s+/g,' ').trim().slice(0,18);
 function cpGet(){let d=null;try{d=JSON.parse(localStorage.getItem(CP_KEY)||'null');}catch(e){}if(!d||typeof d!=='object')d={};
- d.o=(Array.isArray(d.o)?d.o:[]).map(cpSanO).filter(Boolean).slice(0,CP_MAXO);d.d=(Array.isArray(d.d)?d.d:[]).map(cpSanD).filter(Boolean).slice(0,CP_MAXD);d.t=(Array.isArray(d.t)?d.t:[]).map(cpSanT).filter(Boolean).slice(0,CP_MAXT);return d;}
+ d.o=(Array.isArray(d.o)?d.o:[]).map(cpSanO).filter(Boolean).slice(0,CP_MAXO);d.d=(Array.isArray(d.d)?d.d:[]).map(cpSanD).filter(Boolean).slice(0,CP_MAXD);d.t=(Array.isArray(d.t)?d.t:[]).map(cpSanT).filter(Boolean).slice(0,CP_MAXT_OLD);   /* older saves may hold up to 6 trick plays: they're kept, but no new ones past 3 */return d;}
 function cpPut(d){try{localStorage.setItem(CP_KEY,JSON.stringify({o:d.o,d:d.d,t:d.t||[]}));}catch(e){}cpRegister();}
 /* one offensive spot, kept legal: behind the line, outside the linemen, not on top of a teammate */
 function cpSpotO(k,x,y,f){const L0=CPO_LIM[k];x=cpNum(x,L0.x[0],L0.x[1],CPO_DEF[k][0]);y=cpNum(y,-L0.y[1],L0.y[1],CPO_DEF[k][1]);
@@ -5376,7 +5433,8 @@ function cpSanO(o){if(!o||typeof o!=='object')return null;const n=cpName(o.n);if
   if((k==='te'||k==='rb')&&o.c&&o.c[k])c[k]=1;
   if(!nm&&o.m&&o.m[k]!=null&&isFinite(+o.m[k])){let y=clamp(Math.round(+o.m[k]*10)/10,-22,22);if(Math.abs(y)<2.5)y=(y<0?-1:1)*2.5;if(Math.abs(y-f[k][1])>=2){m[k]=y;nm=1;}}});
  const pa=o.pa?1:0;   /* play action */
- return{n,f,r,d,ds,l,e,c,m,pa};}
+ const om=o.om?1:0;   /* OMAHA check at the snap */
+ return{n,f,r,d,ds,l,e,c,m,pa,om};}
 function cpOLRoutes(){return['block','draw',...Object.keys(RT.TE)];}
 /* the players who handle the ball in a trick (they have no route of their own) */
 function cptInv(T){const sw=T.s>0?'w2':'w1';switch(T.t){case'rbpass':case'flea':return['rb'];case'reverse':return['rb',sw];case'endaround':return[sw,'rb'];case'tepass':return['te'];case'throwback':return[T.f==='te'?'te':sw];default:return[sw];}}
@@ -5401,7 +5459,8 @@ const CDEF={};
 function cpRegister(){for(const n in PLAYS)if(PLAYS[n].custU)delete PLAYS[n];for(const n in CDEF)if(n.startsWith('C:'))delete CDEF[n];
  const d=cpGet();for(const o of d.o)if(!PLAYS[o.n])PLAYS[o.n]={k:'pass',r:o.r.slice(),cust:o,custU:1,deep:0};
  for(const x of d.t)if(!PLAYS[x.n])PLAYS[x.n]=cptPlay(x);
- for(const x of d.d)CDEF['C:'+x.n]=x;}
+ for(const x of d.d)CDEF['C:'+x.n]=x;
+ rigRegister();}
 const cpLab=c=>String(c||'MAN').replace(/^[CG]:/,'');
 /* put the offense in the custom formation and give everyone his route */
 function cpApplyO(c){const los=M.los,by=M.ballY,F={w1:M.w1,w2:M.w2,te:M.te,rb:M.rb};M.custF=true;
@@ -5477,6 +5536,9 @@ const pdList=()=>PD.side==='o'?'o':PD.side==='t'?'t':'d';
 function pdNewD(){return{n:'',p:JSON.parse(JSON.stringify(CPD_DEF)),a:JSON.parse(JSON.stringify(CPD_JOB))};}
 ACT.pdOpen=()=>{PD.side=PD.side||'o';PD.cur=pdNewX();PD.edit=-1;PD.sel=null;PD.drawK=null;PD.back=UI.scr==='pdes'?(PD.back||'title'):UI.scr;go('pdes');};
 ACT.pdSide=d=>{PD.side=d.v;PD.ren=null;if(d.v==='p'){render();return;}PD.cur=pdNewX();PD.edit=-1;PD.sel=null;PD.drawK=null;render();};
+ACT.pdRig=()=>{if(PD.side!=='o'||!rigTeam(L&&L.user))return;const c=rigCust();let x;
+ if(c)x=JSON.parse(JSON.stringify(c));else{x=pdNewO();x.r=['post','go','seam','check'];}
+ x.n=RIG.name;x.d=x.d||{};x.ds=x.ds||{};x.l=x.l||{};PD.cur=x;PD.edit=-2;PD.sel=null;PD.drawK=null;render();};
 ACT.pdNew=()=>{PD.cur=pdNewX();PD.edit=-1;PD.sel=null;PD.drawK=null;render();};
 ACT.pdLoad=d=>{const L0=cpGet()[pdList()],x=L0[+d.i];if(!x)return;PD.cur=JSON.parse(JSON.stringify(x));if(PD.side==='o'){PD.cur.d=PD.cur.d||{};PD.cur.ds=PD.cur.ds||{};PD.cur.l=PD.cur.l||{};}PD.edit=+d.i;PD.sel=null;PD.drawK=null;render();};
 ACT.pdBack=()=>go(PD.back&&SCR[PD.back]&&PD.back!=='game'?PD.back:'title');
@@ -5520,18 +5582,22 @@ ACT.pdJob=d=>{const k=PD.sel;if(!k||cpRole(k)==='DL')return;const a=PD.cur.a;
  else if(d.v==='deep')a[k]={t:'deep'};
  else a[k]={t:'man',m:d.v};
  pdDraw();};
-ACT.pdSave=()=>{const inp=$('#pdName');const n=cpName(inp?inp.value:PD.cur.n);if(!n){toast('NAME YOUR PLAY');return;}
+ACT.pdSave=()=>{if(PD.edit===-2){const x=cpSanO(Object.assign({},PD.cur,{n:RIG.name,om:0}));if(!x)return;
+  const bad=[...CPO_KEYS,...CPL_KEYS].find(k=>pdGetR(PD.cur,k)==='draw'&&!(PD.cur.d&&PD.cur.d[k]&&PD.cur.d[k].length));if(bad){toast('DRAW A ROUTE FOR '+CPO_LAB[bad]+' FIRST');PD.sel=bad;PD.drawK=bad;pdDraw();return;}
+  try{localStorage.setItem(RIG_KEY,JSON.stringify(x));}catch(e){}rigRegister();PD.cur=JSON.parse(JSON.stringify(x));PD.drawK=null;sfx('td');toast('SAVED · '+RIG.name);render();return;}
+ const inp=$('#pdName');const n=cpName(inp?inp.value:PD.cur.n);if(!n){toast('NAME YOUR PLAY');return;}
  const all=cpGet(),side=pdList(),list=all[side];
  if(side!=='d'&&PLAYS[n]&&!PLAYS[n].custU){toast('THAT NAME IS TAKEN, TRY ANOTHER');return;}
  if(side!=='d'&&all[side==='o'?'t':'o'].some(x=>x.n===n)){toast('YOU ALREADY HAVE A PLAY CALLED '+n);return;}
  if(side==='o'){const bad=[...CPO_KEYS,...CPL_KEYS].find(k=>pdGetR(PD.cur,k)==='draw'&&!(PD.cur.d&&PD.cur.d[k]&&PD.cur.d[k].length));if(bad){toast('DRAW A ROUTE FOR '+CPO_LAB[bad]+' FIRST');PD.sel=bad;PD.drawK=bad;pdDraw();return;}}
  if(list.some((x,i)=>x.n===n&&i!==PD.edit)){toast('YOU ALREADY HAVE A PLAY CALLED '+n);return;}
  if(['MAN','ZONE','BLITZ','PREVENT'].includes(n)&&side==='d'){toast('THAT NAME IS TAKEN, TRY ANOTHER');return;}
- if(PD.edit<0&&list.length>=(side==='o'?CP_MAXO:side==='t'?CP_MAXT:CP_MAXD)){toast('PLAYBOOK FULL: DELETE ONE FIRST');return;}
+ if(PD.edit<0&&list.length>=(side==='o'?CP_MAXO:side==='t'?CP_MAXT:CP_MAXD)){toast(side==='t'?'MAX '+CP_MAXT+' TRICK PLAYS: DELETE ONE FIRST':'PLAYBOOK FULL: DELETE ONE FIRST');return;}
+ if(side==='o'&&PD.cur.om&&pdOmahaN()>=CP_OMAHA){toast('ONLY '+CP_OMAHA+' OMAHA PLAYS');return;}
  const x=(side==='o'?cpSanO:side==='t'?cpSanT:cpSanD)(Object.assign({},PD.cur,{n}));if(!x)return;
  if(PD.edit>=0){const old=list[PD.edit]&&list[PD.edit].n;if(old&&old!==n){const st=cpsGet();if(st[side+':'+old]){st[side+':'+n]=st[side+':'+old];delete st[side+':'+old];cpsPut(st);}}list[PD.edit]=x;}else{list.push(x);PD.edit=list.length-1;}
  cpPut(all);PD.cur=JSON.parse(JSON.stringify(x));PD.drawK=null;sfx('td');toast('SAVED · '+n);render();};
-ACT.pdDel=()=>{if(PD.edit<0)return;const all=cpGet(),side=pdList(),x=all[side][PD.edit];if(x){const st=cpsGet();delete st[side+':'+x.n];cpsPut(st);}all[side].splice(PD.edit,1);cpPut(all);ACT.pdNew();toast('DELETED');};
+ACT.pdDel=()=>{if(PD.edit===-2){try{localStorage.removeItem(RIG_KEY);}catch(e){}rigRegister();ACT.pdRig();toast('ORIGINAL ROUTES BACK');return;}if(PD.edit<0)return;const all=cpGet(),side=pdList(),x=all[side][PD.edit];if(x){const st=cpsGet();delete st[side+':'+x.n];cpsPut(st);}all[side].splice(PD.edit,1);cpPut(all);ACT.pdNew();toast('DELETED');};
 /* field: the line of scrimmage near the bottom, offense going UP the screen. 1 unit = 1 yard */
 const PDV={w:53.33,top:23,h:32};
 const pdX=dy=>26.67+dy,pdY=dx=>PDV.top-dx;
@@ -5600,7 +5666,7 @@ function pdPanel(){const S=PD.side,C=PD.cur,k=PD.sel;
   <div class="s7 yl">2 · THEN HE</div><div style="display:grid;grid-template-columns:1fr;gap:3px">${CPT_OPTS[C.f].map(([t,l])=>b('pdTT',t,l,C.t===t)).join('')}</div>
   <div class="s7 yl">3 · SIDE</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:3px">${b('pdTS',-1,'LEFT',C.s<0)}${b('pdTS',1,'RIGHT',C.s>0)}</div>
   <div class="s7 dim" style="line-height:1.6">ORANGE = IN THE TRICK. TAP A WHITE PLAYER TO CHANGE HIS ROUTE.</div>${pdStatsHTML()}`;}
- if(!k)return`<div class="s7 dim" style="line-height:1.7">${S==='o'?'TAP A RECEIVER TO GIVE HIM A ROUTE. DRAG PLAYERS TO MOVE THEM.<br><br>PICK DRAW TO DRAW YOUR OWN ROUTE.<br><br>ANY RECEIVER CAN BLOCK AFTER HIS ROUTE, THE TE AND RB CAN BLOCK FIRST, AND ONE PLAYER CAN GO IN MOTION.<br><br>TE AND RB CAN STAY IN TO BLOCK. TAP A LINEMAN TO SEND HIM OUT (MAX '+CP_OLR+', AND ONLY '+CP_RMAX+' PLAYERS CAN GO OUT IN ALL).<br><br>OUT NOW: '+pdOut(C)+'/'+CP_RMAX:'TAP A DEFENDER TO GIVE HIM A JOB. DRAG PLAYERS TO MOVE THEM.<br><br>ZONE: DRAG THE BLUE DOT TO SET HIS AREA.<br><br>MAX '+CP_BLITZ+' BLITZERS.'}</div>${S==='o'?`<div class="s7 yl" style="margin-top:4px">PLAY ACTION</div>${b('pdPA','',C.pa?'ON · QB FAKES THE HANDOFF':'OFF',!!C.pa)}<div class="s6 dim" style="line-height:1.6">LINEBACKERS BITE ON THE FAKE, BUT THE QB CAN'T THROW UNTIL IT'S DONE. BAD AGAINST A BLITZ.</div>`:S==='d'?`<div class="s7 yl" style="margin-top:4px">START FROM</div><div style="display:grid;grid-template-columns:1fr;gap:3px">${PD_PRESETS.map((P,i)=>b('pdPreset',i,P[0]+'<br><span class="s6" style="opacity:.75">'+P[1]+'</span>',false)).join('')}</div>`:''}${pdStatsHTML()}`;
+ if(!k)return`<div class="s7 dim" style="line-height:1.7">${S==='o'?'TAP A RECEIVER TO GIVE HIM A ROUTE. DRAG PLAYERS TO MOVE THEM.<br><br>PICK DRAW TO DRAW YOUR OWN ROUTE.<br><br>ANY RECEIVER CAN BLOCK AFTER HIS ROUTE, THE TE AND RB CAN BLOCK FIRST, AND ONE PLAYER CAN GO IN MOTION.<br><br>TE AND RB CAN STAY IN TO BLOCK. TAP A LINEMAN TO SEND HIM OUT (MAX '+CP_OLR+', AND ONLY '+CP_RMAX+' PLAYERS CAN GO OUT IN ALL).<br><br>OUT NOW: '+pdOut(C)+'/'+CP_RMAX:'TAP A DEFENDER TO GIVE HIM A JOB. DRAG PLAYERS TO MOVE THEM.<br><br>ZONE: DRAG THE BLUE DOT TO SET HIS AREA.<br><br>MAX '+CP_BLITZ+' BLITZERS.'}</div>${S==='o'?`<div class="s7 yl" style="margin-top:4px">PLAY ACTION</div>${b('pdPA','',C.pa?'ON · QB FAKES THE HANDOFF':'OFF',!!C.pa)}<div class="s6 dim" style="line-height:1.6">LINEBACKERS BITE ON THE FAKE, BUT THE QB CAN'T THROW UNTIL IT'S DONE. BAD AGAINST A BLITZ.</div><div class="s7 yl" style="margin-top:4px">OMAHA CHECK</div>${b('pdOM','',C.om?'ON · QB YELLS OMAHA':'OFF',!!C.om)}<div class="s6 dim" style="line-height:1.6">MAX ${CP_OMAHA} PLAYS. IF THE DEFENSE SHOWS BLITZ AT THE SNAP THEY MAY JUMP OFFSIDE: FLAG, FREE YARDS. ONE FLAG PER DRIVE.</div>`:S==='d'?`<div class="s7 yl" style="margin-top:4px">START FROM</div><div style="display:grid;grid-template-columns:1fr;gap:3px">${PD_PRESETS.map((P,i)=>b('pdPreset',i,P[0]+'<br><span class="s6" style="opacity:.75">'+P[1]+'</span>',false)).join('')}</div>`:''}${pdStatsHTML()}`;
  if(S==='o'&&cpIsOL(k)){const cur=pdGetR(C,k),full=cur==='block'&&(pdOLN(C,k)>=CP_OLR||pdOut(C)>=CP_RMAX),why=pdOLN(C,k)>=CP_OLR?'2 LINEMEN ARE ALREADY RUNNING ROUTES. SET ONE BACK TO BLOCK FIRST.':'ONLY '+CP_RMAX+' PLAYERS CAN GO OUT (THE DEFENSE ONLY HAS 5 TO COVER). SET THE TE OR RB TO BLOCK FIRST.',dr=PD.drawK===k,P=(C.d&&C.d[k])||[];
   const draw=dr?`<div class="s7 dim" style="line-height:1.6">DRAG FROM HIM TO DRAW IT, OR TAP TO ADD CUTS (${P.length}/${CP_PMAX}).</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:3px">${b('pdDrawUndo','','UNDO',false,!P.length)}${b('pdDrawClr','','CLEAR',false,!P.length)}${b('pdDrawStop','',C.ds&&C.ds[k]?'ENDS: STOP':'ENDS: KEEP GOING',!!(C.ds&&C.ds[k]))}${b('pdDrawDone','','DONE',false)}</div>`:'';
   return`<div class="s7 yl">LINEMAN (${CPO_LAB[k]})</div><div class="s7 dim" style="line-height:1.6">${full?why:'UP TO '+CP_OLR+' LINEMEN CAN GO OUT, '+CP_RMAX+' PLAYERS IN ALL. HE IS SLOW AND HAS STONE HANDS!'}</div>${draw}<div style="display:grid;grid-template-columns:1fr 1fr;gap:3px">${cpOLRoutes().map(r=>b('pdRoute',r,r==='block'?'BLOCK':r==='draw'?(cur==='draw'&&!dr?'EDIT DRAWING':'DRAW'):RLAB[r],cur===r,full&&r!=='block')).join('')}</div>`;}
@@ -5659,6 +5725,8 @@ const PD_PRESETS=[
 ACT.pdPreset=d=>{const P=PD_PRESETS[+d.v];if(!P||PD.side!=='d')return;const c=cpSanD({n:'X',p:Object.assign(JSON.parse(JSON.stringify(CPD_DEF)),P[2]),a:Object.assign(JSON.parse(JSON.stringify(CPD_JOB)),P[3])});if(!c)return;
  PD.cur.p=c.p;PD.cur.a=c.a;if(!PD.cur.n)PD.cur.n=P[0];PD.sel=null;render();};
 ACT.pdPA=()=>{if(PD.side!=='o')return;PD.cur.pa=PD.cur.pa?0:1;render();};
+const pdOmahaN=()=>cpGet().o.filter((x,i)=>x.om&&!(PD.side==='o'&&i===PD.edit)).length;
+ACT.pdOM=()=>{if(PD.side!=='o')return;if(!PD.cur.om&&pdOmahaN()>=CP_OMAHA){toast('ONLY '+CP_OMAHA+' OMAHA PLAYS: TURN IT OFF ON ANOTHER ONE FIRST');return;}PD.cur.om=PD.cur.om?0:1;render();};
 /* PLAYBOOK tab: rename your team's playbook plays (only the name you see changes) */
 ACT.pdRenPick=d=>{PD.ren=d.n;render();setTimeout(()=>{const i=$('#pdRen');if(i){i.focus();i.select();}},30);};
 ACT.pdRenSave=()=>{const n=PD.ren;if(!n||!PLAYS[n])return;const v=String(($('#pdRen')||{}).value||'').toUpperCase().replace(/\s+/g,' ').trim().slice(0,22),A=pnAll();if(!v||v===n)delete A[n];else A[n]=v;try{localStorage.setItem(PN_KEY,JSON.stringify(A));}catch(e){}toast(v&&v!==n?'RENAMED TO '+v:'BACK TO '+n);PD.ren=null;render();};
@@ -5676,7 +5744,7 @@ function pdBookHTML(){const tab=(v,l)=>`<button class="bt ${PD.side===v?'y':''}"
 SCR.pdes=()=>{PD.side=PD.side||'o';if(PD.side==='p')return pdBookHTML();if(!PD.cur){PD.cur=pdNewX();PD.edit=-1;}
  const all=cpGet(),S=PD.side,list=all[pdList()],max=S==='o'?CP_MAXO:S==='t'?CP_MAXT:CP_MAXD;
  const tab=(v,l)=>`<button class="bt ${S===v?'y':''}" style="padding:5px 8px 4px" data-a="pdSide" data-v="${v}">${l}</button>`;
- const items=list.map((x,i)=>`<button class="bt ${i===PD.edit?'y':''}" style="padding:4px 5px 3px;font-size:7px;text-align:left;white-space:normal;overflow-wrap:anywhere" data-a="pdLoad" data-i="${i}">${esc(x.n)}${cpsLine(pdList()+':'+x.n)?`<br><span class="s6" style="opacity:.75">${cpsLine(pdList()+':'+x.n)}</span>`:''}</button>`).join('');
+ const items=(S==='o'&&rigTeam(L&&L.user)?`<button class="bt ${PD.edit===-2?'y':''}" style="padding:4px 5px 3px;font-size:7px;text-align:left;white-space:normal" data-a="pdRig">${esc(pn(RIG.name))}<br><span class="s6" style="opacity:.75">OPEN MAN EVERY SNAP</span></button>`:'')+list.map((x,i)=>`<button class="bt ${i===PD.edit?'y':''}" style="padding:4px 5px 3px;font-size:7px;text-align:left;white-space:normal;overflow-wrap:anywhere" data-a="pdLoad" data-i="${i}">${esc(x.n)}${cpsLine(pdList()+':'+x.n)?`<br><span class="s6" style="opacity:.75">${cpsLine(pdList()+':'+x.n)}</span>`:''}</button>`).join('');
  return`<div class="screen" style="gap:5px">
  <div class="row" style="gap:6px;width:100%"><button class="bt ico" data-a="pdBack">${ICON.back}</button><div class="grow">${ttl('PLAY DESIGNER',true)}</div>${tab('o','OFFENSE')}${tab('t','TRICKS')}${tab('d','DEFENSE')}${tab('p','PLAYBOOK')}</div>
  <div class="row grow" style="gap:6px;align-items:stretch;min-height:0;width:100%">
@@ -5684,7 +5752,7 @@ SCR.pdes=()=>{PD.side=PD.side||'o';if(PD.side==='p')return pdBookHTML();if(!PD.c
   <svg id="pdF" viewBox="0 0 ${PDV.w} ${PDV.h}" preserveAspectRatio="xMidYMid meet" style="flex:1;min-width:0;height:100%;touch-action:none;background:#2f8f3c;border:2px solid #000;image-rendering:pixelated" onpointerdown="pdDown(event)">${pdSVG()}</svg>
   <div id="pdR" class="col scroll" style="width:128px;gap:4px;min-height:0;overflow-y:auto">${pdPanel()}</div>
  </div>
- <div class="row" style="gap:6px;width:100%;align-items:center"><input class="txt" id="pdName" maxlength="18" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="PLAY NAME" value="${esc(PD.cur.n||'')}" oninput="PD.cur.n=this.value" style="width:170px"><span class="s7 dim grow" style="line-height:1.5">${S==='o'?'SHOWS UP FIRST IN YOUR PLAYBOOK':S==='t'?'SHOWS UP IN YOUR PLAYBOOK AS A TRICK PLAY':'PICK IT WITH "MY D" WHEN YOU\'RE ON DEFENSE'}</span>${PD.edit>=0?'<button class="bt r" data-a="pdDel">DELETE</button>':''}<button class="bt y" data-a="pdSave">SAVE</button></div></div>`;};
+ <div class="row" style="gap:6px;width:100%;align-items:center"><input class="txt" id="pdName" maxlength="18" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="PLAY NAME" value="${esc(PD.cur.n||'')}" oninput="PD.cur.n=this.value" style="width:170px" ${PD.edit===-2?'disabled':''}><span class="s7 dim grow" style="line-height:1.5">${S==='o'?'SHOWS UP FIRST IN YOUR PLAYBOOK':S==='t'?'SHOWS UP IN YOUR PLAYBOOK AS A TRICK PLAY':'PICK IT WITH "MY D" WHEN YOU\'RE ON DEFENSE'}</span>${PD.edit>=0?'<button class="bt r" data-a="pdDel">DELETE</button>':PD.edit===-2?'<button class="bt r" data-a="pdDel">RESET</button>':''}<button class="bt y" data-a="pdSave">SAVE</button></div></div>`;};
 /* in a game: your custom defenses */
 ACT.gDPB=()=>{if(M&&M.def&&M.phase==='pre')M.dpb=!M.dpb;};
 ACT.gDPick=d=>{M.dpb=false;ACT.dCall({c:'C:'+d.n});};
@@ -5752,7 +5820,7 @@ function tickF(f,dt){
  if(f.side==='O'&&f.vx*f.vx+f.vy*f.vy>16)f.runT=(f.runT||0)+dt;   // sprint time this play (for fatigue)
  if(f.down>0&&f!==M.carrier)f.down-=dt;
  if(f.jk>0)f.jk-=dt;if(f.jump>0)f.jump-=dt;if(f.reach>0)f.reach-=dt;if(f.oneh>0)f.oneh-=dt;if(f.hurdle>0)f.hurdle-=dt;if(f.jkc>0)f.jkc-=dt;if(f.shed>0)f.shed-=dt;if(f.slow>0)f.slow-=dt;if(f.throwT>0)f.throwT-=dt;
- if(f.eng){f.engT-=dt;if(f.engT<=0||f.eng.stun>0){if(f.eng.blk===f)f.eng.blk=null;f.eng=null;f.shed=0.55;}}   /* short window before a lineman can pick him up again */
+ if(f.eng){f.engT-=dt*(M.qbRoll&&!M.thrown?SCR_SHED:1);if(f.engT<=0||f.eng.stun>0){if(f.eng.blk===f)f.eng.blk=null;f.eng=null;f.shed=0.55;}}   /* short window before a lineman can pick him up again */
  const sp=Math.hypot(f.vx,f.vy);f.t+=dt*(0.35+sp*0.17);f.mv=sp>0.6;
  if(Math.abs(f.vx)>0.35)f.face=f.vx>0?1:-1;
 }
@@ -5779,7 +5847,7 @@ function startMatch(g,uAway){applyCustomTeam();
  UI.scr='game';UI.modal=null;render();setLayer();
  const weRecv=Math.random()<0.5;M.firstRecv=weRecv?'us':'them';
  const lab=L.college?'COLLEGE FOOTBALL':L.preS?'PRESEASON':L.exh?'HEAD TO HEAD':L.phase==='REG'?'WEEK '+myWk():(g.conf==='SB'?champName():ROUNDS[L.po.cur]);
- const wxTxt=M.wx==='dome'?'INDOORS':M.wx==='snow'?'SNOW':M.wx==='rain'?'RAIN':'CLEAR SKIES';
+ const wxTxt=(M.wx==='dome'?'INDOORS':M.wx==='snow'?'SNOW':M.wx==='rain'?'RAIN':'CLEAR SKIES')+(wxNote()?' · '+wxNote():'')+(Math.abs(M.wind||0)>=12?' · WINDY: DEEP BALLS DRIFT':'');
  const UR=teamRatings(L.user),OR=teamRatings(op);
  ovMsg(lab,`<div class="row ctr" style="gap:14px;align-items:center;margin:2px 0 6px"><div class="col" style="align-items:center;gap:4px">${avatar(null,L.user,3,!home)}<span style="${fitS(teamName(L.user),10,190)}">${esc(teamName(L.user).toUpperCase())}</span><span>${stars(UR.offS,'o xs')} ${stars(UR.defS,'d xs')}</span></div><span class="s16">${home?'VS':'AT'}</span><div class="col" style="align-items:center;gap:4px">${avatar(null,op,3,home)}<span style="${fitS(T(op).name,10,190)}">${esc(T(op).name.toUpperCase())}</span><span>${stars(OR.offS,'o xs')} ${stars(OR.defS,'d xs')}</span></div></div>
   ${M.night?'<div class="cyt">'+M.night+' · UNDER THE LIGHTS</div>':''}${M.rival?'<div class="yl blink">'+(L.phase==='PO'?'PLAYOFFS':T(g.h).di===T(g.a).di?'DIVISION RIVALRY':'HOME CROWD')+' · STADIUM PULSE</div>':''}<div class="s7">${wxTxt}${M.wind?' · WIND '+Math.abs(M.wind)+' MPH':''} · ${esc(abbr(op))} PLAYBOOK: ${teamStyle(op)}</div>
@@ -5808,7 +5876,14 @@ const qLbl=()=>M.qtr<=4?['1st','2nd','3rd','4th'][M.qtr-1]+' Qtr':M.qtr===5?'OT'
 const clockTxt=()=>{const c=Math.max(0,Math.ceil(M.clock));return Math.floor(c/60)+':'+String(c%60).padStart(2,'0');};
 const spotTxt=x=>{const y=Math.round(x-10);return y<50?'OWN '+y:y>50?'OPP '+(100-y):'50';};
 const downTxt=()=>M.conv?'2-pt Try':['1st','2nd','3rd','4th'][M.down-1]+' & '+(M.fdX>=110?'Goal':(M.fdX-M.ballOn)<1?'Inches':Math.round(M.fdX-M.ballOn));
-const kMax=()=>44+effK((M.kick&&M.kick.K)||M.dep.K[0],'str')*3.1;
+/* ---------- WEATHER that changes the game ----------
+   RAIN: a wet ball - more fumbles, a few more drops, throws a little wilder, kicks a bit shorter.
+   SNOW: a slow field - everyone a step slower (both teams the same), more fumbles, wilder throws, shorter kicks.
+   WIND: long throws (18+ yards) get less accurate the harder it blows; kicks already drift with it. */
+const WXE={clear:{sp:1,fum:1,err:1,cat:0,k:1},dome:{sp:1,fum:1,err:1,cat:0,k:1},rain:{sp:0.98,fum:1.35,err:1.12,cat:0.04,k:0.95},snow:{sp:0.94,fum:1.2,err:1.1,cat:0.03,k:0.9}};
+const wxE=()=>WXE[M&&M.wx]||WXE.clear;
+const wxNote=()=>M.wx==='rain'?'WET BALL · MORE FUMBLES':M.wx==='snow'?'SLOW FIELD · SHORT KICKS':'';
+const kMax=()=>(44+effK((M.kick&&M.kick.K)||M.dep.K[0],'str')*3.1)*wxE().k;
 const fgDist=()=>Math.round(110-M.ballOn+17);
 const inFG=()=>fgDist()<=kMax()+2;
 const canFG=()=>M.phase==='pre'&&!M.conv&&inFG()&&(M.down===4||M.qtr>=5||((M.qtr===2||M.qtr===4)&&M.clock<=60));
@@ -5990,18 +6065,17 @@ function hrHTML(){const lab=k=>k==='w1'?'WR1':k==='w2'?'WR2':k.toUpperCase(),k=M
   :`<div class="s7 dim">${lab(k)}: PICK HIS NEW ROUTE</div><div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px">${Object.keys(RT[CPO_KIND[k]]).map(r=>`<button class="bt ${M[k].rname===r?'y':''}" style="padding:6px 3px 5px;font-size:8px" data-a="gHRR" data-r="${r}">${RLAB[r]||r}</button>`).join('')}</div>`;
  return`<div class="gov" style="z-index:35"><div class="mp" style="width:560px;max-width:calc(100% - 12px);gap:6px"><div class="row" style="gap:6px"><div class="grow">${ttl('HOT ROUTE',true)}<div class="s6 dim">ONE PER PLAY</div></div>${k?'<button class="bt" data-a="gHR2">&lt; RECEIVERS</button>':''}<button class="bt" data-a="gHR">CLOSE</button></div>${body}</div></div>`;}
 ACT.gHR2=()=>{if(M)M.hrK=null;};
-const OMAHA_JUMP=0.7,OMAHA_FLINCH=0.3;
-function omahaOK(){return !!(M&&M.phase==='pre'&&!M.ov&&!M.conv&&!M.def&&!M.pb&&(netGuest()||(M.om||0)>0));}
-ACT.gOmaha=()=>{if(!omahaOK())return;if(netGuest()){netSend({t:'omaha'});M.om=0;sfx('tick');return;}omaha(true);};
+const OMAHA_JUMP=0.7;
+/* OMAHA is part of a play now (Play Designer switch, max 2 plays): snapping one runs the check first.
+   Blitz showing + they bite (70%) -> offside flag, the down is replayed. Otherwise the play just goes. */
+function omahaSnap(){const P0=PLAYS[M.called||(M.aiPlay&&M.aiPlay.n)];if(!P0||!P0.cust||!P0.cust.om||M.conv||M.trick)return false;
+ const us=!M.def;if(!us&&!netHost())return false;if((us?M.om:M.oom)<=0)return false;return omaha(us);}
 function omahaReset(us){if(us){M.aim=null;M.input=null;M.pb=false;setupPlay();M.pc=PLAY_CLOCK;M.cam=clamp(M.ballOn+12,HALFW-CAM_PAD,120-HALFW+CAM_PAD);}else defPre();}
 function omaha(us){   /* us: this device's own offense; otherwise the friend's (host side, guest on offense) */
- if(us)M.om=0;else M.oom=0;
  const bl=M.D.some(f=>f.blitz&&f.role!=='DL'),off=us?abbr(L.user):abbr(M.op),dt=us?abbr(M.op):abbr(L.user);
  if(bl&&Math.random()<OMAHA_JUMP){const g=Math.min(5,(110-M.ballOn)/2);M.ballOn=Math.min(109.5,M.ballOn+g);if(M.ballOn>=M.fdX){M.down=1;M.fdX=Math.min(110,M.ballOn+10);}
-  omahaReset(us);sfx('whistle');banner('OMAHA! FLAG: OFFSIDE',dt+' JUMPED · +'+Math.round(g)+' YARDS · '+downTxt().toUpperCase(),'#ffe94a',1.8);return;}
- if(!bl&&Math.random()<OMAHA_FLINCH){const g=Math.min(5,Math.max(0,(M.ballOn-10)/2));M.ballOn=Math.max(10.5,M.ballOn-g);
-  omahaReset(us);sfx('whistle');banner('FLAG: FALSE START',off+' FLINCHED ON OMAHA · -'+Math.round(g)+' YARDS · '+downTxt().toUpperCase(),'#ffe94a',1.8);return;}
- sfx('tick');banner('OMAHA',bl?'THE BLITZ HELD · NO FLAG':'NOBODY BIT','#fff',1.1);}
+  if(us)M.om=0;else M.oom=0;omahaReset(us);sfx('whistle');banner('OMAHA! FLAG: OFFSIDE',dt+' JUMPED · +'+Math.round(g)+' YARDS · '+downTxt().toUpperCase(),'#ffe94a',1.8);return true;}
+ return false;}
 function scoreTD(){M.sc[0]+=6;M.ts.td++;patChoice();}
 function patChoice(){M.celeb=null;M.dpick=false;
  if(M.qtr>=5)return gameOver();
@@ -6325,7 +6399,7 @@ function aiSnap(){
 /* 4th downs, kneel-downs and end-of-half field goals */
 function aiSituation(){
  if(netHost())return netSituation();
- const K=M.odep.K[0],kmax=44+effK(K,'str')*3.1,fd=Math.round(110-M.ballOn+17),togo=M.fdX-M.ballOn,lead=aiLead(),s=M.ballOn-10;
+ const K=M.odep.K[0],kmax=(44+effK(K,'str')*3.1)*wxE().k,fd=Math.round(110-M.ballOn+17),togo=M.fdX-M.ballOn,lead=aiLead(),s=M.ballOn-10;
  const show=(title,body,fn)=>{ovMsg(title,body,[['CONTINUE',fn,'y']]);return true;};
  if(M.qtr>=4&&lead>0&&M.clock<=125){                     // victory formation
   M.clock=Math.max(0,M.clock-40);M.ballOn=Math.max(10.5,M.ballOn-1);M.down++;banner(abbr(M.op)+' KNEEL DOWN','','#fff',1.2);
@@ -6510,8 +6584,8 @@ function setupPlay(){
  queueWarm();
 }
 function snap(type){
- if(M.phase!=='pre')return;M.aimShake=0;olmLive();
- M.play=type;M.phase='live';M.pt=0;M.banT=0;M.thrown=false;M.ball=null;M.carrier=null;M.comp=null;M.passBullet=false;M.primary=null;M.handed=false;M.scramble=false;M.steer=null;M.plays++;M.went4=false;
+ if(M.phase!=='pre')return;if(type==='pass'&&omahaSnap())return;M.aimShake=0;olmLive();
+ M.play=type;M.phase='live';M.pt=0;M.banT=0;M.thrown=false;M.ball=null;M.carrier=null;M.comp=null;M.passBullet=false;M.primary=null;M.handed=false;M.scramble=false;M.qbRoll=null;M.qbEsc=0;M.steer=null;M.plays++;M.went4=false;
  if(M.custF)for(const f of M.O)if(f.mo!=null){f.mo=null;cpRouteNow(f);}   /* snapped while he was still in motion: he runs it from there, already moving */
  if(M.trick&&type==='pass'&&!M.prac){if(M.def)M.otk=0;else M.tk=0;}   /* one trick play per drive: it's used once it's snapped */
  if(M.runoff>0){const used=(M.ro0||0)-M.runoff,extra=Math.max(0,Math.min(M.runoff,5-used));M.clock-=Math.min(extra,Math.max(0,M.clock-1));M.runoff=0;}   /* hurry-up: a quick snap only costs the ~5s to get set */
@@ -6522,8 +6596,11 @@ function setCarrier(f){M.carrier=f;M.aim=null;f.route=null;f.ty=f.y;if(M.def){if
 function tuck(){if(!M||M.phase!=='live'||M.play!=='pass'||M.thrown||M.carrier||trickBusy())return;M.scramble=true;setCarrier(M.qb);
  /* the QB escapes the pocket first: a quick roll-out toward the side with fewer rushers, staying behind his line,
     then he turns upfield (running straight ahead used to put him right into the pile: a loss every time) */
- {const q=M.qb;let up=0,dn=0;for(const d of M.D){if(d.stun>0||Math.hypot(d.x-q.x,d.y-q.y)>9)continue;const w=d.eng?0.4:1;if(d.y<q.y)up+=w;else dn+=w;}
-  const dir=up<dn?-1:up>dn?1:(q.y<26.67?1:-1);if(q.x<M.los+0.5){q.esc=0.5;q.ty=clamp(q.y+dir*6.5,2,51.3);}}pop(M.qb.role==='QB'?'QB KEEPER':'KEEPS IT',M.qb.x,M.qb.y,'#ffe94a');}
+ /* he looks for the open lane (the gap with the fewest free defenders ahead of him) and bends toward it on a diagonal,
+    instead of the old fixed 6-yard sideways slide */
+ {const q=M.qb;if(q.x<M.los+0.5){let by=q.y,bs=1e9;for(let dy=-8;dy<=8;dy+=2){const y=clamp(q.y+dy,3,50.3);let sc=Math.abs(dy)*0.06;
+   for(const d of M.D){if(d.stun>0||d.down>0)continue;const ax=d.x-q.x;if(ax<-1.5)continue;sc+=(d.eng?0.35:1)*(ax<9?1.6:0.5)/Math.max(0.6,Math.hypot(d.x-(q.x+4),d.y-y));}
+   if(sc<bs){bs=sc;by=y;}}q.ty=by;q.esc=Math.abs(by-q.y)>3?0.3:0;}}pop(M.qb.role==='QB'?'QB KEEPER':'KEEPS IT',M.qb.x,M.qb.y,'#ffe94a');}
 
 /* =====================================================================
    PASSING — custom slingshot model
@@ -6610,7 +6687,7 @@ function aimInfo(a){
  // Max placement error (yd). The ring drawn in the preview is exactly this radius,
  // and the real throw can never land outside it.
  const accMul=1.5-0.09*(clamp(acc,1,11)-1);               // acc 1 -> 1.5x, acc 11 -> 0.6x
- const err=(PASS.ERR_BASE+PASS.ERR_PER_YD*tm.d)*accMul*press*moving*(bullet?PASS.BUL_ERR:1)*(M.def?(1-0.12*diffLvl())*(xo()?0.6:1):1+0.2*Math.max(0,diffLvl()))*(M.aimShake>0?1.9:1);
+ const err=(PASS.ERR_BASE+PASS.ERR_PER_YD*tm.d)*accMul*press*moving*(bullet?PASS.BUL_ERR:1)*(M.def?(1-0.12*diffLvl())*(xo()?0.6:1):1+0.2*Math.max(0,diffLvl()))*(M.aimShake>0?1.9:1)*wxE().err*(tm.d>18?1+Math.min(25,Math.abs(M.wind||0))*0.012:1);
  const F=makeFlight(x0,y0,PASS.REL_Z,tx,ty,PASS.CATCH_Z,tm.T,bullet?PASS.G:PASS.G_LOB);
  return{tx,ty,x0,y0,d:tm.d,v:tm.v,T:tm.T,p:tm.p,maxR:tm.maxR,run,err,press,moving,pull,str,acc,bullet,F};
 }
@@ -6792,7 +6869,7 @@ function resolveContact(b,bp,p){
  if(o&&(o.stun>0||(o.down>0&&!(o.dive>0))))return;   // knocked down before the ball arrived
  if(o&&!d){
   const cat=A(o,'cat');
-  const pc=clamp(0.86+0.012*(cat-1)+0.08*oh.s-(oh.h===2?0.04:0)-(b.tip?0.08:0)-(b.bullet&&b.t<0.45?0.05:0),0.6,0.99);
+  const pc=clamp(0.86+0.012*(cat-1)+0.08*oh.s-(oh.h===2?0.04:0)-(b.tip?0.08:0)-(b.bullet&&b.t<0.45?0.05:0)-wxE().cat,0.6,0.99);
   if(R()<pc){if(!oneHand(o,oh,false)&&oh.h===2){pop('LEAPING CATCH!',o.x,o.y,'#ffe94a');M.leap=true;}return doCatch(o,bp);}
   o.tried=true;
   if(!b.tip&&R()<0.35){tipBall(b,bp,o);return;}
@@ -6983,12 +7060,34 @@ function upTrickPasser(f,dt){
 }
 function upQB(f,dt){
  if(paOn()&&M.pt<PA_T){if(M.pt<0.35&&M.rb)steer(f,M.los-4.6,(M.ballY+M.rb.y)/2,6,34,dt);else steer(f,M.los-7.4,M.ballY,7,34,dt);f.face=1;if(M.def)aiQB(f,dt);return;}   /* play action: show the ball to the back, then drop */
+ if(M.qbRoll&&!M.thrown){qbRollStep(f,dt);if(M.def)aiQB(f,dt);return;}
+ if(qbHuman())pocketSense(f);
+ if(M.qbRoll)return;
  if(M.pt<0.5)steer(f,M.los-6.6,M.ballY,7,34,dt);
  else steer(f,f.x,f.y,0,20,dt);
  f.face=1;f.y=clamp(f.y,1,52.3);
  if(f.x>M.los-0.2)tuck();
  if(M.def)aiQB(f,dt);
 }
+/* ---------- QB SCRAMBLE ----------
+   SCRAMBLE (button or E): the QB rolls out toward the side with fewer rushers, staying behind the line, and can
+   still throw (throws on the run are a bit less accurate - aimInfo's moving penalty). He flips direction once if
+   a free rusher is right in his path. A QB you control also has pocket sense: the first time a free rusher gets
+   close he may slip away on his own (more often for fast QBs), so you don't just sit there and eat the sack. */
+const SCR_SP=0.78,SCR_SHED=1.6,SCR_MAX=1.8;   /* blocks break 1.6x faster once he leaves the pocket; after 1.8 s he has to plant; free rushers take an angle on him */
+const qbHuman=()=>!!(M&&(!M.def||netHost()));
+function scramble(dir,lab){if(!M||M.phase!=='live'||M.play!=='pass'||M.thrown||M.carrier||M.qbRoll||trickBusy()||!M.qb)return;const q=M.qb;
+ if(!dir){let up=0,dn=0;for(const d of M.D){if(d.stun>0||d2(d,q)>9)continue;const w=d.eng?0.4:1;if(d.y<q.y)up+=w;else dn+=w;}dir=up<dn?-1:up>dn?1:(q.y<26.67?1:-1);}
+ M.qbRoll={dir,t:0};pop(lab||'SCRAMBLE',q.x,q.y,'#7fffd4');sfx('juke');}
+function qbRollStep(f,dt){const R0=M.qbRoll;R0.t+=dt;
+ if(!R0.flip)for(const d of M.D){if(d.eng||d.stun>0||d.down>0)continue;const ah=(d.y-f.y)*R0.dir;if(ah>0&&ah<3&&Math.abs(d.x-f.x)<2.2){R0.dir*=-1;R0.flip=1;break;}}
+ if(R0.t>SCR_MAX){steer(f,f.x,f.y,0,f.acc+10,dt);f.face=1;return;}
+ const ty=clamp(f.y+R0.dir*5,3.5,49.8),tx=Math.min(M.los-1.3,f.x+(R0.t>0.5?1.2:0.2));
+ steer(f,tx,ty,f.spd*SCR_SP,f.acc+14,dt);f.face=1;f.y=clamp(f.y,1,52.3);}
+function pocketSense(q){if(M.qbEsc||M.pt<0.6||trickBusy())return;let near=null,nd=2.3;
+ for(const d of M.D){if(d.eng||d.stun>0||d.down>0)continue;const dd=d2(d,q);if(dd<nd){nd=dd;near=d;}}
+ if(!near)return;M.qbEsc=1;if(Math.random()<clamp(0.35+A(q,'spd')*0.03,0.35,0.65))scramble(near.y>q.y?-1:1,'ESCAPE!');}
+ACT.gScr=()=>{if(M)scramble();};
 function routeBreak(f){if(f.ri>=f.rlen)return;
  // Curls / hitches / comebacks (the receiver stops and turns back) are where defenders get caught
  // running deep: much better odds to win, and the defender overruns instead of just slowing down.
@@ -7055,7 +7154,7 @@ function upDef(f,dt){
  if(b&&f.hawk&&b.t>f.react){steer(f,b.x1,b.y1,f.spd,f.acc+4,dt);return;}
  /* a blitzing linebacker who has the back peels off when the back releases on a route (screens, swings, flats) */
  const peel=f.blitz&&f.role==='LB'&&f.man&&f.man.role==='RB'&&M.play==='pass'&&M.pt>0.25&&f.man.route&&f.man.route.length&&(f.man.x>M.los-1||(M.qb&&Math.abs(f.man.y-M.qb.y)>3.5));
- if(!peel&&(f.role==='DL'||f.blitz)){let tq=M.trick&&M.trick.fool>0&&M.trick.decoy?M.trick.decoy:M.qb;if(M.play==='run'&&M.rb&&M.pt>0.45)tq=M.rb;   /* a run play: linemen read it and play the back, not the QB */if(tq)steer(f,tq.x,tq.y,f.spd*(f.role==='DL'?0.82:0.92)*(1+0.06*diffLvl())*(xd()?1.14:1),xd()?20:16,dt);return;}
+ if(!peel&&(f.role==='DL'||f.blitz)){let tq=M.trick&&M.trick.fool>0&&M.trick.decoy?M.trick.decoy:M.qb;if(M.play==='run'&&M.rb&&M.pt>0.45)tq=M.rb;   /* a run play: linemen read it and play the back, not the QB */if(tq){const ro=M.qbRoll&&tq===M.qb&&!M.thrown,lx=ro?clamp(tq.x+tq.vx*0.3,-1,121):tq.x,ly=ro?clamp(tq.y+tq.vy*0.3,0,53.3):tq.y;steer(f,lx,ly,f.spd*(ro?0.86:f.role==='DL'?0.82:0.92)*(1+0.06*diffLvl())*(xd()?1.14:1),xd()?20:16,dt);}return;}
  if(f.role==='S'){
   // Deep safety: help over the top of the most dangerous deep receiver - especially a tight end
   // running vertically against a slower linebacker - instead of just floating in the middle.
@@ -7119,7 +7218,7 @@ function upCarrier(c,dt){
  const sp=c.spd*(c.slow>0?0.55:1)*fat*(M.def&&c.side==='O'?(M.play==='run'?CPU_RUN_SP:0.92):1)*(M.play==='run'&&c.side==='O'&&!M.def?RUN_SP*(c.role==='QB'?0.95:1):1),vmax=sp*1.1;   /* designed runs: a back carrying it into traffic isn't at full sprint */   // side-steps are quick, like Retro Bowl
  if(c.ty==null)c.ty=c.y;
  if(c.esc>0)c.esc-=dt;const roll=c.esc>0&&c.x<M.los;   /* QB rolling out of the pocket: mostly sideways */
- const vyT=clamp((c.ty-c.y)*14,-vmax,vmax),vxT=roll?sp*0.12:sp*(1-0.28*Math.abs(vyT)/vmax);
+ const vyT=clamp((c.ty-c.y)*14,-vmax,vmax),vxT=roll?sp*0.45:sp*(1-0.28*Math.abs(vyT)/vmax);
  let ax=vxT-c.vx,ay=vyT-c.vy,mx=135*dt,am=Math.hypot(ax,ay);
  if(am>mx){ax*=mx/am;ay*=mx/am;}
  c.vx+=ax;c.vy+=ay;c.x+=c.vx*dt;c.y+=c.vy*dt;
@@ -7241,7 +7340,7 @@ function tackleAttempt(d,c){
  // HIT STICK: defensive backs sometimes lay the runner out (10%); 30% of those knock the ball loose.
  const stick=(d.role==='DB'||d.role==='S'||d.role==='LB')&&Math.random()<0.10*arcM('hit');   // linebackers too, on anyone (QB scrambles included)
  if(stick){M.shake=10;sfx('hit');pop('HIT STICK!',c.x,c.y,'#ff5c5c');if(Math.random()<0.5)popHelmet(c,c.x>=d.x?1:-1);c.vx*=0.2;c.vy*=0.2;}
- const fumP=(stick?0.30:clamp(0.04*(1.25-str*0.05),0.025,0.055))*arcM('fum');   // ~4% on a normal tackle
+ const fumP=(stick?0.30:clamp(0.04*(1.25-str*0.05),0.025,0.055))*arcM('fum')*wxE().fum;   // ~4% on a normal tackle
  if(Math.random()<fumP){M.ts.to++;cr(c.pl,'fum',1);c.down=1;sfx('bad');looseBall(c.x+0.3,c.y,1.1,c.vx*0.5+rnd(-2,3),rnd(-4,4),rnd(4,7));pop('FUMBLE!',c.x,c.y,'#ff8a8a');return startFumble(c,'FUMBLE!');}
  c.down=1;M.shake=4;sfx('hit');creditD(d,'tkl',3);endPlay('tackle',c.x+0.4,c.y);
 }
@@ -7969,13 +8068,13 @@ function hud(){
    hint=M.play==='intret'?(IS_MOBILE?'RUN IT BACK! HOLD &amp; DRAG TO STEER · TAP TO DIVE':'RUN IT BACK! HOLD &amp; DRAG TO STEER · SPACE TO DIVE'):(M.plays<8?(IS_MOBILE?(ballAir()?'BALL IS UP! CATCH = GO FOR THE PICK · SWAT = KNOCK IT DOWN':'DRAG TO MOVE · TAP TO DIVE AT THE RUNNER'):'DRAG OR ARROWS/WASD TO MOVE · SPACE DIVE · C CATCH · X SWAT · Q SWITCH'):'');
   }else if(M.phase==='pre'){
    b.push(`<button class="bt y" data-a="gPB">PLAYBOOK</button>`);
-   b.push(`<button class="bt" data-a="gCP" ${M.cp>0&&!M.conv?'':'disabled'}>CHANGE PLAY ${'<i style="display:inline-block;width:4px;height:7px;background:currentColor;margin-left:2px"></i>'.repeat(Math.max(0,M.cp||0))}</button>`);b.push(`<button class="bt" data-a="gRun">RUN PLAY</button>`);b.push(`<button class="bt" data-a="gHR" ${hrOK()||M.hrOpen?'':'disabled'}>HOT ROUTE</button>`);b.push(`<button class="bt" data-a="gOmaha" ${omahaOK()?'':'disabled'}>OMAHA</button>`);
+   b.push(`<button class="bt" data-a="gCP" ${M.cp>0&&!M.conv?'':'disabled'}>CHANGE PLAY ${'<i style="display:inline-block;width:4px;height:7px;background:currentColor;margin-left:2px"></i>'.repeat(Math.max(0,M.cp||0))}</button>`);b.push(`<button class="bt" data-a="gRun">RUN PLAY</button>`);b.push(`<button class="bt" data-a="gHR" ${hrOK()||M.hrOpen?'':'disabled'}>HOT ROUTE</button>`);
    if(canFG()&&M.down!==4)b.push(`<button class="bt g" data-a="gFG">FG ${fgDist()}</button>`);
    if(canKneel())b.push(`<button class="bt" data-a="gKneel">KNEEL</button>`);
    if(M.to>0&&M.runoff>0&&M.clock>0)b.push(`<button class="bt" data-a="gTO">TIMEOUT</button>`);
    hint=M.conv?'2-POINT TRY · '+(IS_MOBILE?'TOUCH THE FIELD TO SNAP':'CLICK THE FIELD TO SNAP'):(M.plays<4?(IS_MOBILE?'TOUCH &amp; PULL BACK TO SNAP AND THROW':'CLICK &amp; DRAG BACK TO SNAP AND THROW · SPACE PASS · R RUN'):'');
   }else if(M.phase==='live'){
-   if(M.play==='pass'&&!M.thrown&&!M.carrier){if(trickBusy())hint=paOn()?'PLAY ACTION · SELL THE FAKE...':'TRICK PLAY · WAIT FOR THE PITCH...';else{b.push(`<button class="bt" data-a="gTuck">${M.trick?'RUN IT':'QB RUN'}</button>`);if(M.trick)hint='NOW THROW IT! FIND THE RUNNING BACK ON THE BACK SIDE';else if(M.plays<5)hint='PULL BACK &amp; RELEASE TO THROW · LONGER PULL = HARDER THROW · AIM BACKWARD TO RUN';}}
+   if(M.play==='pass'&&!M.thrown&&!M.carrier){if(trickBusy())hint=paOn()?'PLAY ACTION · SELL THE FAKE...':'TRICK PLAY · WAIT FOR THE PITCH...';else{b.push(`<button class="bt" data-a="gTuck">${M.trick?'RUN IT':'QB RUN'}</button>`);if(!M.trick&&!M.qbRoll)b.push(`<button class="bt" data-a="gScr">SCRAMBLE</button>`);if(M.trick)hint='NOW THROW IT! FIND THE RUNNING BACK ON THE BACK SIDE';else if(M.plays<5)hint='PULL BACK &amp; RELEASE TO THROW · LONGER PULL = HARDER THROW · AIM BACKWARD TO RUN';}}
    else if(M.play==='ret'&&M.retKind==='punt'&&!M.caught&&!M.fair)b.push(`<button class="bt" data-a="gFair">FAIR CATCH</button>`);
    if(M.tbOK)b.push(`<button class="bt" data-a="gKnee">TAKE A KNEE</button>`);
    if(M.play==='intret')hint=IS_MOBILE?'CATCH HIM! THUMB ON THE LEFT = JOYSTICK · TAP TO DIVE · TAP A TEAMMATE TO SWITCH':'CATCH HIM! ARROWS/WASD OR DRAG TO RUN · SPACE TO DIVE · Q SWITCH · CLICK A TEAMMATE TO SWITCH';
@@ -8076,7 +8175,7 @@ cv.addEventListener('pointermove',e=>{
  }
  ptr.x=p.x;ptr.y=p.y;ptr.moved=Math.max(ptr.moved,Math.hypot(p.x-ptr.sx,p.y-ptr.sy));
  ptr.hist.push({x:p.x,y:p.y,t:now});while(ptr.hist.length&&now-ptr.hist[0].t>130)ptr.hist.shift();
- if(M.input==='presnap'&&ptr.moved>=9){if(M.phase!=='pre'||M.ov||M.pb){M.input=null;}else if(M.trick){snap('pass');M.input=null;}else{snap('pass');M.aim={sx:ptr.sx,sy:ptr.sy,cx:p.x,cy:p.y};M.input='aim';}}
+ if(M.input==='presnap'&&ptr.moved>=9){if(M.phase!=='pre'||M.ov||M.pb){M.input=null;}else if(M.trick){snap('pass');M.input=null;}else{snap('pass');if(M.phase==='live'){M.aim={sx:ptr.sx,sy:ptr.sy,cx:p.x,cy:p.y};M.input='aim';}else M.input=null;}}
  if(M.aim){M.aim.cx=p.x;M.aim.cy=p.y;}
  if(M.kick&&M.kick.sw){M.kick.sw.cx=p.x;M.kick.sw.cy=p.y;}
  /* Do NOT steer continuously while dragging. Retro Bowl interprets the
@@ -8128,7 +8227,7 @@ addEventListener('keydown',e=>{
  if(M.phase==='live'){
   if(M.play==='intret'){if(c==='Space')chaserDive();else if((c==='KeyQ'||c==='KeyE')&&chaseOn())chaserNext();}
   else if(M.carrier){if(c==='Space')dive(M.carrier);else if(c==='KeyK')takeKnee();}
-  else if(M.play==='pass'&&!M.thrown){if(c==='KeyR'||c==='Space')tuck();}
+  else if(M.play==='pass'&&!M.thrown){if(c==='KeyR'||c==='Space')tuck();else if(c==='KeyE')scramble();}
   else if(M.play==='ret'&&c==='KeyF')fairCatch();
   return;}
  if(M.phase==='kick'&&M.kick&&M.kick.st==='aim'&&(c==='Space'||c==='Enter')){const pw=clamp(kickNeed()+0.08,0.3,1.04);kickRelease(0,-pw*170);}
@@ -8147,7 +8246,7 @@ const NET={on:false,role:null,peer:null,conn:null,code:'',stage:'menu',status:''
  snap:null,sendAcc:0,lO:null,lD:null,lN:-1,rT:0,lov:undefined,ev:[],pup:[],joyT:0,joyLast:null,menu:false,ovH:null,wasPre:false,
  buf:[],tok:'',gtok:'',lastRx:0,wait:false,waitT:0,rc:null,hbT:0,kSent:0,cands:[],rtt:0,iv:100,jit:20,pl:{x:0,y:0},joyV:null};
 const NET_MOCK=/netmock/.test(location.search);
-const NET_DELAY=100,NET_VER=15;   /* bump whenever the messages change: both players must run the same version */
+const NET_DELAY=100,NET_VER=16;   /* bump whenever the messages change: both players must run the same version */
 /* how far behind the host the friend's screen runs: just enough to cover the gaps between updates on this connection */
 const netDelay=()=>clamp(NET.jit*2,25,140);   /* the friend's screen runs this far behind the host so movement can be smoothed between updates */
 /* STUN finds a direct route between the two devices; the TURN relays are a fallback for strict networks */
@@ -8464,7 +8563,7 @@ function netHostMsg(m){
  if(m.t==='kick'){if(M.phase==='kick'&&M.kick&&M.kick.guest)kickRelease(+m.dx||0,+m.dy||0,true);return;}
  if(M.def){   /* guest is on offense */
   if(m.t==='play'&&pre&&m.ct){if(M.otk===0)return;const c=cpSanT(m.ct);if(!c)return;const n='G:'+c.n;PLAYS[n]=cptPlay(c);delete PLAYS[n].custU;M.trick=null;setupTrick(n);M.aiPlay={n,k:'trick'};return;}   /* your friend's own trick play */
-  if(m.t==='play'&&pre&&m.cp){const c=cpSanO(m.cp);if(!c)return;const n='G:'+c.n;PLAYS[n]={k:'pass',r:c.r.slice(),cust:c,deep:0};M.trick=null;applyRoutes(n);M.aiPlay={n,k:'pass'};return;}   /* your friend's own play: checked against the same limits */
+  if(m.t==='play'&&pre&&m.cp){const c=cpSanO(m.cp);if(!c)return;const n='G:'+c.n;PLAYS[n]={k:'pass',r:c.r.slice(),cust:c,deep:0};if(m.n===RIG.name&&rigTeam(M.op))PLAYS[n].rig=1;M.trick=null;applyRoutes(n);M.aiPlay={n,k:'pass'};return;}   /* your friend's own play: checked against the same limits */
   if(m.t==='play'&&pre){const P0=PLAYS[m.n];if(!P0||!playbook(M.op).includes(m.n))return;if(P0.k==='trick'&&M.otk===0)return;M.trick=null;if(P0.k==='pass')applyRoutes(m.n);else if(P0.k==='trick')setupTrick(m.n);M.aiPlay={n:m.n,k:P0.k};return;}
   if(m.t==='cp'&&pre&&M.ocp>0&&!M.conv){const pb=playbook(M.op).filter(n=>PLAYS[n].k==='pass'&&n!==(M.aiPlay&&M.aiPlay.n));if(!pb.length)return;M.ocp--;M.trick=null;const n=pick(pb);applyRoutes(n);M.aiPlay={n,k:'pass'};return;}
   if(m.t==='omaha'&&pre&&!M.conv&&(M.oom||0)>0){omaha(false);return;}
@@ -8479,6 +8578,7 @@ function netHostMsg(m){
    const all=[...M.O,...M.D],f=m.r>=0?all[+m.r]:null,age=clamp((+m.age||0)/1000,0,0.4);if(f&&f.side==='O'){tx+=(f.vx||0)*age;ty+=(f.vy||0)*age;}
    netThrow(tx,ty,m.bu);return;}
   if(m.t==='tuck'&&live){tuck();return;}
+  if(m.t==='scr'&&live){scramble();return;}
   if(m.t==='swipe'&&live&&M.carrier&&M.carrier.side==='O'){applyRunSwipe(M.carrier,m.c);return;}
   if(m.t==='dive'&&live&&M.carrier&&M.carrier.side==='O'){dive(M.carrier);return;}
   if(m.t==='fair'&&live){fairCatch();return;}
@@ -8671,7 +8771,7 @@ function netGuestFrame(dt){
 /* guest inputs: these game actions are sent to the host instead of changing the local copy */
 function netWrap(name,fn){const orig=window[name];if(typeof orig!=='function')return;window[name]=function(...a){if(netGuest())return fn(orig,...a);return orig.apply(this,a);};}
 function netEvWrap(name,mk){const orig=window[name];window[name]=function(...a){if(netHost())NET.ev.push(mk(...a));return orig.apply(this,a);};}
-function fairInit(){for(const n of ['snap','snapRun','throwBall','tuck','dive','applyRunSwipe','ctlTap','ballAct','kickRelease','chaserDive'])fairWrap(n);fairJoy();
+function fairInit(){for(const n of ['snap','snapRun','throwBall','tuck','scramble','dive','applyRunSwipe','ctlTap','ballAct','kickRelease','chaserDive'])fairWrap(n);fairJoy();
  for(const ev of ['pointerdown','pointermove','pointerup','keydown','keyup','click','touchstart','touchend'])window.addEventListener(ev,()=>{USER_EV=1;setTimeout(()=>{USER_EV=0;},0);},true);}   /* on for the rest of this event; the game loop also clears it */
 function netInit(){
  netWrap('snap',()=>{netSend({t:'snap'});});
@@ -8680,6 +8780,7 @@ function netInit(){
   if(P0.k==='run'){netSend({t:'runplay',v:M.conv&&P0.v==='draw'?'dive':P0.v,n:name});return;}
   netSend(P0.cust?{t:'play',n:name,cp:P0.cust}:P0.custT?{t:'play',n:name,ct:P0.custT}:{t:'play',n:name});M.called=name;M.trick=P0.k==='trick'?{stage:'ready',guest:1}:null;sfx('tick');banner(pn(name),P0.k==='trick'?'TAP TO SNAP · THROW AFTER THE PITCH':'PULL BACK TO SNAP','#fff',0.9);});
  netWrap('tuck',()=>{netSend({t:'tuck'});});
+ netWrap('scramble',()=>{netSend({t:'scr'});});
  netWrap('dive',()=>{netSend({t:'dive'});});
  netWrap('applyRunSwipe',(o,c,cmd)=>{if(cmd==='forward')netSend({t:'dive'});else if(cmd&&cmd!=='tap')netSend({t:'swipe',c:cmd});});
  netWrap('throwBall',(o,ai)=>{   /* lag compensation: say which receiver you threw to and how old your view of the field is */
@@ -9571,7 +9672,7 @@ function olGWk(g){const i=L.sched.findIndex(w=>w.some(x=>x.h===g.h&&x.a===g.a));
 function olMyWeekDone(){
  if(!L.seats||L.phase!=='REG'||L.wk==null||L.wk>18)return false;
  const g=(L.sched[L.wk-1]||[]).find(x=>x.h===L.user||x.a===L.user);if(g&&g.hs==null)return false;
- for(const p of rosterOf(L.user)){if(p.inj>0)p.inj--;p.cond=Math.min(100,p.cond+(g?13:26)+L.fac.rehab*1.6);p.mor=clamp(p.mor+(65-p.mor)*0.06,0,100);}irReturns(L.user);
+ for(const p of rosterOf(L.user)){if(p.inj>0)p.inj--;p.cond=Math.min(100,p.cond+(g?13:26)+L.fac.rehab*1.6);p.mor=clamp(p.mor+(65-p.mor)*0.06,0,100);}irReturns(L.user);negWeek();
  L.wk++;return true;}
 ACT.olWkGo=()=>{UI.modal=null;olTx(()=>{olMyWeekDone();olGates();}).then(olResume);};
 /* ---------- offseason waiting screens, draft picks, trades ---------- */
