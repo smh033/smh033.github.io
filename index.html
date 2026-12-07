@@ -1381,6 +1381,21 @@ const SHOP_ON=TEST_SITE||(()=>{try{return localStorage.getItem('rf_rel')==='1';}
 (function(){const chk=()=>srvSync().then(()=>{if(SHOP_ON||TEST_SITE)return;let rel=false;try{rel=localStorage.getItem('rf_rel')==='1';}catch(e){}
   if(rel){const go=()=>{if(typeof UI!=='undefined'&&UI.scr==='title'&&!document.querySelector('.modal'))location.reload();else setTimeout(go,15000);};go();}});
  setTimeout(chk,300);setInterval(()=>{if(document.visibilityState!=='hidden')chk();},60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk();});})();
+/* NEW VERSION PROMPT: GitHub Pages lets a browser keep the page for about 10 minutes and the game never reloads
+   itself, so a coach could play an old version for days. This copy's ETag is read from the browser's cache at start;
+   every 2 minutes (and whenever the game comes back on screen) the website's ETag is checked, and when it differs a
+   banner offers the update. It stays out of the way during a game and in an online game room. */
+(function(){if(!/^https?:$/.test(location.protocol))return;const U={base:null,on:false,el:null};
+ const tag=r=>r&&r.ok?(r.headers.get('etag')||r.headers.get('last-modified')):null;
+ const show=()=>{if(!U.on)return;if(!U.el){const b=document.createElement('button');b.className='bt y blink';b.textContent='NEW VERSION OF THE GAME · TAP TO UPDATE';
+   b.style.cssText='position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:9999;padding:8px 12px 7px;font-size:9px;max-width:calc(100% - 16px);box-shadow:0 2px 10px rgba(0,0,0,.6)';
+   b.onclick=()=>{b.textContent='UPDATING...';b.disabled=true;fetch(location.pathname,{cache:'reload'}).then(r=>r.text()).catch(()=>{}).then(()=>location.reload());};document.body.appendChild(b);U.el=b;}
+  const busy=typeof UI!=='undefined'&&(UI.scr==='game'||UI.scr==='olroom');U.el.style.display=busy?'none':'';};
+ const chk=()=>{if(U.on||!U.base)return;fetch(location.pathname+'?upd='+Date.now(),{method:'HEAD',cache:'no-store'}).then(r=>{const t=tag(r);if(t&&t!==U.base){U.on=true;show();}}).catch(()=>{});};
+ /* the copy this tab is running: the one in the browser's cache (no download when it's there) */
+ fetch(location.pathname,{cache:'force-cache'}).then(r=>{U.base=tag(r);try{r.body&&r.body.cancel();}catch(e){}chk();}).catch(()=>{});
+ setInterval(()=>{if(document.visibilityState!=='hidden')chk();},120000);setInterval(show,2000);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk();});})();
 const HALLOWEEN=(()=>{const q=(location.search.match(/[?&]halloween=([01])/)||[])[1];return q?q==='1':new Date().getMonth()===9;})();if(HALLOWEEN)document.body.classList.add('hw');
 /* CHRISTMAS: XMAS_LIVE=true turns it on for everyone in December. Until then it only runs on the owner's test site
    (xmas.html → ?xmas=1), where the day can be picked by hand to try the gift calendar. */
@@ -7822,7 +7837,7 @@ function hud(){
  let who=M.def&&(M.phase==='pre'||M.phase==='live'||M.phase==='dead')?(M.play==='intret'?M.carrier:M.ctl):M.phase==='kick'&&M.kick?{pl:M.kick.K,role:'K'}:M.ov&&M.ov.type==='drive'?null:M.play==='intret'?M.chaser:(M.carrier||(M.play==='pass'&&!M.thrown?M.qb:null)||(M.phase==='pre'?M.qb:null));
  let bot='';if(who){const p=who.pl;bot=p?`${face(p.mor)}<span>${esc(pname(p))} [${p.pos}]</span>`:`<span class="dim">BACKUP [${who.role==='KR'?'KR':who.role}]</span>`;}
  if(M.def&&(M.phase==='pre'||M.phase==='live'))bot+=`<span class="yl" style="margin-left:8px">DEFENSE · ${esc(cpLab(M.dcall))}</span>`;
- else if(M.called&&(M.phase==='pre'||M.phase==='live')&&M.play!=='ret'&&M.play!=='intret')bot+=`<span class="yl" style="margin-left:8px">${esc(M.called)}</span>`;
+ else if(M.called&&(M.phase==='pre'||M.phase==='live')&&M.play!=='ret'&&M.play!=='intret')bot+=`<span class="yl" style="margin-left:8px">${esc(pn(M.called))}</span>`;
  bot+=`<span class="sp"></span>`;
  setH('gbot',bot);
  let ctrl='',hint='';
@@ -7874,22 +7889,34 @@ function callPlay(name){
  if(!M||M.phase!=='pre')return;const P0=PLAYS[name];if(!P0)return;
  if(P0.k==='trick'&&!trickOK()){toast('ONE TRICK PLAY PER DRIVE · ALREADY USED');return;}M.pb=false;
  M.trick=null;
- if(P0.k==='pass'){applyRoutes(name);sfx('tick');banner(name,'PULL BACK TO SNAP','#fff',0.9);return;}
- if(P0.k==='trick'){setupTrick(name);sfx('tick');banner(name,'TAP TO SNAP · THROW AFTER THE PITCH','#fff',1.2);return;}
+ if(P0.k==='pass'){applyRoutes(name);sfx('tick');banner(pn(name),'PULL BACK TO SNAP','#fff',0.9);return;}
+ if(P0.k==='trick'){setupTrick(name);sfx('tick');banner(pn(name),'TAP TO SNAP · THROW AFTER THE PITCH','#fff',1.2);return;}
  if(M.conv&&P0.v==='draw')return snapRun('dive');
  snapRun(P0.v,name);
 }
 function snapRun(v,name){snap('run');if(M.phase!=='live')return;M.runVar=v||'dive';M.called=name||'HB DIVE';
  if(v==='qb'){M.scramble=true;M.qbDraw=true;}}
-ACT.gPB=()=>{if(M&&M.phase==='pre')M.pb=!M.pb;};
+ACT.gPB=()=>{if(M&&M.phase==='pre'){M.pb=!M.pb;M.pbRen=false;M.pbRenN=null;}};
 /* one trick play per drive (practice: as many as you like) */
 function trickOK(){return !!M&&(M.prac||M.tk!==0);}
 ACT.gPlay=d=>callPlay(d.n);
 function pbOrder(){cpRegister();const pb=playbook(L.user),only=M&&M.prac&&M.prac.D.only,cu=only==='run'?[]:cpGet().o.map(x=>x.n).filter(n=>PLAYS[n]&&PLAYS[n].cust).concat(only?[]:cpGet().t.map(x=>x.n).filter(n=>PLAYS[n]&&PLAYS[n].custT)),ps=only==='run'?[]:pb.filter(n=>PLAYS[n].k==='pass'),tr=only?[]:pb.filter(n=>PLAYS[n].k==='trick'),rn=only==='pass'?[]:pb.filter(n=>PLAYS[n].k==='run');
  return[...cu,...ps.slice(0,6),...tr,...rn.slice(0,1),...ps.slice(6),...rn.slice(1)];}
 ACT.pbPg=d=>{if(M){M.pbPage=+d.p;}};
-function pbHTML(){const all=pbOrder(),pages=Math.ceil(all.length/8),pg=clamp(M.pbPage||0,0,pages-1),pb=all.slice(pg*8,pg*8+8);return`<div class="gov" style="z-index:35"><div class="mp" style="width:600px;max-width:calc(100% - 12px);max-height:calc(100% - 8px);overflow:hidden;gap:6px"><div class="row" style="gap:6px"><div class="grow">${ttl('PLAYBOOK · '+teamStyle(L.user),true)}${M.prac?'':`<div class="s6 ${trickOK()?'yl':'dim'}">TRICK PLAY: ${trickOK()?'1 LEFT THIS DRIVE':'USED'}</div>`}</div><button class="bt" data-a="pbPg" data-p="${pg-1}" ${pg>0?'':'disabled'}>&lt;</button><span class="s7">PAGE ${pg+1}/${pages}</span><button class="bt" data-a="pbPg" data-p="${pg+1}" ${pg<pages-1?'':'disabled'}>&gt;</button><button class="bt" data-a="gPB">CLOSE</button></div>
- <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">${pb.map(n=>`<button class="bt" style="padding:4px 3px 3px;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;overflow:hidden;${n===M.called?'border-color:#ffe94a':''}${PLAYS[n].k==='trick'&&!trickOK()?'opacity:.4;':''}" data-a="gPlay" data-n="${n}">${playSVG(n)}<span class="s7" style="${n.length>18?'font-size:6px;':''}line-height:1.25;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:center">${n}</span><span class="s6 ${PLAYS[n].k==='run'?'yl':PLAYS[n].k==='trick'?'yl':'cyt'}">${PLAYS[n].k==='trick'&&!trickOK()?'USED THIS DRIVE':PLAYS[n].k==='run'?'RUN · SNAPS NOW':PLAYS[n].custT?'MY TRICK'+(cpsLine('t:'+n)?' · '+cpsLine('t:'+n).split(' · ')[0]:''):PLAYS[n].k==='trick'?'TRICK PLAY':PLAYS[n].cust?'MY PLAY'+(cpsLine('o:'+n)?' · '+cpsLine('o:'+n).split(' · ')[0]:''):'PASS'}</span></button>`).join('')}</div></div></div>`;}
+/* ---------- renaming plays (saved on this device, carried over by SYNC DEVICES) ----------
+   Only the name you see changes: the game, and online games, still call the play by its real name,
+   so a renamed play works exactly the same. */
+const PN_KEY='rf_playnames';let PN=null;
+function pnAll(){if(!PN){try{PN=JSON.parse(localStorage.getItem(PN_KEY)||'{}')||{};}catch(e){PN={};}}return PN;}
+const pn=n=>(n&&pnAll()[n])||n;
+ACT.pbRenMode=()=>{if(M)M.pbRen=!M.pbRen;};
+ACT.pbRenAsk=d=>{if(!M||!PLAYS[d.n])return;M.pbRenN=d.n;setTimeout(()=>{const i=$('#pnIn');if(i){i.focus();i.select();}},60);};
+ACT.pbRenX=()=>{if(M)M.pbRenN=null;};
+ACT.pbRenSave=()=>{if(!M||!M.pbRenN)return;const n=M.pbRenN,v=String(($('#pnIn')||{}).value||'').toUpperCase().replace(/\s+/g,' ').trim().slice(0,22),A=pnAll();if(!v||v===n)delete A[n];else A[n]=v;try{localStorage.setItem(PN_KEY,JSON.stringify(A));}catch(e){}M.pbRenN=null;};
+/* the rename box, drawn in the playbook's own layer (the game screen has no pop-ups) */
+function pbRenHTML(){const n=M.pbRenN;return`<div class="gov" style="z-index:35"><div class="mp" style="width:380px;max-width:calc(100% - 12px);gap:8px">${ttl('RENAME PLAY',true)}<div class="s7 dim">${esc(n)}</div><input id="pnIn" class="txt" maxlength="22" value="${esc(pn(n))}" placeholder="${esc(n)}" onkeydown="if(event.key==='Enter')ACT.pbRenSave()"><div class="s6 dim" style="line-height:1.6">ONLY THE NAME CHANGES: THE PLAY WORKS THE SAME. LEAVE IT EMPTY TO GO BACK TO THE ORIGINAL NAME.</div><div class="row end" style="gap:6px"><button class="bt" data-a="pbRenX">CANCEL</button><button class="bt y" data-a="pbRenSave">SAVE</button></div></div></div>`;}
+function pbHTML(){if(M.pbRenN&&PLAYS[M.pbRenN])return pbRenHTML();const all=pbOrder(),pages=Math.ceil(all.length/8),pg=clamp(M.pbPage||0,0,pages-1),pb=all.slice(pg*8,pg*8+8);return`<div class="gov" style="z-index:35"><div class="mp" style="width:600px;max-width:calc(100% - 12px);max-height:calc(100% - 8px);overflow:hidden;gap:6px"><div class="row" style="gap:6px"><div class="grow">${ttl('PLAYBOOK · '+teamStyle(L.user),true)}${M.prac?'':`<div class="s6 ${trickOK()?'yl':'dim'}">TRICK PLAY: ${trickOK()?'1 LEFT THIS DRIVE':'USED'}</div>`}</div><button class="bt" data-a="pbPg" data-p="${pg-1}" ${pg>0?'':'disabled'}>&lt;</button><span class="s7">PAGE ${pg+1}/${pages}</span><button class="bt" data-a="pbPg" data-p="${pg+1}" ${pg<pages-1?'':'disabled'}>&gt;</button><button class="bt${M.pbRen?' y':''}" data-a="pbRenMode">${M.pbRen?'DONE':'RENAME'}</button><button class="bt" data-a="gPB">CLOSE</button></div>${M.pbRen?'<div class="s7 yl blink" style="text-align:center">TAP A PLAY TO RENAME IT</div>':''}
+ <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">${pb.map(n=>`<button class="bt" style="padding:4px 3px 3px;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;overflow:hidden;${n===M.called?'border-color:#ffe94a':''}${PLAYS[n].k==='trick'&&!trickOK()?'opacity:.4;':''}" data-a="${M.pbRen?'pbRenAsk':'gPlay'}" data-n="${esc(n)}">${playSVG(n)}<span class="s7" style="${pn(n).length>18?'font-size:6px;':''}line-height:1.25;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:center">${esc(pn(n))}</span><span class="s6 ${PLAYS[n].k==='run'?'yl':PLAYS[n].k==='trick'?'yl':'cyt'}">${PLAYS[n].k==='trick'&&!trickOK()?'USED THIS DRIVE':PLAYS[n].k==='run'?'RUN · SNAPS NOW':PLAYS[n].custT?'MY TRICK'+(cpsLine('t:'+n)?' · '+cpsLine('t:'+n).split(' · ')[0]:''):PLAYS[n].k==='trick'?'TRICK PLAY':PLAYS[n].cust?'MY PLAY'+(cpsLine('o:'+n)?' · '+cpsLine('o:'+n).split(' · ')[0]:''):'PASS'}</span></button>`).join('')}</div></div></div>`;}
 ACT.gFG=()=>{if(M)startKick('fg');};
 ACT.gKneel=()=>{if(M)kneel();};
 ACT.gTO=()=>{if(M)timeout();};
@@ -8539,7 +8566,7 @@ function netInit(){
  netWrap('snapRun',(o,v,n)=>{netSend({t:'runplay',v:v||'dive',n:n||'HB DIVE'});});
  netWrap('callPlay',(o,name)=>{if(!M||M.phase!=='pre')return;const P0=PLAYS[name];if(!P0)return;if(P0.k==='trick'&&!trickOK()){toast('ONE TRICK PLAY PER DRIVE · ALREADY USED');return;}M.pb=false;
   if(P0.k==='run'){netSend({t:'runplay',v:M.conv&&P0.v==='draw'?'dive':P0.v,n:name});return;}
-  netSend(P0.cust?{t:'play',n:name,cp:P0.cust}:P0.custT?{t:'play',n:name,ct:P0.custT}:{t:'play',n:name});M.called=name;M.trick=P0.k==='trick'?{stage:'ready',guest:1}:null;sfx('tick');banner(name,P0.k==='trick'?'TAP TO SNAP · THROW AFTER THE PITCH':'PULL BACK TO SNAP','#fff',0.9);});
+  netSend(P0.cust?{t:'play',n:name,cp:P0.cust}:P0.custT?{t:'play',n:name,ct:P0.custT}:{t:'play',n:name});M.called=name;M.trick=P0.k==='trick'?{stage:'ready',guest:1}:null;sfx('tick');banner(pn(name),P0.k==='trick'?'TAP TO SNAP · THROW AFTER THE PITCH':'PULL BACK TO SNAP','#fff',0.9);});
  netWrap('tuck',()=>{netSend({t:'tuck'});});
  netWrap('dive',()=>{netSend({t:'dive'});});
  netWrap('applyRunSwipe',(o,c,cmd)=>{if(cmd==='forward')netSend({t:'dive'});else if(cmd&&cmd!=='tap')netSend({t:'swipe',c:cmd});});
