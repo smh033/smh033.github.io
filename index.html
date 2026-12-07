@@ -5025,9 +5025,11 @@ function mkF(pl,side,role,x,y){
  return f;
 }
 const RT={
- WR:{drift:[[9.5,0.8],[11,3],[12.5,8]],swirl:[[10,0],[15,-5],[13.5,-3,1]],go:[[45,0]],slant:[[2,0],[14,7]],out:[[8,0],[8,-14]],in:[[8,0],[8,16]],post:[[11,0],[32,11]],corner:[[11,0],[30,-11]],curl:[[11,0],[9.5,1,1]],comeback:[[15,0],[12.5,-3,1]],hitch:[[6,0],[5,0,1]],qout:[[4,0],[4,-10]],dig:[[13,0],[13,20]],fade:[[38,-5]]},
- TE:{seam:[[40,0]],in:[[7,0],[7,14]],out:[[6,0],[6,-10]],drag:[[2,0],[4,22]],curl:[[9,0],[7.5,1,1]],corner:[[10,0],[26,-10]]},
- RB:{flat:[[0.5,-2],[3,-9],[16,-12]],wheel:[[0.5,-2],[3,-8],[34,-10]],check:[[2,1],[5,1,1]],angle:[[1,-4],[6,5]],swing:[[-1,-5],[5,-12]],leak:[[1.5,-3],[6,-6],[34,-8]]},
+ WR:{drift:[[9.5,0.8],[11,3],[12.5,8]],swirl:[[10,0],[15,-5],[13.5,-3,1]],go:[[45,0]],slant:[[2,0],[14,7]],out:[[8,0],[8,-14]],in:[[8,0],[8,16]],post:[[11,0],[32,11]],corner:[[11,0],[30,-11]],curl:[[11,0],[9.5,1,1]],comeback:[[15,0],[12.5,-3,1]],hitch:[[6,0],[5,0,1]],qout:[[4,0],[4,-10]],dig:[[13,0],[13,20]],fade:[[38,-5]],
+  /* NFL routes (Play Designer and the NFL concept plays; kept out of the generated books so nobody's book reshuffles) */
+  sluggo:[[3,0],[6.5,4],[40,6]],outup:[[6,0],[6.5,-4],[40,-5]],whip:[[5,0],[5.5,4],[6,-9]],shallow:[[1.5,0],[3,22]],cpost:[[10,0],[14,-5],[34,9]],bubble:[[-1,-2],[0,-5],[9,-6]],spot:[[5,0],[6,4,1]],flag:[[7,0],[24,-12]]},
+ TE:{seam:[[40,0]],in:[[7,0],[7,14]],out:[[6,0],[6,-10]],drag:[[2,0],[4,22]],curl:[[9,0],[7.5,1,1]],corner:[[10,0],[26,-10]],stick:[[5,0],[5,-1,1]],flat:[[2,0],[3,-9],[12,-13]],post:[[10,0],[30,9]],whip:[[5,0],[5.5,4],[6,-9]],shallow:[[1.5,0],[3,20]]},
+ RB:{flat:[[0.5,-2],[3,-9],[16,-12]],wheel:[[0.5,-2],[3,-8],[34,-10]],check:[[2,1],[5,1,1]],angle:[[1,-4],[6,5]],swing:[[-1,-5],[5,-12]],leak:[[1.5,-3],[6,-6],[34,-8]],arrow:[[1,-3],[5,-11],[12,-13]],sit:[[1,-2],[5,-1,1]]},
 };
 /* ---------- playbooks ----------
    Every team has a style and a 16-play, two-page book built from it: pass plays chosen from a big
@@ -5167,15 +5169,15 @@ function teamStyle(t){const S=L&&seatOf(t);if(S&&S.style)return S.style;return S
    team slot; the team keeps the plays in its hand that fit its style. Every play gets a name nobody else has.
    Runs work the same way (each team's runs have their own names). No trick plays. The same league gives the
    same books on every device (online games send play names). */
-const RDEEP={go:1,post:1,corner:1,fade:1,seam:1,wheel:1,leak:1,comeback:0.5,dig:0.5};
-const RT_DESIGNER_ONLY=['drift','swirl'];   /* routes from the Play Designer only (adding them to the playbook pool would reshuffle every team's book) */
-const RLAB={drift:'DRIFT',swirl:'SWIRL',draw:'DRAW',go:'GO',slant:'SLANT',out:'OUT',in:'IN',post:'POST',corner:'CORNER',curl:'CURL',comeback:'COMEBACK',hitch:'HITCH',qout:'SPEED OUT',dig:'DIG',fade:'FADE',seam:'SEAM',drag:'DRAG',flat:'FLAT',wheel:'WHEEL',check:'CHECK',angle:'ANGLE',swing:'SWING',leak:'LEAK'};
+const RDEEP={go:1,post:1,corner:1,fade:1,seam:1,wheel:1,leak:1,comeback:0.5,dig:0.5,sluggo:1,outup:1,cpost:1,flag:1};
+const RT_DESIGNER_ONLY=['drift','swirl','sluggo','outup','whip','shallow','cpost','bubble','spot','flag'],RT_NEW_TE=['stick','flat','post','whip','shallow'],RT_NEW_RB=['arrow','sit'];   /* per position: TE and RB routes added later stay out of the books too */   /* routes from the Play Designer only (adding them to the playbook pool would reshuffle every team's book) */
+const RLAB={sluggo:'SLUGGO',outup:'OUT & UP',whip:'WHIP',shallow:'SHALLOW',cpost:'CORNER POST',bubble:'BUBBLE',spot:'SPOT',flag:'FLAG',stick:'STICK',arrow:'ARROW',sit:'SIT',drift:'DRIFT',swirl:'SWIRL',draw:'DRAW',go:'GO',slant:'SLANT',out:'OUT',in:'IN',post:'POST',corner:'CORNER',curl:'CURL',comeback:'COMEBACK',hitch:'HITCH',qout:'SPEED OUT',dig:'DIG',fade:'FADE',seam:'SEAM',drag:'DRAG',flat:'FLAT',wheel:'WHEEL',check:'CHECK',angle:'ANGLE',swing:'SWING',leak:'LEAK'};
 const PB_WORDS=['BLAZE','STORM','VIPER','THUNDER','GHOST','RAZOR','COMET','TITAN','NOVA','FURY','COBRA','RAVEN','ROCKET','JET','TORNADO','PHANTOM','ARROW','BOLT','CYCLONE','DAGGER','EAGLE','FALCON','GRIZZLY','HAMMER','ICE','JACKAL','KNIGHT','LASER','MUSTANG','NITRO','ORBIT','PANTHER','QUAKE','RANGER','SABER','TALON','URANUS','VORTEX','WOLF','XRAY','YETI','ZEPHYR','APEX','BANDIT','CANNON','DRAGON','ECLIPSE','FLASH','GLACIER','HAWK','INFERNO','JAGUAR','KRAKEN','LIGHTNING','METEOR','NEON','OUTLAW','PYTHON','REBEL','SHADOW','TURBO','VENOM','WARP','ZENITH','ATLAS','BISON','CHROME','DIESEL','EMBER','FROST','GRANITE','HYDRA','IRON','JOKER','KODIAK','LYNX','MAGMA','NINJA','ONYX','PIRATE','RHINO','SPARTAN','TIDE','ULTRA','VALOR','WIZARD','BLITZ','CRUSH','DYNAMO','EXPRESS','FORGE','GALAXY','HURRICANE','IMPACT','JOLT','KILLSWITCH','LEGEND','MAVERICK','NEBULA','OMEGA','PULSE','RIOT','SURGE','TEMPEST','UPROAR','VOLT','WILDFIRE','AVALANCHE','BREAKER','COMMANDO','DELTA','ENIGMA','FIREBALL','GAMBIT','HAVOC','INVADER','JUGGERNAUT'];
 const RUN_KIND=[['dive',['DIVE','INSIDE ZONE','TRAP','SLAM','PLUNGE','WEDGE','BLAST']],['toss',['TOSS','STRETCH','SWEEP','PITCH','OUTSIDE ZONE','TOSS CRACK']],['draw',['DRAW','DELAY','SHOTGUN DRAW','SLOW DRAW']],['qb',['QB DRAW','QB KEEPER','QB SNEAK','QB SPIN']],['power',['POWER','COUNTER','POWER O','COUNTER TREY','PULL']]];
 let PB_ALL=null;
 function pbBuild(n){
  if(PB_ALL&&PB_ALL.n>=n)return PB_ALL;
- const W=Object.keys(RT.WR).filter(r=>!RT_DESIGNER_ONLY.includes(r)),TE=Object.keys(RT.TE),RB=Object.keys(RT.RB),combos=[];
+ const W=Object.keys(RT.WR).filter(r=>!RT_DESIGNER_ONLY.includes(r)),TE=Object.keys(RT.TE).filter(r=>!RT_NEW_TE.includes(r)),RB=Object.keys(RT.RB).filter(r=>!RT_NEW_RB.includes(r)),combos=[];
  for(const a of W)for(const b of W)for(const c of TE)for(const d of RB){
   const rs=[a,b,c,d],deep=rs.reduce((v,r)=>v+(RDEEP[r]||0),0),short=4-deep;
   if(deep<1||short<1)continue;                   /* something deep and something short on every play */
@@ -5193,6 +5195,10 @@ function pbBuild(n){
   books.push({pass:mine,runs});}
  return PB_ALL={n:N,books};}
 const PB_CACHE={};
+/* Play action (a Play Designer option): the QB fakes the handoff (no throw for PA_T s) and linebackers who
+   aren't blitzing bite on the fake for PA_BITE s. Against a blitz the fake buys nothing and the QB is late. */
+const PA_T=0.7,PA_BITE=0.85;
+const paOn=()=>{const P0=M&&PLAYS[M.called];return !!(P0&&P0.cust&&P0.cust.pa&&M.play==='pass'&&!M.trick);};
 function playbook(t){
  const st=STYLES[teamStyle(t)]||STYLES.BALANCED,nT=Math.max(32,(L&&L.teams&&L.teams.length)||32),key=t+'|'+teamStyle(t)+'|'+nT;if(PB_CACHE[key])return rigTeam(t)?[RIG.name,...PB_CACHE[key]]:PB_CACHE[key];
  const B=pbBuild(nT).books[((t%nT)+nT)%nT];
@@ -5242,7 +5248,7 @@ function setupTrick(name){
     defender (biting on route runners left the TE / WR / leaking back wide open on every trick in head to head) */
  if(T0.final==='pass'){const inT=new Set(T0.steps.map(x=>x.to));T0.bite=T0.bite.filter(p=>p&&inT.has(p));}
  M.trick=T0;M.called=name;}
-function trickBusy(){return !!(M&&M.trick&&M.trick.stage!=='ready');}
+function trickBusy(){return !!(M&&((M.trick&&M.trick.stage!=='ready')||(M.phase==='live'&&M.pt<PA_T&&paOn())));}   /* play action: no throw until the fake is done */
 function upTrick(dt){const T0=M.trick;if(!T0)return;if(T0.fool>0)T0.fool-=dt;if(T0.stage==='ready'||M.thrown||M.carrier)return;
  const st=T0.steps[T0.i],q=M.qb;if(!st||!q)return;
  if(T0.stage==='wait'){if(M.pt>=st.at){T0.stage='fly';T0.ft=0;T0.from={x:q.x,y:q.y};T0.hand=d2(q,st.to)<2.2;T0.T=T0.hand?0.12:clamp(Math.hypot(st.to.x-q.x,st.to.y-q.y)/16,0.2,0.5);T0.prev=q;sfx(T0.hand?'tick':'kick');}return;}
@@ -5334,7 +5340,8 @@ function cpSanO(o){if(!o||typeof o!=='object')return null;const n=cpName(o.n);if
   if(o.e&&o.e[k]==='block')e[k]='block';
   if((k==='te'||k==='rb')&&o.c&&o.c[k])c[k]=1;
   if(!nm&&o.m&&o.m[k]!=null&&isFinite(+o.m[k])){let y=clamp(Math.round(+o.m[k]*10)/10,-22,22);if(Math.abs(y)<2.5)y=(y<0?-1:1)*2.5;if(Math.abs(y-f[k][1])>=2){m[k]=y;nm=1;}}});
- return{n,f,r,d,ds,l,e,c,m};}
+ const pa=o.pa?1:0;   /* play action */
+ return{n,f,r,d,ds,l,e,c,m,pa};}
 function cpOLRoutes(){return['block','draw',...Object.keys(RT.TE)];}
 /* the players who handle the ball in a trick (they have no route of their own) */
 function cptInv(T){const sw=T.s>0?'w2':'w1';switch(T.t){case'rbpass':case'flea':return['rb'];case'reverse':return['rb',sw];case'endaround':return[sw,'rb'];case'tepass':return['te'];case'throwback':return[T.f==='te'?'te':sw];default:return[sw];}}
@@ -5434,7 +5441,7 @@ const pdNewX=()=>PD.side==='o'?pdNewO():PD.side==='t'?pdNewT():pdNewD();
 const pdList=()=>PD.side==='o'?'o':PD.side==='t'?'t':'d';
 function pdNewD(){return{n:'',p:JSON.parse(JSON.stringify(CPD_DEF)),a:JSON.parse(JSON.stringify(CPD_JOB))};}
 ACT.pdOpen=()=>{PD.side=PD.side||'o';PD.cur=pdNewX();PD.edit=-1;PD.sel=null;PD.drawK=null;PD.back=UI.scr==='pdes'?(PD.back||'title'):UI.scr;go('pdes');};
-ACT.pdSide=d=>{PD.side=d.v;PD.cur=pdNewX();PD.edit=-1;PD.sel=null;PD.drawK=null;render();};
+ACT.pdSide=d=>{PD.side=d.v;PD.ren=null;if(d.v==='p'){render();return;}PD.cur=pdNewX();PD.edit=-1;PD.sel=null;PD.drawK=null;render();};
 ACT.pdNew=()=>{PD.cur=pdNewX();PD.edit=-1;PD.sel=null;PD.drawK=null;render();};
 ACT.pdLoad=d=>{const L0=cpGet()[pdList()],x=L0[+d.i];if(!x)return;PD.cur=JSON.parse(JSON.stringify(x));if(PD.side==='o'){PD.cur.d=PD.cur.d||{};PD.cur.ds=PD.cur.ds||{};PD.cur.l=PD.cur.l||{};}PD.edit=+d.i;PD.sel=null;PD.drawK=null;render();};
 ACT.pdBack=()=>go(PD.back&&SCR[PD.back]&&PD.back!=='game'?PD.back:'title');
@@ -5558,7 +5565,7 @@ function pdPanel(){const S=PD.side,C=PD.cur,k=PD.sel;
   <div class="s7 yl">2 · THEN HE</div><div style="display:grid;grid-template-columns:1fr;gap:3px">${CPT_OPTS[C.f].map(([t,l])=>b('pdTT',t,l,C.t===t)).join('')}</div>
   <div class="s7 yl">3 · SIDE</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:3px">${b('pdTS',-1,'LEFT',C.s<0)}${b('pdTS',1,'RIGHT',C.s>0)}</div>
   <div class="s7 dim" style="line-height:1.6">ORANGE = IN THE TRICK. TAP A WHITE PLAYER TO CHANGE HIS ROUTE.</div>${pdStatsHTML()}`;}
- if(!k)return`<div class="s7 dim" style="line-height:1.7">${S==='o'?'TAP A RECEIVER TO GIVE HIM A ROUTE. DRAG PLAYERS TO MOVE THEM.<br><br>PICK DRAW TO DRAW YOUR OWN ROUTE.<br><br>ANY RECEIVER CAN BLOCK AFTER HIS ROUTE, THE TE AND RB CAN BLOCK FIRST, AND ONE PLAYER CAN GO IN MOTION.<br><br>TE AND RB CAN STAY IN TO BLOCK. TAP A LINEMAN TO SEND HIM OUT (MAX '+CP_OLR+', AND ONLY '+CP_RMAX+' PLAYERS CAN GO OUT IN ALL).<br><br>OUT NOW: '+pdOut(C)+'/'+CP_RMAX:'TAP A DEFENDER TO GIVE HIM A JOB. DRAG PLAYERS TO MOVE THEM.<br><br>ZONE: DRAG THE BLUE DOT TO SET HIS AREA.<br><br>MAX '+CP_BLITZ+' BLITZERS.'}</div>${pdStatsHTML()}`;
+ if(!k)return`<div class="s7 dim" style="line-height:1.7">${S==='o'?'TAP A RECEIVER TO GIVE HIM A ROUTE. DRAG PLAYERS TO MOVE THEM.<br><br>PICK DRAW TO DRAW YOUR OWN ROUTE.<br><br>ANY RECEIVER CAN BLOCK AFTER HIS ROUTE, THE TE AND RB CAN BLOCK FIRST, AND ONE PLAYER CAN GO IN MOTION.<br><br>TE AND RB CAN STAY IN TO BLOCK. TAP A LINEMAN TO SEND HIM OUT (MAX '+CP_OLR+', AND ONLY '+CP_RMAX+' PLAYERS CAN GO OUT IN ALL).<br><br>OUT NOW: '+pdOut(C)+'/'+CP_RMAX:'TAP A DEFENDER TO GIVE HIM A JOB. DRAG PLAYERS TO MOVE THEM.<br><br>ZONE: DRAG THE BLUE DOT TO SET HIS AREA.<br><br>MAX '+CP_BLITZ+' BLITZERS.'}</div>${S==='o'?`<div class="s7 yl" style="margin-top:4px">PLAY ACTION</div>${b('pdPA','',C.pa?'ON · QB FAKES THE HANDOFF':'OFF',!!C.pa)}<div class="s6 dim" style="line-height:1.6">LINEBACKERS BITE ON THE FAKE, BUT THE QB CAN'T THROW UNTIL IT'S DONE. BAD AGAINST A BLITZ.</div>`:S==='d'?`<div class="s7 yl" style="margin-top:4px">START FROM</div><div style="display:grid;grid-template-columns:1fr;gap:3px">${PD_PRESETS.map((P,i)=>b('pdPreset',i,P[0]+'<br><span class="s6" style="opacity:.75">'+P[1]+'</span>',false)).join('')}</div>`:''}${pdStatsHTML()}`;
  if(S==='o'&&cpIsOL(k)){const cur=pdGetR(C,k),full=cur==='block'&&(pdOLN(C,k)>=CP_OLR||pdOut(C)>=CP_RMAX),why=pdOLN(C,k)>=CP_OLR?'2 LINEMEN ARE ALREADY RUNNING ROUTES. SET ONE BACK TO BLOCK FIRST.':'ONLY '+CP_RMAX+' PLAYERS CAN GO OUT (THE DEFENSE ONLY HAS 5 TO COVER). SET THE TE OR RB TO BLOCK FIRST.',dr=PD.drawK===k,P=(C.d&&C.d[k])||[];
   const draw=dr?`<div class="s7 dim" style="line-height:1.6">DRAG FROM HIM TO DRAW IT, OR TAP TO ADD CUTS (${P.length}/${CP_PMAX}).</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:3px">${b('pdDrawUndo','','UNDO',false,!P.length)}${b('pdDrawClr','','CLEAR',false,!P.length)}${b('pdDrawStop','',C.ds&&C.ds[k]?'ENDS: STOP':'ENDS: KEEP GOING',!!(C.ds&&C.ds[k]))}${b('pdDrawDone','','DONE',false)}</div>`:'';
   return`<div class="s7 yl">LINEMAN (${CPO_LAB[k]})</div><div class="s7 dim" style="line-height:1.6">${full?why:'UP TO '+CP_OLR+' LINEMEN CAN GO OUT, '+CP_RMAX+' PLAYERS IN ALL. HE IS SLOW AND HAS STONE HANDS!'}</div>${draw}<div style="display:grid;grid-template-columns:1fr 1fr;gap:3px">${cpOLRoutes().map(r=>b('pdRoute',r,r==='block'?'BLOCK':r==='draw'?(cur==='draw'&&!dr?'EDIT DRAWING':'DRAW'):RLAB[r],cur===r,full&&r!=='block')).join('')}</div>`;}
@@ -5603,12 +5610,40 @@ function pdDown(e){const t=e.target.closest&&e.target.closest('[data-k]');
   const sv=$('#pdF');if(sv)sv.innerHTML=pdSVG();};
  const up=()=>{PD.drag=null;window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);pdDraw();};
  window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);}
-SCR.pdes=()=>{PD.side=PD.side||'o';if(!PD.cur){PD.cur=pdNewX();PD.edit=-1;}
+/* NFL coverages as starting points for a custom defense (same jobs and spots the designer allows, so a preset is never
+   stronger than something you could build by hand). Each leaves something open: COVER 0 no deep help, COVER 1 the
+   underneath crossers, COVER 2 / TAMPA 2 the deep sideline, COVER 3 / COVER 4 the short stuff, FIRE ZONE the seams. */
+const PD_PRESETS=[
+ ['COVER 0','ALL-OUT BLITZ, MAN ON EVERYONE, NO DEEP HELP',{LB0:[3.5,-2.5],LB1:[4.6,3.8],DB0:[2,-14],DB1:[2,14],S0:[7,3.5]},{LB0:{t:'blitz'},LB1:{t:'man',m:'rb'},DB0:{t:'man',m:'w1'},DB1:{t:'man',m:'w2'},S0:{t:'man',m:'te'}}],
+ ['COVER 1','MAN ON EVERYONE, SAFETY DEEP MIDDLE',{},{}],
+ ['COVER 2','CORNERS SIT IN THE FLATS, SAFETY DEEP',{LB0:[5,-4],LB1:[5,4],DB0:[3,-14],DB1:[3,14],S0:[15,0]},{LB0:{t:'zone',x:8,y:-6},LB1:{t:'zone',x:8,y:6},DB0:{t:'zone',x:4.5,y:-14},DB1:{t:'zone',x:4.5,y:14},S0:{t:'deep'}}],
+ ['COVER 3','CORNERS DEEP OUTSIDE, SAFETY DEEP MIDDLE',{LB0:[4.6,-5],LB1:[4.6,5],DB0:[7,-13],DB1:[7,13],S0:[16,0]},{LB0:{t:'zone',x:5,y:-9},LB1:{t:'zone',x:5,y:9},DB0:{t:'zone',x:14,y:-11},DB1:{t:'zone',x:14,y:11},S0:{t:'deep'}}],
+ ['COVER 4','QUARTERS: CORNERS DEEP OVER THEIR MAN',{LB0:[5,-3.6],LB1:[5,3.8],DB0:[6,-14],DB1:[6,14],S0:[15,0]},{LB0:{t:'zone',x:6,y:-4},LB1:{t:'zone',x:6,y:4},DB0:{t:'zone',x:11,y:-14},DB1:{t:'zone',x:11,y:14},S0:{t:'deep'}}],
+ ['TAMPA 2','A LINEBACKER RUNS THE DEEP MIDDLE',{LB0:[4.6,-1],LB1:[6,2],DB0:[3,-14],DB1:[3,14],S0:[17,0]},{LB0:{t:'zone',x:6,y:0},LB1:{t:'zone',x:13,y:0},DB0:{t:'zone',x:5,y:-14},DB1:{t:'zone',x:5,y:14},S0:{t:'deep'}}],
+ ['FIRE ZONE','ZONE BLITZ: LB RUSHES, ZONE BEHIND HIM',{LB0:[3,-2],LB1:[4.6,3.8],DB0:[6,-13],DB1:[6,13],S0:[9,0]},{LB0:{t:'blitz'},LB1:{t:'zone',x:6,y:0},DB0:{t:'zone',x:13,y:-11},DB1:{t:'zone',x:13,y:11},S0:{t:'zone',x:8,y:0}}]];
+ACT.pdPreset=d=>{const P=PD_PRESETS[+d.v];if(!P||PD.side!=='d')return;const c=cpSanD({n:'X',p:Object.assign(JSON.parse(JSON.stringify(CPD_DEF)),P[2]),a:Object.assign(JSON.parse(JSON.stringify(CPD_JOB)),P[3])});if(!c)return;
+ PD.cur.p=c.p;PD.cur.a=c.a;if(!PD.cur.n)PD.cur.n=P[0];PD.sel=null;render();};
+ACT.pdPA=()=>{if(PD.side!=='o')return;PD.cur.pa=PD.cur.pa?0:1;render();};
+/* PLAYBOOK tab: rename your team's playbook plays (only the name you see changes) */
+ACT.pdRenPick=d=>{PD.ren=d.n;render();setTimeout(()=>{const i=$('#pdRen');if(i){i.focus();i.select();}},30);};
+ACT.pdRenSave=()=>{const n=PD.ren;if(!n||!PLAYS[n])return;const v=String(($('#pdRen')||{}).value||'').toUpperCase().replace(/\s+/g,' ').trim().slice(0,22),A=pnAll();if(!v||v===n)delete A[n];else A[n]=v;try{localStorage.setItem(PN_KEY,JSON.stringify(A));}catch(e){}toast(v&&v!==n?'RENAMED TO '+v:'BACK TO '+n);PD.ren=null;render();};
+ACT.pdRenReset=()=>{const n=PD.ren;if(!n)return;const A=pnAll();delete A[n];try{localStorage.setItem(PN_KEY,JSON.stringify(A));}catch(e){}toast('BACK TO '+n);PD.ren=null;render();};
+function pdBookHTML(){const tab=(v,l)=>`<button class="bt ${PD.side===v?'y':''}" style="padding:5px 8px 4px" data-a="pdSide" data-v="${v}">${l}</button>`;
+ const book=L&&L.user!=null&&L.teams?playbook(L.user):null,n=PD.ren&&book&&book.includes(PD.ren)?PD.ren:null;
+ const kind=x=>PLAYS[x].k==='run'?'RUN':PLAYS[x].k==='trick'?'TRICK':'PASS';
+ const items=book?book.map(x=>`<button class="bt ${x===n?'y':''}" style="padding:4px 4px 3px;font-size:7px;white-space:normal;overflow-wrap:anywhere;display:flex;flex-direction:column;gap:2px;align-items:center" data-a="pdRenPick" data-n="${esc(x)}"><span>${esc(pn(x))}</span><span class="s6 dim">${pn(x)!==x?esc(x)+' · ':''}${kind(x)}</span></button>`).join(''):'';
+ return`<div class="screen" style="gap:5px">
+ <div class="row" style="gap:6px;width:100%"><button class="bt ico" data-a="pdBack">${ICON.back}</button><div class="grow">${ttl('PLAY DESIGNER',true)}</div>${tab('o','OFFENSE')}${tab('t','TRICKS')}${tab('d','DEFENSE')}${tab('p','PLAYBOOK')}</div>
+ ${book?`<div class="s7 dim" style="width:100%">${esc(abbr(L.user))} PLAYBOOK · TAP A PLAY TO RENAME IT. ONLY THE NAME CHANGES: THE PLAY WORKS THE SAME, ONLINE TOO.</div>
+ <div class="scroll grow" style="width:100%;overflow-y:auto;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;align-content:start">${items}</div>
+ <div class="row" style="gap:6px;width:100%;align-items:center">${n?`<span class="s7 yl">${esc(n)}</span><input class="txt" id="pdRen" maxlength="22" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${esc(n)}" value="${esc(pn(n))}" onkeydown="if(event.key==='Enter')ACT.pdRenSave()" style="width:190px"><div class="sp"></div>${pn(n)!==n?'<button class="bt" data-a="pdRenReset">ORIGINAL NAME</button>':''}<button class="bt y" data-a="pdRenSave">SAVE NAME</button>`:'<span class="s7 dim">NO PLAY PICKED</span>'}</div>`
+ :'<div class="s7 dim grow" style="line-height:1.8;text-align:center;padding-top:30px">OPEN YOUR FRANCHISE OR ONLINE LEAGUE FIRST, THEN COME BACK HERE TO RENAME ITS PLAYS.</div>'}</div>`;}
+SCR.pdes=()=>{PD.side=PD.side||'o';if(PD.side==='p')return pdBookHTML();if(!PD.cur){PD.cur=pdNewX();PD.edit=-1;}
  const all=cpGet(),S=PD.side,list=all[pdList()],max=S==='o'?CP_MAXO:S==='t'?CP_MAXT:CP_MAXD;
  const tab=(v,l)=>`<button class="bt ${S===v?'y':''}" style="padding:5px 8px 4px" data-a="pdSide" data-v="${v}">${l}</button>`;
  const items=list.map((x,i)=>`<button class="bt ${i===PD.edit?'y':''}" style="padding:4px 5px 3px;font-size:7px;text-align:left;white-space:normal;overflow-wrap:anywhere" data-a="pdLoad" data-i="${i}">${esc(x.n)}${cpsLine(pdList()+':'+x.n)?`<br><span class="s6" style="opacity:.75">${cpsLine(pdList()+':'+x.n)}</span>`:''}</button>`).join('');
  return`<div class="screen" style="gap:5px">
- <div class="row" style="gap:6px;width:100%"><button class="bt ico" data-a="pdBack">${ICON.back}</button><div class="grow">${ttl('PLAY DESIGNER',true)}</div>${tab('o','OFFENSE')}${tab('t','TRICKS')}${tab('d','DEFENSE')}</div>
+ <div class="row" style="gap:6px;width:100%"><button class="bt ico" data-a="pdBack">${ICON.back}</button><div class="grow">${ttl('PLAY DESIGNER',true)}</div>${tab('o','OFFENSE')}${tab('t','TRICKS')}${tab('d','DEFENSE')}${tab('p','PLAYBOOK')}</div>
  <div class="row grow" style="gap:6px;align-items:stretch;min-height:0;width:100%">
   <div class="col" style="width:108px;gap:4px;min-height:0"><div class="s7 dim">${S==='o'?'MY PLAYS':S==='t'?'MY TRICKS':'MY DEFENSES'} ${list.length}/${max}</div><div class="col scroll" style="gap:3px;overflow-y:auto;min-height:0;flex:1">${items||'<div class="s7 dim" style="line-height:1.6">NONE YET</div>'}</div><button class="bt g" style="padding:4px 4px 3px;font-size:7px" data-a="pdNew">+ NEW</button></div>
   <svg id="pdF" viewBox="0 0 ${PDV.w} ${PDV.h}" preserveAspectRatio="xMidYMid meet" style="flex:1;min-width:0;height:100%;touch-action:none;background:#2f8f3c;border:2px solid #000;image-rendering:pixelated" onpointerdown="pdDown(event)">${pdSVG()}</svg>
@@ -5874,7 +5909,7 @@ function onsideKick(){
  sfx('bad');const s=110-spot;
  olmPend({opp:s,pre:['ONSIDE KICK RECOVERED BY '+abbr(M.op)]}),ovMsg('ONSIDE KICK',`<span class="rdt s12">NOT RECOVERED</span><br>${abbr(M.op)} TAKE OVER AT ${spotTxt(spot)}`,[['CONTINUE',()=>olmTo(s,['ONSIDE KICK RECOVERED BY '+abbr(M.op)]),'y']]);
 }
-function startDrive(x,lab){if(M.def)endDefDrive();if(!playOffense()&&!M.fromSim)return simUserDrive(clamp(x,11,109),lab?[lab]:[]);M.to=2;M.cp=2;M.tk=1;M.ballOn=clamp(x,10.5,109);M.down=1;M.fdX=Math.min(M.ballOn+10,110);M.ballY=26.67;M.runoff=0;M.conv=false;if(lab)banner(lab,'','#fff',1.3);clockCheck(toPre);}
+function startDrive(x,lab){if(M.def)endDefDrive();if(!playOffense()&&!M.fromSim)return simUserDrive(clamp(x,11,109),lab?[lab]:[]);M.to=2;M.cp=2;M.tk=1;M.om=1;M.ballOn=clamp(x,10.5,109);M.down=1;M.fdX=Math.min(M.ballOn+10,110);M.ballY=26.67;M.runoff=0;M.conv=false;if(lab)banner(lab,'','#fff',1.3);clockCheck(toPre);}
 function toPre(){
  olmSave('off');
  M.play=null;M.res=null;setupPlay();M.phase='pre';M.pc=PLAY_CLOCK;M.cam=clamp(M.ballOn+12,HALFW-CAM_PAD,120-HALFW+CAM_PAD);
@@ -5898,6 +5933,24 @@ function delayOfGame(){
  setupPlay();M.pc=PLAY_CLOCK;M.cam=clamp(M.ballOn+12,HALFW-CAM_PAD,120-HALFW+CAM_PAD);
  sfx('whistle');banner('DELAY OF GAME','-'+Math.round(pen)+' YARDS · '+downTxt().toUpperCase(),'#ffe94a',1.6);
 }
+/* ---------- OMAHA: the hard count ----------
+   Before the snap the offense can yell OMAHA, once per drive. It's a read, not free yards:
+   - the defense has a blitz on (a linebacker or DB blitzing): 70% a blitzer jumps. Flag, offside, +5 yards
+     (half the distance near the goal line), a first down if that reaches the sticks;
+   - nobody is blitzing: 30% your own line flinches. Flag, false start, -5 yards.
+   Otherwise nothing happens. Either way the call is gone for the drive, and after a flag the down is replayed. */
+const OMAHA_JUMP=0.7,OMAHA_FLINCH=0.3;
+function omahaOK(){return !!(M&&M.phase==='pre'&&!M.ov&&!M.conv&&!M.def&&!M.pb&&(netGuest()||(M.om||0)>0));}
+ACT.gOmaha=()=>{if(!omahaOK())return;if(netGuest()){netSend({t:'omaha'});M.om=0;sfx('tick');return;}omaha(true);};
+function omahaReset(us){if(us){M.aim=null;M.input=null;M.pb=false;setupPlay();M.pc=PLAY_CLOCK;M.cam=clamp(M.ballOn+12,HALFW-CAM_PAD,120-HALFW+CAM_PAD);}else defPre();}
+function omaha(us){   /* us: this device's own offense; otherwise the friend's (host side, guest on offense) */
+ if(us)M.om=0;else M.oom=0;
+ const bl=M.D.some(f=>f.blitz&&f.role!=='DL'),off=us?abbr(L.user):abbr(M.op),dt=us?abbr(M.op):abbr(L.user);
+ if(bl&&Math.random()<OMAHA_JUMP){const g=Math.min(5,(110-M.ballOn)/2);M.ballOn=Math.min(109.5,M.ballOn+g);if(M.ballOn>=M.fdX){M.down=1;M.fdX=Math.min(110,M.ballOn+10);}
+  omahaReset(us);sfx('whistle');banner('OMAHA! FLAG: OFFSIDE',dt+' JUMPED · +'+Math.round(g)+' YARDS · '+downTxt().toUpperCase(),'#ffe94a',1.8);return;}
+ if(!bl&&Math.random()<OMAHA_FLINCH){const g=Math.min(5,Math.max(0,(M.ballOn-10)/2));M.ballOn=Math.max(10.5,M.ballOn-g);
+  omahaReset(us);sfx('whistle');banner('FLAG: FALSE START',off+' FLINCHED ON OMAHA · -'+Math.round(g)+' YARDS · '+downTxt().toUpperCase(),'#ffe94a',1.8);return;}
+ sfx('tick');banner('OMAHA',bl?'THE BLITZ HELD · NO FLAG':'NOBODY BIT','#fff',1.1);}
 function scoreTD(){M.sc[0]+=6;M.ts.td++;patChoice();}
 function patChoice(){M.celeb=null;M.dpick=false;
  if(M.qtr>=5)return gameOver();
@@ -6017,11 +6070,12 @@ const aiSide=side=>M&&M.def?side==='O':side==='D';
 function syncDir(){if(M.udir==null)M.udir=M.dir;M.dir=M.def?-M.udir:M.udir;}
 const viewDir=()=>M.udir!=null?M.udir:M.dir,viewCam=()=>M.def?120-M.cam:M.cam;
 const COVERS=[['MAN','MAN'],['ZONE','ZONE'],['BLITZ','BLITZ'],['PREVENT','PREVENT']];
+
 /* clock check inside a defensive possession: quarter breaks keep the drive going, anything else ends it */
 function defCheck(next){if(M.clock>0)return next();const q=M.qtr;if(q===1||q===3)return clockCheck(next);endDefDrive();return clockCheck(next);}
 function startDefDrive(s,pre){
  M.O=[];M.D=[];M.carrier=null;M.ball=null;M.aim=null;M.play=null;M.loose=null;M.fum=null;M.celeb=null;M.ov=null;M.trick=null;M.dpick=false;
- M.def=true;syncDir();M.dcall=M.dcall||'MAN';M.oto=L.net?2:M.oto;M.ocp=2;M.otk=1;
+ M.def=true;syncDir();M.dcall=M.dcall||'MAN';M.oto=L.net?2:M.oto;M.ocp=2;M.otk=1;M.oom=1;
  M.ballOn=clamp(10+s,10.5,109);M.down=1;M.fdX=Math.min(M.ballOn+10,110);M.ballY=26.67;M.runoff=0;M.conv=false;M.went4=false;
  const head=pre&&pre.length?pre[pre.length-1]:abbr(M.op)+' BALL';banner(head,'YOUR DEFENSE IS UP','#fff',1.8);
  defCheck(defPre);
@@ -6236,7 +6290,7 @@ function aiSituation(){
 }
 /* ---------- AI offense: quarterback ---------- */
 function aiQB(q,dt){
- const S=M.aiQB;if(!S||M.thrown||M.carrier||M.phase!=='live')return;S.t-=dt;
+ const S=M.aiQB;if(!S||M.thrown||M.carrier||M.phase!=='live'||trickBusy())return;S.t-=dt;
  {const u=M.ctl;if(u&&!(u.stun>0)&&!(u.down>0)){const du=d2(u,q);if(du<1.8)return;   /* you're on him: no throw */
   /* closing in fast: a quick QB may still get it off (once), otherwise he holds it and goes down */
   if(du<3.2&&!S.hurry){S.hurry=true;if(Math.random()>0.25+A(q,'acc')*0.03){S.frozen=true;}}if(S.frozen&&du<3.2)return;}}   /* your defender has him wrapped up: no throw, it's a sack */
@@ -6868,6 +6922,7 @@ function upTrickPasser(f,dt){
  if(M.def)aiQB(f,dt);
 }
 function upQB(f,dt){
+ if(paOn()&&M.pt<PA_T){if(M.pt<0.35&&M.rb)steer(f,M.los-4.6,(M.ballY+M.rb.y)/2,6,34,dt);else steer(f,M.los-7.4,M.ballY,7,34,dt);f.face=1;if(M.def)aiQB(f,dt);return;}   /* play action: show the ball to the back, then drop */
  if(M.pt<0.5)steer(f,M.los-6.6,M.ballY,7,34,dt);
  else steer(f,f.x,f.y,0,20,dt);
  f.face=1;f.y=clamp(f.y,1,52.3);
@@ -6934,6 +6989,7 @@ function upDef(f,dt){
  const c=M.carrier;
  if(c){if(M.play==='run'&&M.pt<0.35&&f.role!=='DL'&&c.role!=='QB'){steer(f,f.x,f.y,0,10,dt);return;}pursue(f,c,dt);return;}
  if(M.play==='ret'){steer(f,M.land.x+2,M.land.y+(f.lane||0),f.spd,18,dt);return;}
+ if(f.role==='LB'&&!f.blitz&&!M.thrown&&M.pt<PA_BITE&&M.qb&&paOn()){steer(f,M.los+1.3,f.y+(M.qb.y-f.y)*0.25,f.spd*0.85,f.acc,dt);return;}   /* play action: linebackers step up to fill the run */
  if(M.rig&&f.role!=='DL'&&!f.blitz&&rigShy(f,dt))return;
  const b=M.ball;
  if(b&&f.hawk&&b.t>f.react){steer(f,b.x1,b.y1,f.spd,f.acc+4,dt);return;}
@@ -7853,13 +7909,13 @@ function hud(){
    hint=M.play==='intret'?(IS_MOBILE?'RUN IT BACK! HOLD &amp; DRAG TO STEER · TAP TO DIVE':'RUN IT BACK! HOLD &amp; DRAG TO STEER · SPACE TO DIVE'):(M.plays<8?(IS_MOBILE?(ballAir()?'BALL IS UP! CATCH = GO FOR THE PICK · SWAT = KNOCK IT DOWN':'DRAG TO MOVE · TAP TO DIVE AT THE RUNNER'):'DRAG OR ARROWS/WASD TO MOVE · SPACE DIVE · C CATCH · X SWAT · Q SWITCH'):'');
   }else if(M.phase==='pre'){
    b.push(`<button class="bt y" data-a="gPB">PLAYBOOK</button>`);
-   b.push(`<button class="bt" data-a="gCP" ${M.cp>0&&!M.conv?'':'disabled'}>CHANGE PLAY ${'<i style="display:inline-block;width:4px;height:7px;background:currentColor;margin-left:2px"></i>'.repeat(Math.max(0,M.cp||0))}</button>`);b.push(`<button class="bt" data-a="gRun">RUN PLAY</button>`);
+   b.push(`<button class="bt" data-a="gCP" ${M.cp>0&&!M.conv?'':'disabled'}>CHANGE PLAY ${'<i style="display:inline-block;width:4px;height:7px;background:currentColor;margin-left:2px"></i>'.repeat(Math.max(0,M.cp||0))}</button>`);b.push(`<button class="bt" data-a="gRun">RUN PLAY</button>`);b.push(`<button class="bt" data-a="gOmaha" ${omahaOK()?'':'disabled'}>OMAHA</button>`);
    if(canFG()&&M.down!==4)b.push(`<button class="bt g" data-a="gFG">FG ${fgDist()}</button>`);
    if(canKneel())b.push(`<button class="bt" data-a="gKneel">KNEEL</button>`);
    if(M.to>0&&M.runoff>0&&M.clock>0)b.push(`<button class="bt" data-a="gTO">TIMEOUT</button>`);
    hint=M.conv?'2-POINT TRY · '+(IS_MOBILE?'TOUCH THE FIELD TO SNAP':'CLICK THE FIELD TO SNAP'):(M.plays<4?(IS_MOBILE?'TOUCH &amp; PULL BACK TO SNAP AND THROW':'CLICK &amp; DRAG BACK TO SNAP AND THROW · SPACE PASS · R RUN'):'');
   }else if(M.phase==='live'){
-   if(M.play==='pass'&&!M.thrown&&!M.carrier){if(trickBusy())hint='TRICK PLAY · WAIT FOR THE PITCH...';else{b.push(`<button class="bt" data-a="gTuck">${M.trick?'RUN IT':'QB RUN'}</button>`);if(M.trick)hint='NOW THROW IT! FIND THE RUNNING BACK ON THE BACK SIDE';else if(M.plays<5)hint='PULL BACK &amp; RELEASE TO THROW · LONGER PULL = HARDER THROW · AIM BACKWARD TO RUN';}}
+   if(M.play==='pass'&&!M.thrown&&!M.carrier){if(trickBusy())hint=paOn()?'PLAY ACTION · SELL THE FAKE...':'TRICK PLAY · WAIT FOR THE PITCH...';else{b.push(`<button class="bt" data-a="gTuck">${M.trick?'RUN IT':'QB RUN'}</button>`);if(M.trick)hint='NOW THROW IT! FIND THE RUNNING BACK ON THE BACK SIDE';else if(M.plays<5)hint='PULL BACK &amp; RELEASE TO THROW · LONGER PULL = HARDER THROW · AIM BACKWARD TO RUN';}}
    else if(M.play==='ret'&&M.retKind==='punt'&&!M.caught&&!M.fair)b.push(`<button class="bt" data-a="gFair">FAIR CATCH</button>`);
    if(M.tbOK)b.push(`<button class="bt" data-a="gKnee">TAKE A KNEE</button>`);
    if(M.play==='intret')hint=IS_MOBILE?'CATCH HIM! THUMB ON THE LEFT = JOYSTICK · TAP TO DIVE · TAP A TEAMMATE TO SWITCH':'CATCH HIM! ARROWS/WASD OR DRAG TO RUN · SPACE TO DIVE · Q SWITCH · CLICK A TEAMMATE TO SWITCH';
@@ -7896,27 +7952,21 @@ function callPlay(name){
 }
 function snapRun(v,name){snap('run');if(M.phase!=='live')return;M.runVar=v||'dive';M.called=name||'HB DIVE';
  if(v==='qb'){M.scramble=true;M.qbDraw=true;}}
-ACT.gPB=()=>{if(M&&M.phase==='pre'){M.pb=!M.pb;M.pbRen=false;M.pbRenN=null;}};
+ACT.gPB=()=>{if(M&&M.phase==='pre')M.pb=!M.pb;};
 /* one trick play per drive (practice: as many as you like) */
 function trickOK(){return !!M&&(M.prac||M.tk!==0);}
 ACT.gPlay=d=>callPlay(d.n);
 function pbOrder(){cpRegister();const pb=playbook(L.user),only=M&&M.prac&&M.prac.D.only,cu=only==='run'?[]:cpGet().o.map(x=>x.n).filter(n=>PLAYS[n]&&PLAYS[n].cust).concat(only?[]:cpGet().t.map(x=>x.n).filter(n=>PLAYS[n]&&PLAYS[n].custT)),ps=only==='run'?[]:pb.filter(n=>PLAYS[n].k==='pass'),tr=only?[]:pb.filter(n=>PLAYS[n].k==='trick'),rn=only==='pass'?[]:pb.filter(n=>PLAYS[n].k==='run');
  return[...cu,...ps.slice(0,6),...tr,...rn.slice(0,1),...ps.slice(6),...rn.slice(1)];}
 ACT.pbPg=d=>{if(M){M.pbPage=+d.p;}};
-/* ---------- renaming plays (saved on this device, carried over by SYNC DEVICES) ----------
+/* ---------- renaming plays (Play Designer > PLAYBOOK; saved on this device, carried over by SYNC DEVICES) ----------
    Only the name you see changes: the game, and online games, still call the play by its real name,
    so a renamed play works exactly the same. */
 const PN_KEY='rf_playnames';let PN=null;
 function pnAll(){if(!PN){try{PN=JSON.parse(localStorage.getItem(PN_KEY)||'{}')||{};}catch(e){PN={};}}return PN;}
 const pn=n=>(n&&pnAll()[n])||n;
-ACT.pbRenMode=()=>{if(M)M.pbRen=!M.pbRen;};
-ACT.pbRenAsk=d=>{if(!M||!PLAYS[d.n])return;M.pbRenN=d.n;setTimeout(()=>{const i=$('#pnIn');if(i){i.focus();i.select();}},60);};
-ACT.pbRenX=()=>{if(M)M.pbRenN=null;};
-ACT.pbRenSave=()=>{if(!M||!M.pbRenN)return;const n=M.pbRenN,v=String(($('#pnIn')||{}).value||'').toUpperCase().replace(/\s+/g,' ').trim().slice(0,22),A=pnAll();if(!v||v===n)delete A[n];else A[n]=v;try{localStorage.setItem(PN_KEY,JSON.stringify(A));}catch(e){}M.pbRenN=null;};
-/* the rename box, drawn in the playbook's own layer (the game screen has no pop-ups) */
-function pbRenHTML(){const n=M.pbRenN;return`<div class="gov" style="z-index:35"><div class="mp" style="width:380px;max-width:calc(100% - 12px);gap:8px">${ttl('RENAME PLAY',true)}<div class="s7 dim">${esc(n)}</div><input id="pnIn" class="txt" maxlength="22" value="${esc(pn(n))}" placeholder="${esc(n)}" onkeydown="if(event.key==='Enter')ACT.pbRenSave()"><div class="s6 dim" style="line-height:1.6">ONLY THE NAME CHANGES: THE PLAY WORKS THE SAME. LEAVE IT EMPTY TO GO BACK TO THE ORIGINAL NAME.</div><div class="row end" style="gap:6px"><button class="bt" data-a="pbRenX">CANCEL</button><button class="bt y" data-a="pbRenSave">SAVE</button></div></div></div>`;}
-function pbHTML(){if(M.pbRenN&&PLAYS[M.pbRenN])return pbRenHTML();const all=pbOrder(),pages=Math.ceil(all.length/8),pg=clamp(M.pbPage||0,0,pages-1),pb=all.slice(pg*8,pg*8+8);return`<div class="gov" style="z-index:35"><div class="mp" style="width:600px;max-width:calc(100% - 12px);max-height:calc(100% - 8px);overflow:hidden;gap:6px"><div class="row" style="gap:6px"><div class="grow">${ttl('PLAYBOOK · '+teamStyle(L.user),true)}${M.prac?'':`<div class="s6 ${trickOK()?'yl':'dim'}">TRICK PLAY: ${trickOK()?'1 LEFT THIS DRIVE':'USED'}</div>`}</div><button class="bt" data-a="pbPg" data-p="${pg-1}" ${pg>0?'':'disabled'}>&lt;</button><span class="s7">PAGE ${pg+1}/${pages}</span><button class="bt" data-a="pbPg" data-p="${pg+1}" ${pg<pages-1?'':'disabled'}>&gt;</button><button class="bt${M.pbRen?' y':''}" data-a="pbRenMode">${M.pbRen?'DONE':'RENAME'}</button><button class="bt" data-a="gPB">CLOSE</button></div>${M.pbRen?'<div class="s7 yl blink" style="text-align:center">TAP A PLAY TO RENAME IT</div>':''}
- <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">${pb.map(n=>`<button class="bt" style="padding:4px 3px 3px;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;overflow:hidden;${n===M.called?'border-color:#ffe94a':''}${PLAYS[n].k==='trick'&&!trickOK()?'opacity:.4;':''}" data-a="${M.pbRen?'pbRenAsk':'gPlay'}" data-n="${esc(n)}">${playSVG(n)}<span class="s7" style="${pn(n).length>18?'font-size:6px;':''}line-height:1.25;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:center">${esc(pn(n))}</span><span class="s6 ${PLAYS[n].k==='run'?'yl':PLAYS[n].k==='trick'?'yl':'cyt'}">${PLAYS[n].k==='trick'&&!trickOK()?'USED THIS DRIVE':PLAYS[n].k==='run'?'RUN · SNAPS NOW':PLAYS[n].custT?'MY TRICK'+(cpsLine('t:'+n)?' · '+cpsLine('t:'+n).split(' · ')[0]:''):PLAYS[n].k==='trick'?'TRICK PLAY':PLAYS[n].cust?'MY PLAY'+(cpsLine('o:'+n)?' · '+cpsLine('o:'+n).split(' · ')[0]:''):'PASS'}</span></button>`).join('')}</div></div></div>`;}
+function pbHTML(){const all=pbOrder(),pages=Math.ceil(all.length/8),pg=clamp(M.pbPage||0,0,pages-1),pb=all.slice(pg*8,pg*8+8);return`<div class="gov" style="z-index:35"><div class="mp" style="width:600px;max-width:calc(100% - 12px);max-height:calc(100% - 8px);overflow:hidden;gap:6px"><div class="row" style="gap:6px"><div class="grow">${ttl('PLAYBOOK · '+teamStyle(L.user),true)}${M.prac?'':`<div class="s6 ${trickOK()?'yl':'dim'}">TRICK PLAY: ${trickOK()?'1 LEFT THIS DRIVE':'USED'}</div>`}</div><button class="bt" data-a="pbPg" data-p="${pg-1}" ${pg>0?'':'disabled'}>&lt;</button><span class="s7">PAGE ${pg+1}/${pages}</span><button class="bt" data-a="pbPg" data-p="${pg+1}" ${pg<pages-1?'':'disabled'}>&gt;</button><button class="bt" data-a="gPB">CLOSE</button></div>
+ <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">${pb.map(n=>`<button class="bt" style="padding:4px 3px 3px;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;overflow:hidden;${n===M.called?'border-color:#ffe94a':''}${PLAYS[n].k==='trick'&&!trickOK()?'opacity:.4;':''}" data-a="gPlay" data-n="${esc(n)}">${playSVG(n)}<span class="s7" style="${pn(n).length>18?'font-size:6px;':''}line-height:1.25;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:center">${esc(pn(n))}</span><span class="s6 ${PLAYS[n].k==='run'?'yl':PLAYS[n].k==='trick'?'yl':'cyt'}">${PLAYS[n].k==='trick'&&!trickOK()?'USED THIS DRIVE':PLAYS[n].k==='run'?'RUN · SNAPS NOW':PLAYS[n].custT?'MY TRICK'+(cpsLine('t:'+n)?' · '+cpsLine('t:'+n).split(' · ')[0]:''):PLAYS[n].k==='trick'?'TRICK PLAY':PLAYS[n].cust?'MY PLAY'+(cpsLine('o:'+n)?' · '+cpsLine('o:'+n).split(' · ')[0]:''):'PASS'}</span></button>`).join('')}</div></div></div>`;}
 ACT.gFG=()=>{if(M)startKick('fg');};
 ACT.gKneel=()=>{if(M)kneel();};
 ACT.gTO=()=>{if(M)timeout();};
@@ -8037,7 +8087,7 @@ const NET={on:false,role:null,peer:null,conn:null,code:'',stage:'menu',status:''
  snap:null,sendAcc:0,lO:null,lD:null,lN:-1,rT:0,lov:undefined,ev:[],pup:[],joyT:0,joyLast:null,menu:false,ovH:null,wasPre:false,
  buf:[],tok:'',gtok:'',lastRx:0,wait:false,waitT:0,rc:null,hbT:0,kSent:0,cands:[],rtt:0,iv:100,jit:20,pl:{x:0,y:0},joyV:null};
 const NET_MOCK=/netmock/.test(location.search);
-const NET_DELAY=100,NET_VER=12;   /* bump whenever the messages change: both players must run the same version */
+const NET_DELAY=100,NET_VER=13;   /* bump whenever the messages change: both players must run the same version */
 /* how far behind the host the friend's screen runs: just enough to cover the gaps between updates on this connection */
 const netDelay=()=>clamp(NET.jit*2,25,140);   /* the friend's screen runs this far behind the host so movement can be smoothed between updates */
 /* STUN finds a direct route between the two devices; the TURN relays are a fallback for strict networks */
@@ -8357,6 +8407,7 @@ function netHostMsg(m){
   if(m.t==='play'&&pre&&m.cp){const c=cpSanO(m.cp);if(!c)return;const n='G:'+c.n;PLAYS[n]={k:'pass',r:c.r.slice(),cust:c,deep:0};M.trick=null;applyRoutes(n);M.aiPlay={n,k:'pass'};return;}   /* your friend's own play: checked against the same limits */
   if(m.t==='play'&&pre){const P0=PLAYS[m.n];if(!P0||!playbook(M.op).includes(m.n))return;if(P0.k==='trick'&&M.otk===0)return;M.trick=null;if(P0.k==='pass')applyRoutes(m.n);else if(P0.k==='trick')setupTrick(m.n);M.aiPlay={n:m.n,k:P0.k};return;}
   if(m.t==='cp'&&pre&&M.ocp>0&&!M.conv){const pb=playbook(M.op).filter(n=>PLAYS[n].k==='pass'&&n!==(M.aiPlay&&M.aiPlay.n));if(!pb.length)return;M.ocp--;M.trick=null;const n=pick(pb);applyRoutes(n);M.aiPlay={n,k:'pass'};return;}
+  if(m.t==='omaha'&&pre&&!M.conv&&(M.oom||0)>0){omaha(false);return;}
   if(m.t==='runplay'&&pre){M.aiSnapT=null;M.pb=false;snapRun(m.v||'dive',m.n||'HB DIVE');M.aiQB=null;M.called=null;return;}
   if(m.t==='snap'&&pre){const P0=M.aiPlay;M.aiSnapT=null;M.pb=false;if(P0&&P0.k==='run')snapRun(PLAYS[P0.n].v,P0.n);else snap('pass');M.aiQB=null;M.called=null;return;}
   if(m.t==='fg'&&pre&&!M.conv){const q2=(M.qtr===2||M.qtr===4)&&M.clock<=60;if(fgDist()<=netKMax()+2&&(M.down===4||M.qtr>=5||q2))netGuestKick('fg');return;}
