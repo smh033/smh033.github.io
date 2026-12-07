@@ -5113,6 +5113,28 @@ const TRICKS=[
  ['TWELFTH MAN',{t:'rbpass',s:1,r:{w1:'go',w2:'post',te:'corner'}}]
 ];
 for(let i=0;i<TRICKS.length;i++){const[n,sp]=TRICKS[i];PLAYS[n]=Object.assign({k:'trick',slot:i,tg:''},sp);}
+/* ---------- TROY SPECIAL: coach Troy's own pass play, league ZVTADK only ----------
+   Every snap one receiver is left wide open, and it's a different one each snap: the defenders who would
+   cover him peel away from him, and nobody (computer or a coach on the joystick) can get within
+   RIG_R yards of him until he catches it or the ball goes somewhere else. */
+const RIG={lg:'ZVTADK',team:22,name:'TROY SPECIAL'},RIG_R=4.5;
+PLAYS[RIG.name]={k:'pass',r:['post','go','seam','check'],deep:3,rig:1};
+const rigTeam=t=>!!(L&&L.online&&L.online.code===RIG.lg&&t===RIG.team);
+/* at the snap: pick this play's open man (never the same as last snap) */
+function rigPick(type){M.rig=null;const P0=PLAYS[M.called];if(type!=='pass'||!P0||!P0.rig||!rigTeam(M.def?M.op:L.user))return;
+ const c=['w1','w2','te','rb'].filter(k=>{const f=M[k];return f&&M.O.includes(f)&&f.route&&f.route.length&&f!==M.qb;});if(!c.length)return;   /* by slot: the players are new objects every play */
+ const pool=c.length>1?c.filter(k=>k!==M.rigLast):c,k=pool[Math.floor(Math.random()*pool.length)];M.rig=M[k];M.rigLast=k;}
+/* is the open man still being protected? (until a catch, a run, or a throw that isn't to him) */
+function rigOn(){const r=M.rig;if(!r||M.phase!=='live'||M.play!=='pass'||M.carrier||!M.O.includes(r))return false;
+ if(M.thrown){const b=M.ball;if(!b||!b.F||Math.hypot(b.x1-r.x,b.y1-r.y)>6)return false;}return true;}
+/* computer defenders: anyone on him, or close to him, drifts off and leaves him alone */
+function rigShy(f,dt){if(!rigOn())return false;const r=M.rig,dx=f.x-r.x,dy=f.y-r.y,d=Math.hypot(dx,dy);
+ if(!(f.man===r||f.zt===r||f.help===r||d<RIG_R+3))return false;
+ const l=d||1,ux=d?dx/l:0,uy=d?dy/l:(r.y<26.67?1:-1),k=RIG_R+3.5;
+ steer(f,clamp(r.x+ux*k,1,119.5),clamp(r.y+uy*k,1,52.3),f.spd*0.9,f.acc,dt);return true;}
+/* after everyone moves: nobody inside the bubble around the open man */
+function rigBubble(){if(!rigOn())return;const r=M.rig,past=r.x>M.los+1;for(const f of M.D){if(!past&&(f.role==='DL'||f.blitz))continue;   /* rushers going after the QB are left alone while he's still behind the line */const dx=f.x-r.x,dy=f.y-r.y,d=Math.hypot(dx,dy);if(d>=RIG_R)continue;
+ const l=d||1,ux=d?dx/l:1,uy=d?dy/l:0;f.x=r.x+ux*RIG_R;f.y=clamp(r.y+uy*RIG_R,0.3,53);if(f.dive>0){f.dive=0;f.vx=f.vy=0;}}}
 const STYLES={
  'AIR RAID':{tags:['air','spread'],rv:['draw','dive'],np:11,pass:0.12,deep:0.12,cp:0},
  'WEST COAST':{tags:['wc','short'],rv:['dive','toss','draw'],np:10,pass:0.05,deep:-0.08,cp:0.06},
@@ -5157,13 +5179,13 @@ function pbBuild(n){
  return PB_ALL={n:N,books};}
 const PB_CACHE={};
 function playbook(t){
- const st=STYLES[teamStyle(t)]||STYLES.BALANCED,nT=Math.max(32,(L&&L.teams&&L.teams.length)||32),key=t+'|'+teamStyle(t)+'|'+nT;if(PB_CACHE[key])return PB_CACHE[key];
+ const st=STYLES[teamStyle(t)]||STYLES.BALANCED,nT=Math.max(32,(L&&L.teams&&L.teams.length)||32),key=t+'|'+teamStyle(t)+'|'+nT;if(PB_CACHE[key])return rigTeam(t)?[RIG.name,...PB_CACHE[key]]:PB_CACHE[key];
  const B=pbBuild(nT).books[((t%nT)+nT)%nT];
  const want=st.tags.includes('air')||st.tags.includes('vert')?2.4:st.tags.includes('short')||st.tags.includes('wc')?1.2:1.8;   /* how much deep a play should have for this style */
  const np=Math.min(12,(st.np||10)+1),nr=16-np;
  const pass=B.pass.slice().sort((a,b)=>Math.abs(PLAYS[a].deep-want)-Math.abs(PLAYS[b].deep-want)||(a<b?-1:1)).slice(0,np);
  const runs=B.runs.slice().sort((a,b)=>{const ia=st.rv.indexOf(PLAYS[a].v),ib=st.rv.indexOf(PLAYS[b].v);return (ia<0?9:ia)-(ib<0?9:ib)||(a<b?-1:1);}).slice(0,nr);
- return PB_CACHE[key]=[...pass,...runs];
+ PB_CACHE[key]=[...pass,...runs];return rigTeam(t)?[RIG.name,...PB_CACHE[key]]:PB_CACHE[key];
 }
 /* ---------- trick plays ----------
    The ball goes through a short chain of pitches/handoffs (drawn as a flying ball), then either the
@@ -6364,7 +6386,7 @@ function snap(type){
  if(M.custF)for(const f of M.O)if(f.mo!=null){f.mo=null;cpRouteNow(f);}   /* snapped while he was still in motion: he runs it from there, already moving */
  if(M.trick&&type==='pass'&&!M.prac){if(M.def)M.otk=0;else M.tk=0;}   /* one trick play per drive: it's used once it's snapped */
  if(M.runoff>0){const used=(M.ro0||0)-M.runoff,extra=Math.max(0,Math.min(M.runoff,5-used));M.clock-=Math.min(extra,Math.max(0,M.clock-1));M.runoff=0;}   /* hurry-up: a quick snap only costs the ~5s to get set */
- sfx('whistle');recStart();M.leap=false;M.rp=null;
+ sfx('whistle');recStart();M.leap=false;M.rp=null;rigPick(type);
  if(type==='run'){for(const f of M.O)if(f.role==='WR'||f.role==='TE')f.route=null;M.rb.route=null;}
 }
 function setCarrier(f){M.carrier=f;M.aim=null;f.route=null;f.ty=f.y;if(M.def){if(M.input!=='dctl'&&M.input!=='joy')M.input=null;}   /* on defense: a handoff or catch never drops the joystick you're holding */else M.input=ptr.down?'run':null;for(const o of M.O)if(o!==f&&o.role!=='OL')o.blk=null;if(f.role!=='QB'||M.scramble)M.carries++;if(ptr.down&&!M.def)M.steer={x0:ptr.x,y0:ptr.y,ty0:f.y,stepped:true,ly:ptr.y,lt:performance.now()};}
@@ -6802,7 +6824,7 @@ function upLive(dt){
   if(f===M.ctl&&ctlActive()){ctlMove(f,dt);continue;}   /* joystick held: you steer him; let go: he goes back to covering his man */
   if(f===M.rctl&&!M.def){if(f.diveQ&&ballDive(f,dt))continue;if(netRActive()){rctlMove(f,dt);continue;}}   /* online: your friend's defender */
   upDef(f,dt);if(!(M.def&&f===M.ctl)&&!(f===M.rctl&&!M.def&&netRActive()))maybeDefDive(f,dt);}
- separate(M.O);separate(M.D);
+ separate(M.O);separate(M.D);rigBubble();
  // hands go up for a ball that is about to arrive
  if(b&&b.F&&!b.done){const rem=b.F.T-b.t;if(rem<0.42&&rem>-0.35)for(const f of[...M.O,...M.D]){if(f.down>0||f.stun>0||f.eng)continue;if((f.side==='O'&&SKILL.includes(f.role))||(f.side==='D'&&f.role!=='DL'&&f.role!=='COV')){if(Math.hypot(f.x-b.F.x1,f.y-b.F.y1)<2.4)f.reach=0.14;}}}
  /* until the ball is caught, the offense's receivers stay in bounds (routes, overrunning a cut, chasing a throw);
@@ -6897,6 +6919,7 @@ function upDef(f,dt){
  const c=M.carrier;
  if(c){if(M.play==='run'&&M.pt<0.35&&f.role!=='DL'&&c.role!=='QB'){steer(f,f.x,f.y,0,10,dt);return;}pursue(f,c,dt);return;}
  if(M.play==='ret'){steer(f,M.land.x+2,M.land.y+(f.lane||0),f.spd,18,dt);return;}
+ if(M.rig&&f.role!=='DL'&&!f.blitz&&rigShy(f,dt))return;
  const b=M.ball;
  if(b&&f.hawk&&b.t>f.react){steer(f,b.x1,b.y1,f.spd,f.acc+4,dt);return;}
  /* a blitzing linebacker who has the back peels off when the back releases on a route (screens, swings, flats) */
