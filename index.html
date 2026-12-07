@@ -5042,7 +5042,7 @@ function buildField(flip){
  if(!BENCH_LIVE){for(let yd=31;yd<58;yd+=1.6)person(yd*PXY,team(hU,Math.floor(yd*7)),Math.random()<.5?1:-1);}   /* the team benches are drawn live now (drawBench) */
  if(!BENCH_LIVE){for(let yd=63;yd<90;yd+=1.6)person(yd*PXY,team(aU,Math.floor(yd*5)),Math.random()<.5?1:-1);}
  if(!BENCH_LIVE){person(45*PXY,coach,1);person(75*PXY,coach,-1);}
- for(const yd of[22,98]){person(yd*PXY,camL,yd<60?1:-1);R('#111',yd*PXY+(yd<60?3:-9),TOP-13,6,4);}
+ if(!BENCH_LIVE){for(const yd of[22,98]){person(yd*PXY,camL,yd<60?1:-1);R('#111',yd*PXY+(yd<60?3:-9),TOP-13,6,4);}}
  for(const yd of[29,59,91]){R('#f08a24',yd*PXY,TOP-7,6,6);R('#fff',yd*PXY+1,TOP-7,4,1);}
  for(const yd of[6,10,110,114]){const cl={helm:hc.c1,stripe:hc.c1,jersey:'#f4f4f4',trim:hc.c1,pants:hc.c1,socks:'#f4f4f4',skin:SKIN[(yd*3)%6]};person(yd*PXY,cl,1);}
  return c;
@@ -7918,15 +7918,41 @@ function drawPS(st){const sx=wx(st.x),sy=wy(st.y);if(sx<-30||sx>CW+30)return;
    shifting his weight now and then. When a team scores, its sideline jumps. Drawn every frame with the same
    sprites (and helmet logos) as the players on the field. */
 const BENCH_LIVE=true;
+/* sideline crew drawn as detailed pixel art (16x30, 1 art pixel = 1 game pixel, so they keep their detail on
+   high-res screens): k outline, H/h cap, r hair, s/S skin, e eye, T/t shirt (team colour), C collar (2nd colour),
+   P/p pants, W shoes, O/o cable coil, B headset, G/g camera, R tally light, L lens, Y/y clipboard, Q/q khakis,
+   N dark shoes, V water bottle. Facing right; flipped for the other way. */
+const STAFF_ART={"cable": ["................", ".....kkkkk......", "....kHHHHHk.....", "...kHHHHHHHk....", "...kHHHHHHHHkk..", "...kkhhhhhhhhhk.", "...krrsssssskk..", "...krrsssesssk..", "...krssssssSk...", "....krsssssk....", "....kksSSskk....", "...kTTTCCCTTk...", "..kTTTTTCTTTTk..", "..kTTtTTTTTtTTk.", ".kOOOkkTTkkOOOk.", "kOookOOkkOOkooOk", "kOk.kOssssOk.kOk", "kOk.kOssssOk.kOk", "kOookOOkkOOkooOk", ".kOOOkkTTkkOOOk.", "...kTtTTTTtTk...", "...kPPPPPPPPk...", "...kPPPPpPPPk...", "...kPPPkkPPPk...", "...kPPPk.kPPk...", "...kPPpk.kPpk...", "...kPPPk.kPPk...", "...kWWWk.kWWWk..", "..kWWWWk.kWWWWk.", "..kkkkk...kkkkk."], "coach": [".....BBBBB......", "....BkkkkkB.....", "....kHHHHHk.....", "...kHHHHHHHk....", "...kHHHHHHHHkk..", "..BkkhhhhhhhhhkB", "..Bkrrsssssskk.B", "..BkrrsssesssBk.", "...krssssssSBk..", "....krsssssk....", "....kksSSskk....", "...kTTCyCCTTk...", "..kTTTTTTTTTTk..", "..kTTtkYYYYkTTk.", "..kTTkYyyyyYksk.", "..kTskYyyyyYksk.", "..kTskYyyyyYkk..", "..kkskYyyyyYk...", "...kkkYYYYYk....", "...kTtkkkkkTk...", "...kQQQQQQQQk...", "...kQQQQqQQQk...", "...kQQQkkQQQk...", "...kQQQk.kQQk...", "...kQQqk.kQqk...", "...kQQQk.kQQk...", "...kNNNk.kNNNk..", "..kNNNNk.kNNNNk.", "..kkkkk...kkkkk.", "................"], "cam": ["................", "..kkkkk.........", ".kHHHHHk........", "kHHHHHHHk.......", "kHHHHHHHkkkkkkk.", "kkhhhhhhkGGGGGGk", "krrsssskGgGRGGLk", "krrssseskgGGGGLk", "krssssskGgGGGGkk", ".krssssskgggggk.", ".kksSSskTkkkkkk.", "kTTTTTTTsk......", "kTTTTTTTsk......", "kTTtTTTTkk......", "kTTTtTTTk.......", "kTskTTTTk.......", "kTskTTtTk.......", "kkskTTTTk.......", ".kkkTTTTk.......", "..kTtTTTk.......", "..kPPPPPPk......", "..kPPPpPPk......", "..kPPkkPPk......", "..kPPk.kPPk.....", "..kPpk.kPpk.....", "..kPPk.kPPk.....", "..kWWWkkWWWk....", ".kWWWWkkWWWWk...", ".kkkkk..kkkkk...", "................"], "train": ["................", "................", ".....kkkkk......", "....krrrrrk.....", "...krrrrrrrk....", "...krrrrrrrrk...", "...krrsssssk....", "...krrsssesk....", "...krssssssSk...", "....krsssssk....", "....kksSSskk....", "...kTTTCCCTTk...", "..kTTTTTCTTTTk..", "..kTTtTTTTTtTTk.", "..kTTkTTTTTkTsk.", "..kTskTTTTTkkskk", "..kTskTTTTTk.kVk", "..kkskTTtTTk.kVk", "..kkskTTTTTk.kVk", "...kkTtTTTTk.kkk", "...kPPPPPPPPk...", "...kPPPPpPPPk...", "...kPPPkkPPPk...", "...kPPPk.kPPk...", "...kPPpk.kPpk...", "...kPPPk.kPPk...", "...kWWWk.kWWWk..", "..kWWWWk.kWWWWk.", "..kkkkk...kkkkk.", "................"]};
+const STAFF_SKIN=[['#f1c9a5','#d4a37c'],['#e0a878','#b97c52'],['#c68a5a','#9c6a40'],['#9a6238','#74461f'],['#6e4224','#4e2c14'],['#4a2a16','#331c0c']];
+const STAFF_HAIR=['#2a1a10','#4a2c18','#7a4a20','#c89a50','#111111'];
+const STAFF_C=new Map();
+function shadeHex(h,f){const n=parseInt(String(h).replace('#','').padEnd(6,'0').slice(0,6),16);const c=[n>>16&255,n>>8&255,n&255].map(v=>Math.max(0,Math.min(255,Math.round(v*f))));return'#'+c.map(v=>v.toString(16).padStart(2,'0')).join('');}
+function staffCv(type,col,sk,hr,flip){const key=[type,col.c1,col.c2,sk,hr,flip].join('|');let c=STAFF_C.get(key);if(c)return c;
+ const art=STAFF_ART[type],S=STAFF_SKIN[sk%6],pal={k:'#15151f',H:col.c1,h:shadeHex(col.c1,0.68),r:STAFF_HAIR[hr%5],s:S[0],S:S[1],e:'#15151f',T:col.c1,t:shadeHex(col.c1,0.7),C:col.c2,P:'#1e2a4a',p:'#141d36',W:'#f2f2f2',O:'#e8ecf2',o:'#9aa4b4',B:'#222222',G:'#6c7480',g:'#3c424c',R:'#ff3030',L:'#5aa0ff',Y:'#c89a5a',y:'#f8f4e8',Q:'#c8b48a',q:'#a08c64',N:'#2a2a2a',V:'#7ad0ff'};
+ c=document.createElement('canvas');c.width=16;c.height=30;const g=c.getContext('2d');
+ art.forEach((row,y)=>{for(let x=0;x<16;x++){const ch=row[x];if(ch==='.')continue;g.fillStyle=pal[ch]||'#f0f';g.fillRect(flip?15-x:x,y,1,1);}});
+ if(STAFF_C.size>80)STAFF_C.clear();STAFF_C.set(key,c);return c;}
+function staffDraw(b,sx,sy){let col=teamCol(b.t);if(!col||!col.c1)col={c1:'#888888',c2:'#ffffff'};
+ if(!col.c2||colDist(col.c1,col.c2)<40)col={c1:col.c1,c2:'#f4f4f4'};
+ const turn=Math.sin((M.tt||0)*0.3+b.x)>0.95?-b.face:b.face,cv=staffCv(b.staff,col,b.sk,b.hr,turn<0);
+ cx.fillStyle='rgba(0,0,0,.28)';cx.fillRect(sx-6,sy-1,12,2);
+ const sm=cx.imageSmoothingEnabled;cx.imageSmoothingEnabled=false;cx.drawImage(cv,sx-8,sy-29);cx.imageSmoothingEnabled=sm;}
+
 function benchMk(){const out=[];let s=97;const R=()=>(s=(s*16807)%2147483647)/2147483647;
  const look=t=>{try{return lookFor(null,t,t===L.user?M.uU:M.uO);}catch(e){const c=teamCol(t);return{helm:c.c1,stripe:c.c2,jersey:c.c1,trim:c.c2,pants:'#e2e2e2',socks:c.c1};}};
  for(const[t,a,b]of[[M.g.h,31,57],[M.g.a,63,89]]){const lk=look(t);
   for(let row=0;row<2;row++)for(let x=a+(row?1.6:0.3);x<b;x+=row?3.4:2.9){if(R()<(row?0.3:0.18))continue;out.push({t,x:x+(R()-0.5)*1.1,row,dy:(R()-0.5)*2,face:R()<0.5?1:-1,ph:R()*6,lk:Object.assign({},lk,{skin:SKIN[Math.floor(R()*6)]})});}
-  out.push({t,x:(a+b)/2+(R()-0.5)*4,row:2,coach:1,face:t===M.g.h?1:-1,ph:0,lk:{helm:'#2a2a2a',stripe:'#2a2a2a',jersey:teamCol(t).c1,trim:teamCol(t).c2,pants:'#c8b48a',socks:'#222',skin:SKIN[Math.floor(R()*6)],nohelm:1}});}
+  const mid=(a+b)/2,tf=t===M.g.h?1:-1,sk=()=>Math.floor(R()*6),hr=()=>Math.floor(R()*5);
+  out.push({t,x:mid-1.5+(R()-0.5)*2,row:2,staff:'coach',face:tf,sk:sk(),hr:hr()});
+  out.push({t,x:mid+2.5+(R()-0.5)*2,row:2,staff:'cable',face:-tf,sk:sk(),hr:hr()});
+  out.push({t,x:(tf>0?b-1.5:a+1.5),row:2,staff:'train',face:-tf,sk:sk(),hr:hr()});}
+ out.push({t:M.g.h,x:22,row:2,staff:'cam',face:1,sk:Math.floor(R()*6),hr:Math.floor(R()*5)});
+ out.push({t:M.g.a,x:98,row:2,staff:'cam',face:-1,sk:Math.floor(R()*6),hr:Math.floor(R()*5)});
  return out;}
 function drawBench(){if(!BENCH_LIVE||!M||M.prac||!M.g)return;if(!M.bench||M.benchK!==M.g.h+'|'+M.g.a+'|'+M.uU+'|'+M.uO){M.bench=benchMk();M.benchK=M.g.h+'|'+M.g.a+'|'+M.uU+'|'+M.uO;}
  const yRow=[-10,-6.5,-2.5].map(px=>px/PYY),cel=M.celeb&&M.celeb.who&&M.celeb.who.pl?M.celeb.who.pl.team:null,t=M.tt||0;
  for(const r of [0,1,2])for(const b of M.bench){if(b.row!==r)continue;const sx=wx(b.x);if(sx<-30||sx>CW+30)continue;
+  if(b.staff){staffDraw(b,sx,wy(yRow[r]));continue;}
   const hop=cel!=null&&b.t===cel&&!b.coach?Math.max(0,Math.sin(t*9+b.ph))*6:0,turn=Math.sin(t*0.35+b.ph)>0.92?-b.face:b.face;
   drawPS({x:b.x,y:yRow[r]+(b.dy||0)/PYY,jy:Math.round(hop),lk:b.lk,o:{u:2,face:turn,shadow:!hop}});}}
 function drawPlayers(){
