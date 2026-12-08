@@ -6157,19 +6157,21 @@ function simRest(){
 
 /* ---------- possessions ---------- */
 function kickoffTo(who){olmSave('ko',who);if(who==='us')return ourReturn(false);return ourKickoff();}
-function ourReturn(free){olmSave('ko','us');if(M.def)endDefDrive();if(netHost()&&!free&&!M.netKO)return netKickoffAsk();if(!playOffense()){const sp=free?ri(28,42):(Math.random()<0.45?35:ri(18,34));return simUserDrive(sp,[free?'FREE KICK RETURNED TO THE '+spotTxt(sp):'KICKOFF · BALL AT '+spotTxt(sp)]);}if(!free&&Math.random()<0.38)return startDrive(35,'TOUCHBACK');startReturn('ko',free?rnd(20,30):rnd(2,8),rnd(16,37));}
+function ourReturn(free){olmSave('ko','us');if(M.def)endDefDrive();if(netHost()&&!free&&!M.netKO&&onsOK(1))return netKickoffAsk();if(!playOffense()){const sp=free?ri(28,42):(Math.random()<0.45?35:ri(18,34));return simUserDrive(sp,[free?'FREE KICK RETURNED TO THE '+spotTxt(sp):'KICKOFF · BALL AT '+spotTxt(sp)]);}if(!free&&Math.random()<0.38)return startDrive(35,'TOUCHBACK');startReturn('ko',free?rnd(20,30):rnd(2,8),rnd(16,37));}
 function ourKickoff(){olmSave('ko','them');
  if(M.qtr>=5&&M.sc[0]!==M.sc[1])return gameOver();
  clockCheck(()=>{
   // 4th quarter: choose between a normal kickoff and an onside kick
-  {M.O=[];M.D=[];M.carrier=null;M.ball=null;const tr=M.sc[0]<M.sc[1];
+  if(onsOK(0)){M.O=[];M.D=[];M.carrier=null;M.ball=null;const tr=M.sc[0]<M.sc[1];
    return ovMsg('KICKOFF',`${abbr(L.user)} ${M.sc[0]} - ${M.sc[1]} ${abbr(M.op)} · ${qLbl().toUpperCase()} ${clockTxt()}<br><span class="s7 dim">ONSIDE KICK: RECOVER IT AND YOU KEEP THE BALL NEAR MIDFIELD.<br>MISS AND THEY START IN YOUR HALF.${onsSurp(0)?'<br>THEY WON\'T SEE A SURPRISE ONSIDE COMING (BETTER ODDS).':''}</span>`,[['KICK DEEP',deepKick,tr?'':'y'],['ONSIDE KICK',onsideKick,tr?'y':'']]);}
   deepKick();});
 }
 function deepKick(){if(netHost()){if(Math.random()<0.38)return oppDrive(25,[abbr(L.user)+' KICKS OFF · TOUCHBACK']);return netDefReturn('ko',rnd(2,8),rnd(16,37));}const od=M.odep,kr=[od.RB[0],od.WR[0]].filter(Boolean).sort((a,b)=>attr(b,'spd')-attr(a,'spd'))[0];
  if(Math.random()<0.6)return oppDrive(25,[abbr(L.user)+' KICKS OFF · TOUCHBACK']);
  const s=ri(14,38);oppDrive(s,[abbr(L.user)+' KICKS OFF · '+(kr?nm(kr):abbr(M.op))+' RETURNS IT TO THE '+abbr(M.op)+' '+s]);}
-/* onside on any kickoff: before the 4th quarter, when you aren't behind, nobody expects it (better odds) */
+/* onside is offered only when the kicking team is down big (9+) or in the last minute of the 2nd/4th quarter */
+function onsOK(us){const me=M.sc[us],th=M.sc[1-us];return th-me>=9||((M.qtr===2||M.qtr===4)&&M.clock<=60);}
+/* onside: before the 4th quarter, when you aren't behind, nobody expects it (better odds) */
 function onsSurp(us){const me=M.sc[us],th=M.sc[1-us];return M.qtr<4&&me>=th;}
 function onsideKick(){
  const K=M.dep.K[0],p=clamp(0.13+effK(K,'kac')*0.013+(M.sc[0]<M.sc[1]?0:-0.03)+(onsSurp(0)?0.2:0)+coBon(L.user,'oc','TRICKSTER')*0.02,0.1,0.55),got=Math.random()<p,spot=ri(54,58);
