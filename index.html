@@ -1789,7 +1789,23 @@ const ord=n=>n+(n%100>=11&&n%100<=13?'TH':['TH','ST','ND','RD'][n%10]||'TH');
 
 /* ---------- coordinators ---------- */
 const CO_COST=[0,6,12,20,30,42];
-function genCoord(side){const st=clamp(Math.round(1+Math.pow(Math.random(),1.3)*4.4),1,5);const c={id:L.nid++,fn:pick(FN),ln:pick(LN),side,stars:st,cost:CO_COST[st],yrs:ri(2,4)};genLooks(c);c.hair=pick([0,1,2,2,5]);return c;}
+function genCoord(side){const st=clamp(Math.round(1+Math.pow(Math.random(),1.3)*4.4),1,5);const c={id:L.nid++,fn:pick(FN),ln:pick(LN),side,stars:st,cost:CO_COST[st],yrs:ri(2,4),sch:ri(0,3)};genLooks(c);c.hair=pick([0,1,2,2,5]);return c;}
+/* ---------- coordinators in live games ----------
+   Every coordinator runs a scheme. On top of the rating boost, the scheme changes how your
+   players actually play, and it scales with his stars (a 5-star is worth roughly twice a 2-star). */
+const COORD_SCH={OC:[['AIR RAID','TIGHTER THROWS: LESS PASS SCATTER, ESPECIALLY DEEP'],['WEST COAST','SURE HANDS: MORE CATCHES, WINS CONTESTED BALLS'],['POWER RUN','RUNNERS FASTER THROUGH THE HOLE, FEWER FUMBLES'],['TRICKSTER','FAKES, ONSIDE KICKS AND TRICK PLAYS WORK MORE OFTEN']],
+ DC:[['BLITZ','PASS RUSHERS GET THERE FASTER, MORE BLITZES'],['LOCKDOWN','DEFENDERS STICK TO RECEIVERS, WIN CONTESTED BALLS'],['RUN STOP','FRONT SEVEN SHEDS BLOCKS AND TACKLES HARDER'],['BALLHAWK','MORE INTERCEPTIONS AND FORCED FUMBLES']]};
+function coSch(c){if(!c)return null;const side=c.side==='DC'?'DC':'OC',i=c.sch!=null?c.sch:(((c.id|0)%4)+4)%4;return{side,i,n:COORD_SCH[side][i][0],d:COORD_SCH[side][i][1],s:c.stars||0};}
+function coOf(t,k){try{const S=seatOf(t);return S&&S[k]||null;}catch(e){return null;}}
+const coStars=(t,k)=>{const c=coOf(t,k);return c?c.stars||0:0;};
+const coBon=(t,k,n)=>{const x=coSch(coOf(t,k));return x&&x.n===n?x.s:0;};
+const coO=n=>M?coBon(offT(),'oc',n):0,coD=n=>M?coBon(defT(),'dc',n):0;
+/* the same schemes in simulated games: drive-by-drive sims and whole-game sims */
+function coSimMods(ot,dt){const o=k=>coBon(ot,'oc',k),d=k=>coBon(dt,'dc',k);
+ return{cp:o('AIR RAID')*0.004+o('WEST COAST')*0.01-d('BLITZ')*0.004-d('LOCKDOWN')*0.012,ip:-o('WEST COAST')*0.002+d('BALLHAWK')*0.003,sk:d('BLITZ')*0.007,
+  py:1+o('AIR RAID')*0.025,run:o('POWER RUN')*0.025-d('RUN STOP')*0.025,fum:(1-o('POWER RUN')*0.08)*(1+d('BALLHAWK')*0.1),pr:-o('POWER RUN')*0.03+o('AIR RAID')*0.02,fake:o('TRICKSTER')*0.05,
+  td:(o('AIR RAID')+o('WEST COAST')+o('POWER RUN')+o('TRICKSTER'))*0.007-(d('BLITZ')+d('LOCKDOWN')+d('RUN STOP')+d('BALLHAWK'))*0.007,
+  oN:(coSch(coOf(ot,'oc'))||{}).n,dN:(coSch(coOf(dt,'dc'))||{}).n};}
 function refreshStaff(){L.staff={OC:[genCoord('OC'),genCoord('OC'),genCoord('OC')],DC:[genCoord('DC'),genCoord('DC'),genCoord('DC')]};}
 
 /* ---------- league creation ---------- */
@@ -2108,8 +2124,8 @@ function balanceHome(){
 function teamGame(wk,t){const w=L.sched[wk-1];return w?w.find(g=>g.h===t||g.a===t)||null:null;}
 
 /* ---------- simulation ---------- */
-function simPts(off,def,home,frac){let pts=0;const n=Math.round(ri(10,12)*(frac==null?1:frac)),edge=(off-def)/100+(home?0.02:0);for(let i=0;i<n;i++){const r=Math.random(),pTD=clamp(0.2+edge*0.55,0.07,0.42),pFG=0.14+edge*0.05;if(r<pTD)pts+=Math.random()<0.94?7:(Math.random()<.5?6:8);else if(r<pTD+pFG)pts+=3;else if(Math.random()<0.008)pts+=2;}return pts;}
-function simScore(h,a,po){const H=teamRatings(h),A=teamRatings(a);let hs=simPts(H.off,A.def,true),as=simPts(A.off,H.def,false);if(hs===as&&(po||Math.random()<0.85)){if(Math.random()<0.5+(H.ovr-A.ovr)/200)hs+=Math.random()<.6?3:6;else as+=Math.random()<.6?3:6;}return[hs,as];}
+function simPts(off,def,home,frac,cm){let pts=0;const n=Math.round(ri(10,12)*(frac==null?1:frac)),edge=(off-def)/100+(home?0.02:0);for(let i=0;i<n;i++){const r=Math.random(),pTD=clamp(0.2+edge*0.55+(cm?cm.td:0),0.07,0.45),pFG=0.14+edge*0.05;if(r<pTD)pts+=Math.random()<0.94?7:(Math.random()<.5?6:8);else if(r<pTD+pFG)pts+=3;else if(Math.random()<0.008)pts+=2;}return pts;}
+function simScore(h,a,po){const H=teamRatings(h),A=teamRatings(a);let hs=simPts(H.off,A.def,true,null,coSimMods(h,a)),as=simPts(A.off,H.def,false,null,coSimMods(a,h));if(hs===as&&(po||Math.random()<0.85)){if(Math.random()<0.5+(H.ovr-A.ovr)/200)hs+=Math.random()<.6?3:6;else as+=Math.random()<.6?3:6;}return[hs,as];}
 function applyResult(g){
  const H=L.teams[g.h],A=L.teams[g.a],hs=g.hs,as=g.as;H.pf+=hs;H.pa+=as;A.pf+=as;A.pa+=hs;
  const res=hs>as?1:hs<as?-1:0,div=T(g.h).di===T(g.a).di,conf=T(g.h).conf===T(g.a).conf;
@@ -2464,7 +2480,7 @@ function runOffseasonAging(){
   const keepP=ovr(p)>=7?0.95:ovr(p)>=4.5?0.85:0.35;   /* teams re-sign their good players; mostly backups and old vets hit free agency */
   if(p.age<=(ovr(p)>=7?34:31)&&Math.random()<keepP){p.yrs=ri(2,4);p.sal=salFor(starsOf(p),p.age);}else{p.team=-1;p.yrs=ri(1,3);}
  }
- olEach(()=>{for(const k of['oc','dc'])if(L[k]){L[k].yrs--;if(L[k].yrs<=0){news('Your '+k.toUpperCase()+' '+L[k].ln+' leaves as his contract ends.');L[k]=null;}}});
+ olEach(()=>{for(const k of['oc','dc'])if(L[k]){L[k].yrs--;if(L[k].yrs<=0){news('Your '+k.toUpperCase()+' '+L[k].ln+' leaves as his contract ends.');L[k]=null;}else if(L[k].yrs===1)news('Your '+k.toUpperCase()+' '+L[k].ln+' enters the last year of his deal: extend him in STAFF.');}});
 }
 function finishResign(keep){
  for(const id of L.off.expiring){const p=P(id);if(!p||p.team!==L.user)continue;   // traded away meanwhile
@@ -4595,12 +4611,48 @@ ACT.faP=d=>modal(pmHTML(P(+d.id),{sign:true}));
 ACT.sign=d=>{const p=P(+d.id),c=ccCost(p);if(L.cc<c)return;needSpotThen(()=>{if(p.team!==-1)return;L.cc-=c;p.team=L.user;p.bk=false;p.mor=85;p.yrs=Math.max(p.yrs,1);news('You signed '+p.pos+' '+fullname(p)+'!');sfx('coin');save();UI.modal=null;render();toast('SIGNED '+fullname(p).toUpperCase());},p.pos);};
 SCR.staff=()=>{
  if(!L.staff)refreshStaff();
- const card=(c,cur)=>`<div class="col" style="align-items:center;gap:4px"><div class="pcard ${c.side==='OC'?'':'D'}" style="width:92px;cursor:default"><div class="ph" style="height:52px"><span class="pos">${c.side==='OC'?'OF':'DF'}</span><img class="ava" src="${portrait(c,L.user,2,true)}" width="48" height="48"></div><div class="nm">${esc(c.ln.toUpperCase())}</div><div class="st">${stars(c.stars,'xs')}</div></div>${cur?'<span class="s7 yl">CURRENT · '+c.yrs+' YR</span>':`<button class="bt" data-a="hire" data-s="${c.side}" data-id="${c.id}" ${L.cc>=c.cost?'':'disabled'}>HIRE ${c.cost} <i class="cc"></i></button>`}</div>`;
+ const card=(c,cur)=>`<div class="col" style="align-items:center;gap:4px"><div class="pcard ${c.side==='OC'?'':'D'}" style="width:92px;cursor:default"><div class="ph" style="height:52px"><span class="pos">${c.side==='OC'?'OF':'DF'}</span><img class="ava" src="${portrait(c,L.user,2,true)}" width="48" height="48"></div><div class="nm">${esc(c.ln.toUpperCase())}</div><div class="st">${stars(c.stars,'xs')}</div><div class="s7 yl" style="text-align:center;font-size:6px;line-height:1.3;padding:1px 0;white-space:nowrap;overflow:hidden">${coSch(c).n}</div></div>${cur?'<span class="s7 yl">CURRENT · '+c.yrs+' YR</span>'+(coNegOpen(c)?`<button class="bt y" style="padding:3px 6px 2px;font-size:7px" data-a="coNeg" data-k="${c.side==='DC'?'dc':'oc'}">EXTEND</button>`:''):`<button class="bt" data-a="hire" data-s="${c.side}" data-id="${c.id}" ${L.cc>=c.cost?'':'disabled'}>HIRE ${c.cost} <i class="cc"></i></button>`}</div>`;
  const rowS=(side,k)=>`${box(side==='OC'?'OFFENSIVE COORDINATOR':'DEFENSIVE COORDINATOR',`<div class="row ctr" style="gap:14px">${L[k]?card(L[k],true):'<div class="col ctr" style="width:92px;text-align:center" class="dim">VACANT</div>'}<div style="width:2px;align-self:stretch;background:#fff"></div>${L.staff[side].map(c=>card(c)).join('')}</div>`,'padding:11px 6px 6px')}`;
- return`<div class="screen"><div class="row">${coinBox()}<div class="grow">${ttl('STAFF HIRES')}</div><div style="width:50px"></div></div>
+ return`<div class="screen"><div class="row">${coinBox()}<div class="grow">${ttl('STAFF HIRES')}</div><button class="bt" style="font-size:7px;padding:5px 6px 4px" data-a="coHelp">SCHEMES?</button></div>
  <div class="col grow" style="gap:12px;margin-top:4px">${rowS('OC','oc')}${rowS('DC','dc')}</div>
- <div class="row"><button class="bt ico" data-a="go" data-s="fo">${ICON.back}</button><div class="sp"></div><span class="s7 dim">EACH COORDINATOR STAR BOOSTS THAT SIDE'S RATING AND XP GAIN. NEW CANDIDATES EVERY SEASON.</span></div></div>`;
+ <div class="row"><button class="bt ico" data-a="go" data-s="fo">${ICON.back}</button><div class="sp"></div></div></div>`;
 };
+ACT.coHelp=()=>modal(`<div class="mp" style="width:600px;gap:6px">${ttl('COORDINATOR SCHEMES',true)}${['OC','DC'].map(k=>`<div class="s7 cyt">${k==='OC'?'OFFENSE':'DEFENSE'}</div>`+COORD_SCH[k].map(([n,d])=>`<div class="s7" style="line-height:1.6"><span class="yl">${n}</span> · ${d}</div>`).join('')).join('')}<div class="s7 dim" style="line-height:1.6">EVERY STAR ALSO ADDS TEAM RATING, XP GAIN AND A LITTLE SPEED ON THAT SIDE OF THE BALL.</div><div class="row ctr"><button class="bt y" data-a="close">OK</button></div></div>`);
+/* ---------- coordinator extensions ----------
+   In a coordinator's last contract year you can talk extension. He names a price (more stars and
+   more wins = pricier, longer deals cost more in total but less per year). Offer less and he may
+   counter somewhere in the middle; lowball him three times and he walks at season's end. */
+const CO_STRIKES=3;
+function coAsk(c,yrs){yrs=clamp(yrs||2,1,4);const R=L.teams[L.user]||{w:0,l:0},win=1+clamp((R.w-R.l)/40,-0.15,0.25),per=CO_COST[c.stars||1]*(yrs===1?0.62:yrs===2?0.55:yrs===3?0.5:0.47);
+ let a=Math.max(2,Math.round(per*yrs*win*(c.ngBrk===L.year?1.3:1)));const C=c.ngC;if(C&&C.y===L.year&&C.yrs===yrs)a=Math.min(a,C.c);return a;}
+const coNegOpen=c=>!!c&&c.yrs<=1&&c.ngBrk!==L.year&&L.phase!=='OFF';
+function coNegHTML(){const N=UI.coNeg,c=N&&L[N.k];if(!c)return'';const ask=coAsk(c,N.yrs),off=clamp(N.off==null?Math.round(ask*0.85):N.off,1,999);N.off=off;const x=coSch(c);
+ const S=c.ngS&&c.ngS.y===L.year?c.ngS.n:0,yc=[1,2,3,4].map(y=>`<span class="chip ${N.yrs===y?'on':''}" data-a="coNegYrs" data-v="${y}">${y} YR${y>1?'S':''}</span>`).join('');
+ return`<div class="mp" style="width:450px;gap:8px">${ttl('EXTEND COORDINATOR',true)}
+ <div class="row" style="gap:8px;align-items:center"><img class="ava" src="${portrait(c,L.user,2,true)}" width="40" height="40"><div class="col" style="gap:4px"><span class="yl">${esc((c.fn+' '+c.ln).toUpperCase())}</span><span class="s7">${N.k.toUpperCase()} · ${x.n} · ${stars(c.stars,'xs')}</span></div></div>
+ <div class="s7 dim" style="line-height:1.6">LAST YEAR OF HIS DEAL. LONGER DEALS ARE CHEAPER PER YEAR. WINNING MAKES HIM PRICIER.</div>
+ <div class="row" style="gap:4px">${yc}</div>
+ <div class="row" style="gap:10px;align-items:center"><span>HE ASKS <span class="yl">${ask}</span> <i class="cc"></i></span><div class="sp"></div><span>YOUR OFFER</span>
+  <button class="bt" data-a="coNegAdj" data-v="-1">-</button><span class="yl" style="min-width:30px;text-align:center">${off}</span><button class="bt" data-a="coNegAdj" data-v="1">+</button><i class="cc"></i></div>
+ ${N.msg?`<div class="s7 ${N.ok?'grt':'yl'}" style="line-height:1.6">${N.msg}</div>`:''}
+ <div class="s6 dim">LOWBALLS LEFT: ${CO_STRIKES-S} · YOU HAVE ${L.cc} <i class="cc"></i></div>
+ <div class="row" style="gap:6px"><button class="bt" data-a="close">BACK</button><div class="sp"></div>${N.cnt!=null?`<button class="bt g" data-a="coNegTake">ACCEPT HIS ${N.cnt}</button>`:''}<button class="bt y" data-a="coNegGo" ${L.cc>=off?'':'disabled'}>MAKE OFFER</button></div></div>`;}
+ACT.coNeg=d=>{const c=L[d.k];if(!coNegOpen(c))return;UI.coNeg={k:d.k,yrs:2,off:null,msg:'',cnt:null};modal(coNegHTML());};
+ACT.coNegYrs=d=>{const N=UI.coNeg;if(!N)return;N.yrs=+d.v;N.off=null;N.cnt=null;N.msg='';modal(coNegHTML());};
+ACT.coNegAdj=d=>{const N=UI.coNeg;if(!N)return;N.off=clamp((N.off||1)+(+d.v),1,999);modal(coNegHTML());};
+function coSign(N,price){const f=()=>{const c=L[N.k];if(!c||L.cc<price)return false;L.cc-=price;c.yrs+=N.yrs;c.ngC=null;news('You extended '+N.k.toUpperCase()+' '+c.fn+' '+c.ln+' for '+N.yrs+' more year'+(N.yrs>1?'s':'')+' ('+price+' coins).');return true;};
+ const done=()=>{const c=L[N.k];UI.coNeg=null;UI.modal=null;sfx('coin');toast('EXTENDED: '+(c?c.ln.toUpperCase():''));render();};
+ if(L.online)return olTx(f).then(done);if(f()){save();done();}}
+ACT.coNegTake=()=>{const N=UI.coNeg;if(!N||N.cnt==null)return;if(L.cc<N.cnt){N.msg='NOT ENOUGH COINS FOR HIS COUNTER.';return modal(coNegHTML());}coSign(N,N.cnt);};
+ACT.coNegGo=()=>{const N=UI.coNeg,c=N&&L[N.k];if(!c||!coNegOpen(c))return;const ask=coAsk(c,N.yrs),off=N.off;if(L.cc<off)return;
+ if(off>=ask)return coSign(N,off);
+ const f=()=>{const c2=L[N.k];if(!c2)return;
+  if(off>=Math.round(ask*0.8)||off>=ask-2){const cnt=Math.max(off+1,Math.round((off+ask)/2+(Math.random()<0.5?0:1)));c2.ngC={y:L.year,yrs:N.yrs,c:Math.min(ask,cnt)};N.cnt=Math.min(ask,cnt);N.msg='"CLOSE. MEET ME AT '+N.cnt+' AND WE HAVE A DEAL."';N.ok=false;}
+  else{const S=c2.ngS&&c2.ngS.y===L.year?c2.ngS:(c2.ngS={y:L.year,n:0});S.n++;N.cnt=null;
+   if(S.n>=CO_STRIKES){c2.ngBrk=L.year;N.msg='"I\'M DONE TALKING. I\'LL TEST THE MARKET WHEN MY DEAL ENDS."';news(c2.fn+' '+c2.ln+' broke off extension talks.');}
+   else N.msg='"THAT\'S AN INSULT, COACH." ('+(CO_STRIKES-S.n)+' LOWBALL'+(CO_STRIKES-S.n>1?'S':'')+' LEFT)';N.ok=false;}};
+ const done=()=>{const c3=L[N.k];if(!c3||!coNegOpen(c3)){UI.coNeg=null;modal(`<div class="mp" style="width:380px;align-items:center;text-align:center">${ttl('TALKS OVER',true)}<div class="s7" style="line-height:1.7">${N.msg}</div><button class="bt y" data-a="close">OK</button></div>`);return render();}sfx('tick');modal(coNegHTML());};
+ if(L.online)return olTx(f).then(done);f();save();done();};
 ACT.hire=d=>{const list=L.staff[d.s],c=list.find(x=>x.id===+d.id);if(!c||L.cc<c.cost)return;L.cc-=c.cost;L[d.s==='OC'?'oc':'dc']=c;list.splice(list.indexOf(c),1);news('You hired '+c.fn+' '+c.ln+' as '+(d.s==='OC'?'offensive':'defensive')+' coordinator.');sfx('coin');save();render();};
 
 /* =====================================================================
@@ -5196,8 +5248,9 @@ function mkF(pl,side,role,x,y){
  f.star=!!pl&&pl.team===L.user;
  const adj=L.settings.diff===4?(aiSide(side)?M.dAdj:0):side==='D'?M.dAdj:0;   /* extreme: the boost is the computer's, on offense too (never your defenders) */
  /* speed matters: a steeper curve (a 10-speed runner is ~25% faster than a 6), and difficulty only adds a little speed */
- f.spd=(4.9+clamp(eff(pl,'spd')+Math.min(adj,1.2)+(mine?(M.pressU||0):(M.pressO||0)),1,11)*0.55)*(role==='OL'||role==='DL'?0.85:role==='TE'?0.88:role==='DB'||role==='S'?(netHost()?1:1.03):role==='LB'?0.97:1)*(aiSide(side)?1+0.03*Math.max(0,diffLvl()):1)*wxE().sp;
- f.acc=22+eff(pl,'spd')*1.2;if(arc()&&arc().turbo){f.spd*=1.12;f.acc*=1.15;}
+ const coS=side==='O'?coStars(team,'oc'):coStars(team,'dc'),coX=side==='O'?(role==='RB'||role==='QB'?coBon(team,'oc','POWER RUN')*0.08:0):(role==='DL'?coBon(team,'dc','BLITZ')*0.1:0);
+ f.spd=(4.9+clamp(eff(pl,'spd')+Math.min(adj,1.2)+(mine?(M.pressU||0):(M.pressO||0))+coS*0.05+coX,1,11)*0.55)*(role==='OL'||role==='DL'?0.85:role==='TE'?0.88:role==='DB'||role==='S'?(netHost()?1:1.03):role==='LB'?0.97:1)*(aiSide(side)?1+0.03*Math.max(0,diffLvl()):1)*wxE().sp;
+ f.acc=(22+eff(pl,'spd')*1.2)*(side==='D'&&(role==='DL'||role==='LB')?1+0.04*coBon(team,'dc','RUN STOP'):1);f.coTk=side==='D'?coBon(team,'dc','RUN STOP'):0;if(arc()&&arc().turbo){f.spd*=1.12;f.acc*=1.15;}
  return f;
 }
 const RT={
@@ -5909,7 +5962,7 @@ function tickF(f,dt){
  if(f.side==='O'&&f.vx*f.vx+f.vy*f.vy>16)f.runT=(f.runT||0)+dt;   // sprint time this play (for fatigue)
  if(f.down>0&&f!==M.carrier)f.down-=dt;
  if(f.jk>0)f.jk-=dt;if(f.jump>0)f.jump-=dt;if(f.reach>0)f.reach-=dt;if(f.oneh>0)f.oneh-=dt;if(f.hurdle>0)f.hurdle-=dt;if(f.jkc>0)f.jkc-=dt;if(f.shed>0)f.shed-=dt;if(f.slow>0)f.slow-=dt;if(f.throwT>0)f.throwT-=dt;
- if(f.eng){f.engT-=dt*(M.qbRoll&&!M.thrown?SCR_SHED:1);if(f.engT<=0||f.eng.stun>0){if(f.eng.blk===f)f.eng.blk=null;f.eng=null;f.shed=0.55;}}   /* short window before a lineman can pick him up again */
+ if(f.eng){f.engT-=dt*(M.qbRoll&&!M.thrown?SCR_SHED:1)*(1+0.1*(f.coTk||0));if(f.engT<=0||f.eng.stun>0){if(f.eng.blk===f)f.eng.blk=null;f.eng=null;f.shed=0.55;}}   /* short window before a lineman can pick him up again */
  const sp=Math.hypot(f.vx,f.vy);f.t+=dt*(0.35+sp*0.17);f.mv=sp>0.6;
  if(Math.abs(f.vx)>0.35)f.face=f.vx>0?1:-1;
 }
@@ -5940,7 +5993,7 @@ function startMatch(g,uAway){applyCustomTeam();
  const wxTxt=(M.wx==='dome'?'INDOORS':M.wx==='snow'?'SNOW':M.wx==='rain'?'RAIN':'CLEAR SKIES')+(wxNote()?' · '+wxNote():'')+(Math.abs(M.wind||0)>=12?' · WINDY: DEEP BALLS DRIFT':'');
  const UR=teamRatings(L.user),OR=teamRatings(op);
  ovMsg(lab,`<div class="row ctr" style="gap:14px;align-items:center;margin:2px 0 6px"><div class="col" style="align-items:center;gap:4px">${avatar(null,L.user,3,!home)}<span style="${fitS(teamName(L.user),10,190)}">${esc(teamName(L.user).toUpperCase())}</span><span>${stars(UR.offS,'o xs')} ${stars(UR.defS,'d xs')}</span></div><span class="s16">${home?'VS':'AT'}</span><div class="col" style="align-items:center;gap:4px">${avatar(null,op,3,home)}<span style="${fitS(T(op).name,10,190)}">${esc(T(op).name.toUpperCase())}</span><span>${stars(OR.offS,'o xs')} ${stars(OR.defS,'d xs')}</span></div></div>
-  ${M.night?'<div class="cyt">'+M.night+' · UNDER THE LIGHTS</div>':''}${M.rivalry?'<div class="rdt blink">🔥 '+rivLevel(M.rivalry.h)+' GAME · SERIES '+M.rivalry.wa+'-'+M.rivalry.wb+' · RIVALRY CROWD</div>':M.rival?'<div class="yl blink">'+(L.phase==='PO'?'PLAYOFFS':T(g.h).di===T(g.a).di?'DIVISION RIVALRY':'HOME CROWD')+' · STADIUM PULSE</div>':''}<div class="s7">${wxTxt}${M.wind?' · WIND '+Math.abs(M.wind)+' MPH':''} · ${esc(abbr(op))} PLAYBOOK: ${teamStyle(op)}</div>
+  ${M.night?'<div class="cyt">'+M.night+' · UNDER THE LIGHTS</div>':''}${(()=>{const o=coSch(L.oc),d=coSch(L.dc);return o||d?'<div class="s7">'+[o?'OC: '+o.n+' '+'★'.repeat(o.s):'',d?'DC: '+d.n+' '+'★'.repeat(d.s):''].filter(Boolean).join(' · ')+'</div>':'';})()}${M.rivalry?'<div class="rdt blink">🔥 '+rivLevel(M.rivalry.h)+' GAME · SERIES '+M.rivalry.wa+'-'+M.rivalry.wb+' · RIVALRY CROWD</div>':M.rival?'<div class="yl blink">'+(L.phase==='PO'?'PLAYOFFS':T(g.h).di===T(g.a).di?'DIVISION RIVALRY':'HOME CROWD')+' · STADIUM PULSE</div>':''}<div class="s7">${wxTxt}${M.wind?' · WIND '+Math.abs(M.wind)+' MPH':''} · ${esc(abbr(op))} PLAYBOOK: ${teamStyle(op)}</div>
   <div class="yl">COIN TOSS: ${weRecv?'YOU RECEIVE THE KICKOFF':esc(T(op).name.toUpperCase())+' RECEIVE'}</div>`,[['KICK OFF',()=>preTalk(()=>kickoffTo(M.firstRecv)),'y']]);
  crowd(M.rivalry?2.4:1.6,M.rivalry?.12:.08);
 }
@@ -6082,7 +6135,7 @@ function finishMatch(){if(M&&M.netSim){const R=M.sc.slice(),op=M.op,u=L.user;M=n
 function simRest(){
  const ql=L.settings.qlen,rem=M.qtr<=4?(4-M.qtr)*ql+Math.max(0,M.clock):0,f=rem/(4*ql);M.simmed=true;M.played=clamp(1-f,0,1);   /* coins and pass XP pay for the part that was played */
  const H=teamRatings(L.user),O=teamRatings(M.op);
- M.sc[0]+=simPts(H.off,O.def,M.home,f);M.sc[1]+=simPts(O.off,H.def,!M.home,f);   // simulate only the drives that are left
+ M.sc[0]+=simPts(H.off,O.def,M.home,f,coSimMods(L.user,M.op));M.sc[1]+=simPts(O.off,H.def,!M.home,f,coSimMods(M.op,L.user));   // simulate only the drives that are left
  if(M.sc[0]===M.sc[1]&&(L.phase==='PO'||Math.random()<.85)){if(Math.random()<0.5+(H.ovr-O.ovr)/200)M.sc[0]+=3;else M.sc[1]+=3;}
  for(const id of starterSet(L.user)){const s=M.ps[id]||(M.ps[id]={xp:0});s.xp+=Math.round(10*f);}
  M.O=[];M.D=[];M.ov=null;gameOver();
@@ -6105,7 +6158,7 @@ function deepKick(){if(netHost()){if(Math.random()<0.38)return oppDrive(25,[abbr
 /* onside on any kickoff: before the 4th quarter, when you aren't behind, nobody expects it (better odds) */
 function onsSurp(us){const me=M.sc[us],th=M.sc[1-us];return M.qtr<4&&me>=th;}
 function onsideKick(){
- const K=M.dep.K[0],p=clamp(0.13+effK(K,'kac')*0.013+(M.sc[0]<M.sc[1]?0:-0.03)+(onsSurp(0)?0.2:0),0.1,0.48),got=Math.random()<p,spot=ri(54,58);
+ const K=M.dep.K[0],p=clamp(0.13+effK(K,'kac')*0.013+(M.sc[0]<M.sc[1]?0:-0.03)+(onsSurp(0)?0.2:0)+coBon(L.user,'oc','TRICKSTER')*0.02,0.1,0.55),got=Math.random()<p,spot=ri(54,58);
  M.clock=Math.max(0,M.clock-4);sfx('kick');
  if(got){const rec=pick([M.dep.WR[0],M.dep.WR[1],M.dep.TE[0],M.dep.DB[0],M.dep.LB[0]].filter(Boolean));xpG(rec,10);boom();M.shake=2;
   return ovMsg('ONSIDE KICK',`<span class="grt s12">RECOVERED!</span><br>${rec?nm(rec)+' FALLS ON IT':abbr(L.user)+' RECOVER'} AT ${spotTxt(spot)}`,[['TAKE THE BALL',()=>startDrive(spot,'ONSIDE RECOVERY!'),'y']]);}
@@ -6190,7 +6243,7 @@ function timeout(){if(M.to<=0||!(M.runoff>0)||M.clock<=0||M.phase!=='pre')return
 function passY(e){return Math.round(clamp(Math.random()<0.3?ri(1,7):3.5+(-Math.log(Math.random()))*(8+e*8),-1,70));}
 function runY(e){return Math.round(clamp(4+gauss()*3.3+e*5+(Math.random()<0.05?(-Math.log(Math.random()))*14:0),-5,75));}
 function simOppDrive(s0){
- const op=M.op,od=M.odep,R=teamRatings(op),U=teamRatings(L.user);
+ const op=M.op,od=M.odep,R=teamRatings(op),U=teamRatings(L.user),CM=coSimMods(op,L.user);
  const edge=clamp((R.off-U.def-8)/100+diffLvl()*0.1+(L.settings.diff===4?0.08:0),-0.4,0.55),ql=L.settings.qlen,lines=[];   // hard: opponents drive and score much more
  let s=s0,down=1,togo=Math.min(10,100-s),q=M.qtr,clk=M.clock,n=0,res=null,landX=0,head='',sc0=M.sc[0],sc1=M.sc[1];
  const QB=od.QB[0],RB=od.RB[0],TG=[od.WR[0],od.WR[0],od.WR[1],od.TE[0],RB].filter(Boolean),K=od.K[0],STY=STYLES[teamStyle(op)];
@@ -6211,20 +6264,20 @@ function simOppDrive(s0){
    if(!desp&&fd<=54){tryFG();break;}
    if(!desp&&!(togo<=2&&s>=40&&s<=72&&Math.random()<0.5)){const dist=Math.round(clamp(40+gauss()*5+attr(od.K[0],'str')*0.6,28,62));let land=s+dist,tb='';if(land>=100){land=80;tb=' · TOUCHBACK';}push(abbr(op)+' PUNTS '+dist+' YDS'+tb,null);clk-=8;res='punt';landX=tb?0:110-land;head='PUNT';s=land;break;}
   }
-  const pass=Math.random()<(down===3&&togo>4?0.82:hurry?0.8:clamp((down===1?0.48:0.55)+STY.pass,0.25,0.8));
+  const pass=Math.random()<(down===3&&togo>4?0.82:hurry?0.8:clamp((down===1?0.48:0.55)+STY.pass+CM.pr,0.25,0.8));
   let y=0,t='',cls='',ro=hurry?14:30;
   if(pass){
-   const r=Math.random(),sk=clamp(0.065-edge*0.09,0.02,0.13),ip=clamp(0.027-edge*0.045,0.008,0.065),cp=clamp(0.64+edge*0.6+STY.cp,0.42,0.86);
-   if(r<sk){y=-ri(3,9);const d=pd('sack');credit(d,'sck',10);credit(d,'tkl',0);t=nmo(QB)+' SACKED BY '+nmd(d)+' ('+y+')';cls='good';}
+   const r=Math.random(),sk=clamp(0.065-edge*0.09+CM.sk,0.02,0.16),ip=clamp(0.027-edge*0.045+CM.ip,0.005,0.075),cp=clamp(0.64+edge*0.6+STY.cp+CM.cp,0.4,0.9);
+   if(r<sk){y=-ri(3,9);const d=pd('sack');credit(d,'sck',10);credit(d,'tkl',0);t=nmo(QB)+' SACKED BY '+nmd(d)+' ('+y+')'+(CM.sk>0&&Math.random()<0.5?' · BLITZ!':'');cls='good';}
    else if(r<sk+ip){const d=pd('int');credit(d,'dint',14);t='INTERCEPTED! '+nmd(d)+' PICKS OFF '+nmo(QB);s=Math.min(99,s+ri(5,25));
     if(Math.random()<0.06){res='pick6';head='PICK SIX!';push(t+' · TOUCHDOWN!',()=>{M.sc[0]+=6;M.ts.td++;M.p6=true;},'good');}
     else{const ret=ri(0,18);s=Math.max(1,s-ret);res='int';head='INTERCEPTION!';push(t+(ret?' · RETURNED '+ret+' YDS':''),null,'good');}
     clk-=6;break;}
-   else if(r<sk+ip+cp){y=Math.round(clamp(passY(edge)*(1+STY.deep),-1,75));const w=pick(TG);t=nmo(QB)+' TO '+nmo(w)+' FOR '+y;if(s+y<100)credit(pd('tkl'),'tkl',3);}
+   else if(r<sk+ip+cp){y=Math.round(clamp(passY(edge)*(1+STY.deep)*CM.py,-1,80));const w=pick(TG);t=nmo(QB)+' TO '+nmo(w)+' FOR '+y;if(s+y<100)credit(pd('tkl'),'tkl',3);}
    else{const d=pd('int');t=nmo(QB)+' INCOMPLETE'+(d&&Math.random()<0.3?' · BROKEN UP BY '+nm(d):'');ro=6;}
   }else{
-   if(Math.random()<clamp(0.014-edge*0.02,0.004,0.03)){const d=pd('tkl');credit(d,'tkl',5);s+=ri(0,4);res='fum';head='FUMBLE RECOVERED!';push('FUMBLE! '+nmd(d)+' FORCES IT · '+abbr(L.user)+' RECOVER!',null,'good');clk-=6;break;}
-   y=runY(edge+(STY.run||0)*0.06);const ball=Math.random()<0.86?RB:QB;t=nmo(ball)+' RUN FOR '+y;if(s+y<100)credit(pd('tkl'),'tkl',3);
+   if(Math.random()<clamp(0.014-edge*0.02,0.004,0.03)*CM.fum){const d=pd('tkl');credit(d,'tkl',5);s+=ri(0,4);res='fum';head='FUMBLE RECOVERED!';push('FUMBLE! '+nmd(d)+' FORCES IT · '+abbr(L.user)+' RECOVER!',null,'good');clk-=6;break;}
+   y=runY(edge+(STY.run||0)*0.06+CM.run);const ball=Math.random()<0.86?RB:QB;t=nmo(ball)+' RUN FOR '+y;if(s+y<100)credit(pd('tkl'),'tkl',3);
   }
   s+=y;clk-=ro;
   if(s>=100){s=100;const g2=Math.random()<0.95;push(t+' · TOUCHDOWN!',()=>{M.sc[1]+=6;},'bad');push('EXTRA POINT '+(g2?'IS GOOD':'NO GOOD'),g2?()=>{M.sc[1]+=1;}:null,g2?'':'good');res='td';head=abbr(op)+' TOUCHDOWN';sc1+=g2?7:6;break;}
@@ -6569,7 +6622,7 @@ function aiRun(c,dt){
 function simUserDrive(x0,pre){
  if(M.def)endDefDrive();
  M.O=[];M.D=[];M.carrier=null;M.ball=null;M.aim=null;M.play=null;M.loose=null;M.fum=null;M.celeb=null;M.dpick=false;
- const op=M.op,ud=M.dep,U=teamRatings(L.user),R=teamRatings(op);
+ const op=M.op,ud=M.dep,U=teamRatings(L.user),R=teamRatings(op),CM=coSimMods(L.user,op);
  const edge=clamp((U.off-R.def-8)/100-diffLvl()*0.1-(L.settings.diff===4?0.08:0),-0.55,0.45),ql=L.settings.qlen,lines=[];
  let s=clamp(Math.round(x0-10),1,99),down=1,togo=Math.min(10,100-s),q=M.qtr,clk=M.clock,n=0,res=null,head='',land=0,sc0=M.sc[0],sc1=M.sc[1];
  const s0=s,QB=ud.QB[0],RB=ud.RB[0],TG=[ud.WR[0],ud.WR[0],ud.WR[1],ud.TE[0],RB].filter(Boolean),K=ud.K[0],STY=STYLES[teamStyle(L.user)]||STYLES.BALANCED;
@@ -6586,18 +6639,19 @@ function simUserDrive(x0,pre){
   const hurry=(q===2||q>=4)&&clk<120&&(q===2||lead<=0);
   if(down===4){const fd=100-s+17,desp=q>=4&&lead<0&&clk<240;
    if(!desp&&fd<=Math.min(54,44+effK(K,'str')*3.1)){tryFG();break;}
+   if(!desp&&CM.fake&&togo<=8&&Math.random()<CM.fake){const g=Math.min(ri(togo,togo+14),100-s);s+=g;down=1;togo=Math.min(10,100-s);clk-=20;push('FAKE PUNT! ('+CM.oN+') · '+g+' YDS · 1ST DOWN',null,'good');if(s>=100){M.ts.td++;push('TOUCHDOWN!',()=>{M.sc[0]+=7;},'good');res='td';head='TOUCHDOWN!';sc0+=7;break;}continue;}
    if(!desp&&!(togo<=2&&s>=40&&s<=72&&Math.random()<0.5)){const dist=Math.round(clamp(38+effK(K,'str')*1.5+gauss()*5,25,66));land=s+dist;let tb='';if(land>=100){land=100;tb=' · TOUCHBACK';}push(abbr(L.user)+' PUNTS '+dist+' YDS'+tb,null,'dim');clk-=8;res='punt';head='PUNT';break;}}
-  const pass=Math.random()<(down===3&&togo>4?0.82:hurry?0.8:clamp((down===1?0.48:0.55)+STY.pass,0.25,0.8));
+  const pass=Math.random()<(down===3&&togo>4?0.82:hurry?0.8:clamp((down===1?0.48:0.55)+STY.pass+CM.pr,0.25,0.8));
   let y=0,t='',cls='',ro=hurry?14:30;
-  if(pass){const r=Math.random(),sk=clamp(0.065-edge*0.09,0.02,0.13),ip=clamp(0.027-edge*0.045,0.008,0.065),cp=clamp(0.64+edge*0.6+STY.cp,0.42,0.86);
+  if(pass){const r=Math.random(),sk=clamp(0.065-edge*0.09+CM.sk,0.02,0.16),ip=clamp(0.027-edge*0.045+CM.ip,0.005,0.075),cp=clamp(0.64+edge*0.6+STY.cp+CM.cp,0.4,0.9);
    cr(QB,'att',1);M.ts.att++;
    if(r<sk){y=-ri(3,9);cr(QB,'sacked',1);t=nmo(QB)+' SACKED ('+y+')';cls='bad';M.ts.att--;cr(QB,'att',-1);}
    else if(r<sk+ip){cr(QB,'pint',1);M.ts.to++;t='INTERCEPTED! '+nmo(QB)+' IS PICKED OFF';res='int';head='INTERCEPTED';const ret=ri(0,18);land=Math.min(99,s+ri(5,25));land=Math.max(1,land-ret);push(t,null,'bad');clk-=6;break;}
-   else if(r<sk+ip+cp){y=Math.round(clamp(passY(edge)*(1+STY.deep),-1,75));const w=pick(TG);const g=Math.min(y,100-s);cr(QB,'cmp',1);cr(QB,'pyd',g);cr(w,'rec',1);cr(w,'wyd',g);M.ts.cmp++;M.ts.pyd+=g;xpG(QB,1+g*0.2);xpG(w,3+g*0.25);t=nmo(QB)+' TO '+nmo(w)+' FOR '+y;
+   else if(r<sk+ip+cp){y=Math.round(clamp(passY(edge)*(1+STY.deep)*CM.py,-1,80));const w=pick(TG);const g=Math.min(y,100-s);cr(QB,'cmp',1);cr(QB,'pyd',g);cr(w,'rec',1);cr(w,'wyd',g);M.ts.cmp++;M.ts.pyd+=g;xpG(QB,1+g*0.2);xpG(w,3+g*0.25);t=nmo(QB)+' TO '+nmo(w)+' FOR '+y;
     if(s+y>=100){cr(QB,'ptd',1);cr(w,'wtd',1);xpG(QB,12);xpG(w,15);}cls='';}
    else{t=nmo(QB)+' INCOMPLETE';ro=6;}}
-  else{if(Math.random()<clamp(0.014-edge*0.02,0.004,0.03)){cr(RB,'fum',1);M.ts.to++;res='fum';head='FUMBLE';land=Math.min(99,s+ri(0,4));push('FUMBLE! '+abbr(op)+' RECOVER',null,'bad');clk-=6;break;}
-   y=runY(edge+(STY.run||0)*0.06);const ball=Math.random()<0.86?RB:QB,g=Math.min(y,100-s);cr(ball,'car',1);cr(ball,'ryd',g);M.ts.ryd+=g;xpG(ball,1+Math.max(0,g)*0.35);t=nmo(ball)+' RUN FOR '+y;if(s+y>=100){cr(ball,'rtd',1);xpG(ball,15);}}
+  else{if(Math.random()<clamp(0.014-edge*0.02,0.004,0.03)*CM.fum){cr(RB,'fum',1);M.ts.to++;res='fum';head='FUMBLE';land=Math.min(99,s+ri(0,4));push('FUMBLE! '+abbr(op)+' RECOVER',null,'bad');clk-=6;break;}
+   y=runY(edge+(STY.run||0)*0.06+CM.run);const ball=Math.random()<0.86?RB:QB,g=Math.min(y,100-s);cr(ball,'car',1);cr(ball,'ryd',g);M.ts.ryd+=g;xpG(ball,1+Math.max(0,g)*0.35);t=nmo(ball)+' RUN FOR '+y;if(s+y>=100){cr(ball,'rtd',1);xpG(ball,15);}}
   s+=y;clk-=ro;
   if(s>=100){s=100;const g2=Math.random()<0.95;M.ts.td++;push(t+' · TOUCHDOWN!',()=>{M.sc[0]+=6;},'good');push('EXTRA POINT '+(g2?'IS GOOD':'NO GOOD'),g2?()=>{M.sc[0]+=1;}:null,g2?'good':'bad');res='td';head='TOUCHDOWN!';sc0+=g2?7:6;break;}
   if(s<=0){s=0;push(t+' · SAFETY!',()=>{M.sc[1]+=2;},'bad');res='safety';head='SAFETY';break;}
@@ -6662,7 +6716,7 @@ function centerOL(d){try{const t=offT(),st=d.OL||[];const c=rosterOf(t).filter(p
 /* fake punt / fake field goal: one per game. The defense lined up for a kick, so most of the
    time they're caught flat-footed (late off the line, slower to react); sometimes they smell it. */
 function fakeSnap(){if(!M.fake)return;const k=M.fake;M.fake=null;M.fakeUsed=true;
- const long=Math.max(0,(M.fdX-M.ballOn)-4),seen=Math.random()<clamp(0.25+long*0.03+diffLvl()*0.03,0.2,0.55);
+ const long=Math.max(0,(M.fdX-M.ballOn)-4),seen=Math.random()<clamp(0.25+long*0.03+diffLvl()*0.03-coO('TRICKSTER')*0.04,0.05,0.55);
  if(seen){banner(k==='punt'?'FAKE PUNT!':'FAKE FIELD GOAL!',"THEY SAW IT COMING",'#ff8a8a',1.2);return;}
  banner(k==='punt'?'FAKE PUNT!':'FAKE FIELD GOAL!','THE DEFENSE IS FOOLED','#ffe94a',1.2);
  for(const f of M.D){f.stun=Math.max(f.stun||0,f.role==='DL'?0.35:0.6);f.spd*=0.88;f.acc*=0.7;}}
@@ -6676,8 +6730,8 @@ function setupPlay(){
  const c1=mkF(od.DB[0],'D','DB',los+rnd(1.6,6),w1.y),c2=mkF(od.DB[1],'D','DB',los+rnd(1.6,6),w2.y),sf=mkF(od.DB[2],'D','S',Math.min(119,los+rnd(13,17)),by+rnd(-4,4));
  c1.man=w1;c2.man=w2;lb[1].man=te;lb[0].man=rb;
  {const r=Math.random();sf.help=r<0.3?w1:r<0.6?w2:r<0.85?te:null;}   /* the safety helps one receiver per play (or sits deep middle), so no single receiver is doubled every snap */
- if(Math.random()<0.10+diffLvl()*0.08+(xd()?0.18:0))lb[0].blitz=true;
- for(const f of[c1,c2,lb[0],lb[1],sf])f.acc=(10+A(f,'cov')*1.3)*(xd()?1.35:1);
+ if(Math.random()<0.10+diffLvl()*0.08+(xd()?0.18:0)+coD('BLITZ')*0.04)lb[0].blitz=true;
+ for(const f of[c1,c2,lb[0],lb[1],sf])f.acc=(10+A(f,'cov')*1.3)*(xd()?1.35:1)*(1+0.05*coD('LOCKDOWN'));
  M.O=[...ol,te,w1,w2,rb,qb];M.D=[...dl,...lb,c1,c2,sf];
  M.trick=null;M.hrUsed=false;M.ohrUsed=false;M.hrOpen=false;M.hrK=null;M.helmets=null;M.qb=qb;M.rb=rb;M.w1=w1;M.w2=w2;M.te=te;M.runVar=null;M.celeb=null;M.dpick=false;M.loose=null;M.fum=null;M.big=null;M.qbDraw=false;
  // default look: a pass play from your team's playbook (call another from PLAYBOOK)
@@ -6788,7 +6842,7 @@ function aimInfo(a){
  // Max placement error (yd). The ring drawn in the preview is exactly this radius,
  // and the real throw can never land outside it.
  const accMul=1.5-0.09*(clamp(acc,1,11)-1);               // acc 1 -> 1.5x, acc 11 -> 0.6x
- const err=(PASS.ERR_BASE+PASS.ERR_PER_YD*tm.d)*accMul*press*moving*(bullet?PASS.BUL_ERR:1)*(M.def?(1-0.12*diffLvl())*(xo()?0.6:1):1+0.2*Math.max(0,diffLvl()))*(M.aimShake>0?1.9:1)*wxE().err*(tm.d>18?1+Math.min(25,Math.abs(M.wind||0))*0.012:1);
+ const err=(PASS.ERR_BASE+PASS.ERR_PER_YD*tm.d)*accMul*press*moving*(bullet?PASS.BUL_ERR:1)*(M.def?(1-0.12*diffLvl())*(xo()?0.6:1):1+0.2*Math.max(0,diffLvl()))*(M.aimShake>0?1.9:1)*wxE().err*(tm.d>18?1+Math.min(25,Math.abs(M.wind||0))*0.012:1)*(1-coO('AIR RAID')*(tm.d>18?0.05:0.035));
  const F=makeFlight(x0,y0,PASS.REL_Z,tx,ty,PASS.CATCH_Z,tm.T,bullet?PASS.G:PASS.G_LOB);
  return{tx,ty,x0,y0,d:tm.d,v:tm.v,T:tm.T,p:tm.p,maxR:tm.maxR,run,err,press,moving,pull,str,acc,bullet,F};
 }
@@ -6970,18 +7024,18 @@ function resolveContact(b,bp,p){
  if(o&&(o.stun>0||(o.down>0&&!(o.dive>0))))return;   // knocked down before the ball arrived
  if(o&&!d){
   const cat=A(o,'cat');
-  const pc=clamp(0.86+0.012*(cat-1)+0.08*oh.s-(oh.h===2?0.04:0)-(b.tip?0.08:0)-(b.bullet&&b.t<0.45?0.05:0)-wxE().cat,0.6,0.99);
+  const pc=clamp(0.86+0.012*(cat-1)+0.08*oh.s-(oh.h===2?0.04:0)-(b.tip?0.08:0)-(b.bullet&&b.t<0.45?0.05:0)-wxE().cat+coO('WEST COAST')*0.012,0.6,0.99);
   if(R()<pc){if(!oneHand(o,oh,false)&&oh.h===2){pop('LEAPING CATCH!',o.x,o.y,'#ffe94a');M.leap=true;}return doCatch(o,bp);}
   o.tried=true;
   if(!b.tip&&R()<0.35){tipBall(b,bp,o);return;}
   b.done=true;M.ball=null;looseFrom(b,bp,1);return endPlay('inc',M.los,M.ballY,'DROPPED!');
  }
  if(o&&d){
-  const sr=oh.s+0.04*(A(o,'cat')-6)+(b.tip?-0.05:0)+(xo()?0.1:0),sd=dh.s+0.04*(A(d,'cov')-6)+(xd()&&!userCtl(d)?0.16:0),noise=(R()-0.5)*0.24;
+  const sr=oh.s+0.04*(A(o,'cat')-6)+(b.tip?-0.05:0)+(xo()?0.1:0)+coO('WEST COAST')*0.02,sd=dh.s+0.04*(A(d,'cov')-6)+(xd()&&!userCtl(d)?0.16:0)+coD('LOCKDOWN')*0.02,noise=(R()-0.5)*0.24;
   const want=defAct(d);
   if(sr+noise>sd+(want==='swat'?0.24:want==='catch'?0.05:userCtl(d)?0.12:0)){if(!oneHand(o,oh,true)){pop(oh.h===2?'LEAPING CATCH!':'CONTESTED CATCH!',o.x,o.y,'#ffe94a');if(oh.h===2)M.leap=true;}return doCatch(o,bp);}
   o.tried=true;d.tried=true;
-  if(want!=='swat'&&dh.s>(want==='catch'?0.25:0.45)&&R()<(0.5+0.03*(A(d,'cov')-6)+(want==='catch'?0.32:userCtl(d)?(netHost()?0.08:0.25):0))*arcM('int'))return passPick(b,d);   /* online: a defender your friend steers gets a much smaller pick bonus (picks were too easy) */
+  if(want!=='swat'&&dh.s>(want==='catch'?0.25:0.45)&&R()<(0.5+0.03*(A(d,'cov')-6)+(want==='catch'?0.32:userCtl(d)?(netHost()?0.08:0.25):0))*arcM('int')*(1+coD('BALLHAWK')*0.06))return passPick(b,d);   /* online: a defender your friend steers gets a much smaller pick bonus (picks were too easy) */
   if(!b.tip&&R()<(want==='swat'?0.2:0.45)){tipBall(b,bp,d);o.tried=true;return;}
   if(want==='swat')pop('SWATTED!',d.x,d.y,'#ff8a8a');
   creditD(d,'pbu',3);b.done=true;M.ball=null;looseFrom(b,bp,1);return endPlay('inc',M.los,M.ballY,'BROKEN UP!');
@@ -7441,7 +7495,7 @@ function tackleAttempt(d,c){
  // HIT STICK: defensive backs sometimes lay the runner out (10%); 30% of those knock the ball loose.
  const stick=(d.role==='DB'||d.role==='S'||d.role==='LB')&&Math.random()<0.10*arcM('hit');   // linebackers too, on anyone (QB scrambles included)
  if(stick){M.shake=10;sfx('hit');pop('HIT STICK!',c.x,c.y,'#ff5c5c');if(Math.random()<0.5)popHelmet(c,c.x>=d.x?1:-1);c.vx*=0.2;c.vy*=0.2;}
- const fumP=(stick?0.30:clamp(0.04*(1.25-str*0.05),0.025,0.055))*arcM('fum')*wxE().fum;   // ~4% on a normal tackle
+ const fumP=(stick?0.30:clamp(0.04*(1.25-str*0.05),0.025,0.055))*arcM('fum')*wxE().fum*(1+coD('BALLHAWK')*0.08)*(1-coO('POWER RUN')*0.07);   // ~4% on a normal tackle
  if(Math.random()<fumP){M.ts.to++;cr(c.pl,'fum',1);c.down=1;sfx('bad');looseBall(c.x+0.3,c.y,1.1,c.vx*0.5+rnd(-2,3),rnd(-4,4),rnd(4,7));pop('FUMBLE!',c.x,c.y,'#ff8a8a');return startFumble(c,'FUMBLE!');}
  c.down=1;M.shake=4;sfx('hit');creditD(d,'tkl',3);endPlay('tackle',c.x+0.4,c.y);
 }
@@ -7626,6 +7680,7 @@ function drawReplay(){
  const mix=(a,b)=>a+(b-a)*u;M.cam=mix(f0.cam,f1.cam);
  drawField();
  const same=f0.ps.length===f1.ps.length,list=f0.ps.map((a,k)=>{const b=same?f1.ps[k]:a;return{x:mix(a.x,b.x),y:mix(a.y,b.y),jy:Math.round(mix(a.jy,b.jy)),lk:a.lk,star:a.star,dn:u<0.5?a.dn:b.dn,o:u<0.5?a.o:b.o};}).sort((a,b)=>a.y-b.y);
+ if(M.wx==='snow'){snowAccum();snowPrints(false);}
  drawBench();
  for(const st of list)drawPS(st);
  if(M.night)nightFX();
@@ -7739,10 +7794,13 @@ function nightCanvases(dome){
  const C={dome};
  {const[c,g]=mk(CW,CH-ST);const v=g.createRadialGradient(CW/2,(FT+FB)/2-ST,120,CW/2,(FT+FB)/2-ST,420);v.addColorStop(0,'#ffffff');v.addColorStop(0.6,'#f2f4ff');v.addColorStop(1,dome?'#9aa2c4':'#59639a');g.fillStyle=v;g.fillRect(0,0,CW,CH-ST);C.vig=c;}
  {const H=FB-FT+4,[c,g]=mk(CW,H);for(const[x,y]of[[110,10],[530,10],[110,H-8],[530,H-8]]){const r=g.createRadialGradient(x,y,6,x,y,230);r.addColorStop(0,'rgba(255,250,232,.22)');r.addColorStop(0.5,'rgba(255,250,232,.07)');r.addColorStop(1,'rgba(255,248,225,0)');g.fillStyle=r;g.fillRect(0,0,CW,H);}C.pools=c;}
- {const H=FT+60,[c,g]=mk(CW,H);for(const x of[70,200,440,570]){const gb=g.createLinearGradient(0,ST+6,0,H);gb.addColorStop(0,'rgba(255,245,210,.07)');gb.addColorStop(0.55,'rgba(255,245,210,.015)');gb.addColorStop(1,'rgba(255,245,210,0)');g.fillStyle=gb;
-   g.beginPath();g.moveTo(x-10,ST+6);g.lineTo(x+10,ST+6);g.lineTo(x+46,H);g.lineTo(x-46,H);g.closePath();g.fill();}C.beams=c;}
- {const[c,g]=mk(CW,ST+16);for(const x of[70,200,440,570]){g.fillStyle='rgba(255,250,220,.28)';g.beginPath();g.ellipse(x,ST+4,30,10,0,0,Math.PI*2);g.fill();
-   g.fillStyle='#2a2e3c';g.fillRect(x-14,ST,28,6);g.fillStyle='#fffbe0';for(let i=0;i<6;i++)g.fillRect(x-12+i*4,ST+1,3,4);}C.lamps=c;}
+ /* floodlight gantry: a dark steel frame with two rows of lamps on two legs, sitting on the upper-deck roof */
+ {const[c,g]=mk(30,12);g.fillStyle='#14161f';g.fillRect(9,7,1,5);g.fillRect(20,7,1,5);g.fillRect(1,0,28,8);g.fillStyle='#3c4258';g.fillRect(1,0,28,1);g.fillStyle='#262a38';g.fillRect(1,7,28,1);
+   for(let r=0;r<2;r++)for(let i=0;i<6;i++){const x=2+i*4.5|0,y=1+r*3;g.fillStyle='#ffe9a8';g.fillRect(x,y,4,3);g.fillStyle='#fffdf2';g.fillRect(x,y,3,2);g.fillStyle='#ffffff';g.fillRect(x,y,1,1);}C.bank=c;}
+ /* its glow (added on top) and the long soft beam down onto the field */
+ {const[c,g]=mk(80,40);const r=g.createRadialGradient(40,8,2,40,8,34);r.addColorStop(0,'rgba(255,244,205,.32)');r.addColorStop(0.35,'rgba(255,240,195,.10)');r.addColorStop(1,'rgba(255,240,195,0)');g.fillStyle=r;g.fillRect(0,0,80,40);C.halo=c;}
+ {const H=FB,[c,g]=mk(200,H);const gb=g.createLinearGradient(0,6,0,H);gb.addColorStop(0,'rgba(255,245,215,.10)');gb.addColorStop(0.35,'rgba(255,245,215,.035)');gb.addColorStop(1,'rgba(255,245,215,0)');g.fillStyle=gb;
+   g.beginPath();g.moveTo(88,6);g.lineTo(112,6);g.lineTo(190,H);g.lineTo(10,H);g.closePath();g.fill();C.beam=c;}
  return NIGHTC=C;}
 function nightFX(){
  const dome=M.wx==='dome',N=nightCanvases(dome),e0=wx(0),e1=wx(120),lo=Math.max(0,Math.round(Math.min(e0,e1))),hi=Math.min(CW,Math.round(Math.max(e0,e1)));
@@ -7753,10 +7811,24 @@ function nightFX(){
  else g.fillRect(0,ST,CW,CH-ST);
  g.drawImage(N.vig,0,ST);                                                                          // vignette into darkness
  g.globalCompositeOperation='screen';if(hi>lo)g.drawImage(N.pools,lo,0,hi-lo,FB-FT+4,lo,FT-2,hi-lo,FB-FT+4);   // floodlight pools on the turf
- g.globalCompositeOperation='lighter';g.drawImage(N.beams,0,0);
- g.restore();g.drawImage(N.lamps,0,0);
+ /* four gantries per stand-width, scrolling with the crowd so they belong to the stadium */
+ const sox=-((((viewDir()<0?120-viewCam():viewCam())*PXY*0.6)%640+640)%640),banks=[];for(const bx of[80,240,400,560])for(const k of[0,640]){const x=Math.round(bx+sox+k);if(x>-60&&x<CW+60)banks.push(x);}
+ g.globalCompositeOperation='lighter';for(const x of banks){const tilt=(CW/2-x)*0.25;g.save();g.translate(x,0);g.transform(1,0,tilt/FB,1,0,0);g.drawImage(N.beam,-100,0);g.restore();}
+ g.restore();g.save();g.globalCompositeOperation='lighter';for(const x of banks)g.drawImage(N.halo,x-40,-2);g.restore();for(const x of banks)g.drawImage(N.bank,x-15,-2);
+ if(XMAS&&!dome)xmLights();
  for(let i=0;i<4;i++)if(Math.random()<0.4)rect(Math.random()*CW,ST+8+Math.random()*(FT-ST-26),2,2,'#ffffff');
 }
+/* Christmas string lights draped along the stands at night: two sagging strings that scroll with
+   the crowd, bulbs in red / green / gold / blue / white, softly twinkling */
+const XL_COL=['#ff3b3b','#3bdc6a','#ffd23b','#4aa8ff','#ffffff'];
+function xmLights(){const ox=-((((viewDir()<0?120-viewCam():viewCam())*PXY*0.6)%640+640)%640),span=24,base=14,sag=3,g=cx;
+ /* hooks every 24px under the upper-deck fascia, the wire sagging between them, a bulb every 6px */
+ const x0=((ox%span)+span)%span-span;
+ g.fillStyle='#090c12';for(let x=x0;x<=CW+span;x+=span)g.fillRect(Math.round(x),base-1,1,2);
+ for(let x=x0;x<=CW+span;x+=1){const f=(x-x0)%span/span,y=Math.round(base+Math.sin(f*Math.PI)*sag);g.fillRect(Math.round(x),y,1,1);}
+ for(let x=x0+3,i=0;x<=CW+span;x+=6,i++){const f=(x-x0)%span/span,y=Math.round(base+Math.sin(f*Math.PI)*sag)+1,xx=Math.round(x),id=Math.round((x-ox)/6),col=XL_COL[((id%5)+5)%5],tw=0.6+0.4*Math.sin(M.tt*2.6+id*1.7);
+  g.fillStyle='#090c12';g.fillRect(xx,y,2,1);g.fillStyle=col;g.fillRect(xx,y+1,2,2);g.fillStyle='rgba(255,255,255,'+(0.25+0.6*tw).toFixed(2)+')';g.fillRect(xx,y+1,1,1);
+  g.globalCompositeOperation='lighter';g.globalAlpha=0.22*tw;g.fillRect(xx-1,y,4,4);g.globalAlpha=1;g.globalCompositeOperation='source-over';}}
 function drawStands(){
  const beat=M.rival?(M.tt*1.82)%1:0,jump=M.rival&&beat<0.22;
  const fr=M.crowd[M.hype>0?Math.floor(M.tt*8)%2:jump?1:0],ox=-((((viewDir()<0?120-viewCam():viewCam())*PXY*0.6)%640+640)%640);cx.drawImage(fr,Math.round(ox),ST);cx.drawImage(fr,Math.round(ox)+640,ST);
@@ -8064,7 +8136,23 @@ function drawBench(){if(!BENCH_LIVE||!M||M.prac||!M.g)return;if(!M.bench||M.benc
   if(b.pl){const hop=cel!=null&&b.t===cel?Math.max(0,Math.sin(t*9+b.ph))*6:0,turn=Math.sin(t*0.35+b.ph)>0.92?-b.face:b.face;benchDraw(b,sx,wy(yRow[r]+(b.dy||0)/PYY),Math.round(hop),turn);continue;}
   const hop=cel!=null&&b.t===cel&&!b.coach?Math.max(0,Math.sin(t*9+b.ph))*6:0,turn=Math.sin(t*0.35+b.ph)>0.92?-b.face:b.face;
   drawPS({x:b.x,y:yRow[r]+(b.dy||0)/PYY,jy:Math.round(hop),lk:b.lk,o:{u:2,face:turn,shadow:!hop}});}}
+/* ---------- snow piling up + footprints ----------
+   In a snow game the field turns whiter as the game goes on (a light dusting at kickoff,
+   mostly white by the 4th quarter), and players leave footprints that fresh snow slowly covers. */
+function snowProg(){const ql=(L&&L.settings&&L.settings.qlen)||240;if(M.qtr>=5)return 1;return clamp(((M.qtr-1)*ql+(ql-Math.max(0,M.clock)))/(4*ql),0,1);}
+function snowAccum(){if(typeof snowFrost!=='function')return;const F=snowFrost(),a=0.1+0.42*snowProg(),e0=wx(0),e1=wx(120),lo=Math.max(0,Math.min(e0,e1)),hi=Math.min(CW,Math.max(e0,e1));if(hi<=lo)return;
+ const ox=Math.round(((-(viewCam()*PXY))%CW+CW)%CW);cx.save();cx.beginPath();cx.rect(lo,FT,hi-lo,FH);cx.clip();cx.globalAlpha=a;cx.drawImage(F,ox-CW,0);cx.drawImage(F,ox,0);cx.restore();}
+const FP_MAX=700,FP_LIFE=45;
+function snowPrints(rec){const sameDir=M.udir==null||M.dir===M.udir,ab=x=>sameDir?x:120-x;M.fp=M.fp||[];
+ if(rec&&M.phase==='live'&&!M.paused&&M.tt-(M.fpT||0)>0.1){M.fpT=M.tt;
+  for(const f of[...M.O,...M.D]){const X=ab(f.x);if(f._fpx!=null&&Math.hypot(X-f._fpx,f.y-f._fpy)>0.9){f._fpk=(f._fpk||0)^1;M.fp.push({x:X,y:f.y+(f._fpk?0.25:-0.25),t:M.tt});f._fpx=X;f._fpy=f.y;}else if(f._fpx==null){f._fpx=X;f._fpy=f.y;}}
+  if(M.fp.length>FP_MAX)M.fp.splice(0,M.fp.length-FP_MAX);}
+ const now=M.tt,cover=1-snowProg()*0.35;let cut=0;
+ for(const p of M.fp){const age=now-p.t;if(age>FP_LIFE){cut++;continue;}const sx=wx(ab(p.x)),sy=wy(p.y);if(sx<-4||sx>CW+4)continue;
+  cx.globalAlpha=0.85*(1-age/FP_LIFE)*cover;cx.fillStyle='#8396b6';cx.fillRect(sx-1,sy-1,3,1);cx.fillStyle='#4f5f7c';cx.fillRect(sx-1,sy,3,1);}
+ cx.globalAlpha=1;if(cut)M.fp.splice(0,cut);}
 function drawPlayers(){
+ if(M.wx==='snow'){snowAccum();snowPrints(true);}
  drawBench();
  const all=[...M.O,...M.D].sort((a,b)=>a.y-b.y),holder=curHolder();
  const ctl=M.def?(M.play==='intret'?M.carrier:M.ctl):M.play==='intret'||M.phase==='kick'?null:M.carrier&&M.carrier.side==='O'?M.carrier:(M.phase==='pre'||(M.phase==='live'&&M.play==='pass'&&!M.thrown))?M.qb:null;
@@ -8695,7 +8783,7 @@ function netKickoffAsk(){M.O=[];M.D=[];M.carrier=null;M.ball=null;
  netAsk(abbr(M.op)+' KICKOFF',`${netScoreLine()} · ${qLbl().toUpperCase()} ${clockTxt()}<br><span class="s7 dim">ONSIDE KICK: RECOVER IT AND YOU KEEP THE BALL NEAR MIDFIELD.</span>`,[
   ['KICK DEEP',()=>{M.netKO=true;try{ourReturn(false);}finally{if(M)M.netKO=false;}},M.sc[1]<M.sc[0]?'':'y'],
   ['ONSIDE KICK',netOnside,M.sc[1]<M.sc[0]?'y':'']],0);}
-function netOnside(){const K=M.odep.K[0],p=clamp(0.13+effK(K,'kac')*0.013+(M.sc[1]<M.sc[0]?0:-0.03)+(onsSurp(1)?0.2:0),0.1,0.48),got=Math.random()<p,spot=ri(54,58);
+function netOnside(){const K=M.odep.K[0],p=clamp(0.13+effK(K,'kac')*0.013+(M.sc[1]<M.sc[0]?0:-0.03)+(onsSurp(1)?0.2:0)+coBon(M.op,'oc','TRICKSTER')*0.02,0.1,0.55),got=Math.random()<p,spot=ri(54,58);
  M.clock=Math.max(0,M.clock-4);sfx('kick');
  if(got){sfx('bad');return olmPend({opp:spot-10,pre:['ONSIDE RECOVERY']}),ovMsg('ONSIDE KICK',`<span class="rdt s12">${abbr(M.op)} RECOVER!</span><br>THEY TAKE OVER NEAR MIDFIELD`,[['CONTINUE',()=>olmTo(spot-10,['ONSIDE RECOVERY']),'y']]);}
  boom();ovMsg('ONSIDE KICK',`<span class="grt s12">YOU RECOVER!</span><br>${abbr(L.user)} BALL AT ${spotTxt(120-spot)}`,[['TAKE THE BALL',()=>clockCheck(()=>startDrive(120-spot,'ONSIDE RECOVERY!')),'y']]);}
