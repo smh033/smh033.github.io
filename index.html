@@ -8433,7 +8433,7 @@ cv.addEventListener('pointermove',e=>{
  }
  ptr.x=p.x;ptr.y=p.y;ptr.moved=Math.max(ptr.moved,Math.hypot(p.x-ptr.sx,p.y-ptr.sy));
  ptr.hist.push({x:p.x,y:p.y,t:now});while(ptr.hist.length&&now-ptr.hist[0].t>130)ptr.hist.shift();
- if(M.input==='presnap'&&ptr.moved>=9){if(M.phase!=='pre'||M.ov||M.pb){M.input=null;}else if(M.trick){snap('pass');M.input=null;}else{snap('pass');if(M.phase==='live'){M.aim={sx:ptr.sx,sy:ptr.sy,cx:p.x,cy:p.y};M.input='aim';}else M.input=null;}}
+ if(M.input==='presnap'&&ptr.moved>=9){if(M.phase!=='pre'||M.ov||M.pb){M.input=null;}else if(M.trick){snap('pass');M.input=null;}else{snap('pass');/* online guest: the snap goes to the host and the play is still 'pre' here for a moment: keep aiming so the same pull-back throws */if(M.phase==='live'||(netGuest()&&M.phase==='pre')){M.aim={sx:ptr.sx,sy:ptr.sy,cx:p.x,cy:p.y};M.input='aim';}else M.input=null;}}
  if(M.aim){M.aim.cx=p.x;M.aim.cy=p.y;}
  if(M.kick&&M.kick.sw){M.kick.sw.cx=p.x;M.kick.sw.cy=p.y;}
  /* Do NOT steer continuously while dragging. Retro Bowl interprets the
