@@ -101,6 +101,12 @@ function ttHeadY(lk){if(!lk||lk.spr||!SKINS.img['tt-player'])return 40;if(lk.hel
 /* sideways offset from the feet to the middle of the new sprite's head (it isn't centred in its frame) */
 function ttHeadDX(lk,face){if(ttHeadY(lk)===40)return 0;const hp=ttHelmPts(),K=SKINS.list.find(x=>x.id==='tt-player')||{};if(!hp||!hp[0])return 0;
  const dw=30*(+K.scale||1)*skinFieldMul('tt-player',K,30,25)*2;return Math.round((face<0?-1:1)*(hp[0].x-15)*dw/30);}
+/* stars sit under the player's feet: the middle of his legs in the sprite frame (the frame isn't centred) */
+let TT_FX=null;
+function ttFootX(){if(TT_FX!=null)return TT_FX;const im=SKINS.img['tt-player'];if(!im||!im.width)return null;const c=document.createElement('canvas');c.width=30;c.height=25;const g=c.getContext('2d');g.drawImage(im,0,0,30,25,0,0,30,25);
+ const d=g.getImageData(0,0,30,25).data;let x0=99,x1=-1;for(let y=17;y<25;y++)for(let x=0;x<30;x++)if(d[(y*30+x)*4+3]>100){if(x<x0)x0=x;if(x>x1)x1=x;}return TT_FX=x1<0?15:(x0+x1+1)/2;}
+function ttFootDX(lk,face){if(ttHeadY(lk)===40)return 0;const fx=ttFootX(),K=SKINS.list.find(x=>x.id==='tt-player')||{};if(fx==null)return 0;
+ const dw=30*(+K.scale||1)*skinFieldMul('tt-player',K,30,25)*2;return Math.round((face<0?-1:1)*(fx-15)*dw/30);}
 /* down-pointing pixel arrow */
 function ttArrow(x,y,col){x=Math.round(x);y=Math.round(y);const R=[[-4,0,9],[-3,1,7],[-2,2,5],[-1,3,3],[0,4,1]];
  cx.fillStyle='#000';for(const[a,b,w]of R)cx.fillRect(x+a-1,y+b-1,w+2,3);cx.fillRect(x-2,y-4,5,5);
@@ -162,8 +168,8 @@ function ttGStarCv(sel){sel=sel?1:0;if(TT_GSTAR[sel])return TT_GSTAR[sel];const 
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(!m[y][x])continue;const edge=!at(x-1,y)||!at(x+1,y)||!at(x,y-1)||!at(x,y+1);g.fillStyle=edge?C[0]:C[1];g.fillRect(x,y,1,1);}
  return TT_GSTAR[sel]=c;}
 function ttGStar(sx,sy,sel){const c=ttGStarCv(sel),w=c.width*2,h=c.height*2;cx.save();cx.imageSmoothingEnabled=false;cx.drawImage(c,Math.round(sx-w/2),Math.round(sy+1-(c.height/2+1.2)*2),w,h);cx.restore();}
-function ttGroundStars(all,ctl){if(!M||M.phase==='kick')return;for(const f of all){if(!f.star||f.down>0||f.dive>0)continue;const sx=wx(f.x);if(sx<-40||sx>CW+40)continue;ttGStar(sx+ttHeadDX(f.lk,f.face),wy(f.y),f===ctl);}}
-function ttGroundStarsPS(list){if(!M||M.phase==='kick')return;for(const st of list){if(!st.star||st.dn)continue;ttGStar(wx(st.x)+ttHeadDX(st.lk,st.o&&st.o.face),wy(st.y),false);}}
+function ttGroundStars(all,ctl){if(!M||M.phase==='kick')return;for(const f of all){if(!starOn(f)||f.down>0||f.dive>0)continue;const sx=wx(f.x);if(sx<-40||sx>CW+40)continue;ttGStar(sx+ttFootDX(f.lk,f.face*M.dir),wy(f.y),f===ctl);}}
+function ttGroundStarsPS(list){if(!M||M.phase==='kick')return;for(const st of list){if(!st.star||st.dn)continue;ttGStar(wx(st.x)+ttFootDX(st.lk,st.o&&st.o.face),wy(st.y),false);}}
 /* ---- the game's own field logo (Retro Football): blocky R and F with a football between, painted at both 25s ---- */
 const TT_FLOGO={};
 function ttIsSB(){try{return !M.prac&&L&&L.phase==='PO'&&L.po&&L.po.cur>=3;}catch(e){return false;}}
@@ -5248,6 +5254,8 @@ function queueWarm(){warmQ=[];const fr=[-1,0,1,2,3];
   for(const face of[1,-1]){warmQ.push([f.lk,{u:2,face,down:true,glow:f.star}],[f.lk,{u:2,face,down:true,dive:true,glow:f.star}],[f.lk,{u:2,face,down:true,dive:true,ball:true,glow:f.star}]);
    if(f.role==='QB')warmQ.push([f.lk,{u:2,face,throw:true,glow:f.star}],[f.lk,{u:2,face,throw:true,ball:true,glow:f.star}],[f.lk,{u:2,face,ball:true,glow:f.star}]);}}}
 function stepWarm(){const t0=performance.now();while(warmQ.length&&performance.now()-t0<3){const[lk,o]=warmQ.pop();sprite(lk,o);}}
+/* no ground star for linemen in the trenches, only when one of them runs a route (he plays as a TE that snap) */
+function starOn(f){return!!f&&!!f.star&&f.role!=='OL'&&f.role!=='DL';}
 function mkF(pl,side,role,x,y){
  const mine=(side==='O')!==!!M.def,team=mine?L.user:M.op,away=mine?M.uU:M.uO;
  const f={pl,side,role,x:clamp(x,-1,120),y:clamp(y,0.8,52.5),vx:0,vy:0,face:side==='O'?1:-1,t:Math.random()*2,lk:lookFor(pl,team,away,side==='D'&&M.oalt),route:null,ri:0,rlen:0,eng:null,engT:0,blk:null,stun:0,down:0,shed:0,jk:0,jkc:0,slow:0,dive:0,tried:false,mv:false};
@@ -7961,8 +7969,8 @@ function plState(f,holder){
  const hasB=f===holder||(f.ball&&M.phase==='dead'),dn=f.down>0||f.dive>0;
  const oneh=f.oneh>0&&!dn,reach=!oneh&&!hasB&&!dn&&!hur&&(jy>0||f.reach>0);
  if(M.celeb&&f===M.celeb.who&&(M.phase==='dead'||M.phase==='replay')){const dp=dancePose(M.celeb);
-  return{x:f.x,y:f.y,jy:dp.jy,lk:f.lk,star:f.star,dn:dp.down,o:{u:2,face:f.face*M.dir,pose:dp.pose,pk:dp.pk,down:dp.down,glow:f.star,shadow:!dp.jy}};}
- return{x:f.x,y:f.y,vx:f.vx||0,vy:f.vy||0,jy,lk:f.lk,star:f.star,dn,side:f.side,o:{u:2,face:f.face*M.dir,hurdle:hur,run:f.mv&&!(f.down>0)&&!jy&&!reach&&!oneh,t:f.t,down:dn,dive:f.dive>0,ball:hasB&&!oneh,throw:(f===M.qb&&(!!M.aim||f.throwT>0)),glow:f.star,shadow:!jy,reach,oneh}};
+  return{x:f.x,y:f.y,jy:dp.jy,lk:f.lk,star:starOn(f),dn:dp.down,o:{u:2,face:f.face*M.dir,pose:dp.pose,pk:dp.pk,down:dp.down,glow:f.star,shadow:!dp.jy}};}
+ return{x:f.x,y:f.y,vx:f.vx||0,vy:f.vy||0,jy,lk:f.lk,star:starOn(f),dn,side:f.side,o:{u:2,face:f.face*M.dir,hurdle:hur,run:f.mv&&!(f.down>0)&&!jy&&!reach&&!oneh,t:f.t,down:dn,dive:f.dive>0,ball:hasB&&!oneh,throw:(f===M.qb&&(!!M.aim||f.throwT>0)),glow:f.star,shadow:!jy,reach,oneh}};
 }
 /* Helmet logos are drawn on a separate full-resolution layer over the pixel-art canvas: at the game's
    640x360 resolution a helmet is only ~14 px wide, far too small for a logo to read. The layer uses the
