@@ -6469,10 +6469,10 @@ const JOY={x:66,y:278,r:38,hit:52,ox:66,oy:278};
 const JOY_ZONE={x1:270,y0:70,y1:332};
 function joyOn(){return !!(M&&!M.ov&&((M.def&&(M.phase==='pre'||M.phase==='live'))||chaseOn()));}
 /* your pass got picked: you play the chaser with the same stick / keys / drag as on defense */
-function chaseOn(){return !!(M&&!M.def&&M.play==='intret'&&M.phase==='live'&&!netGuest());}
+function chaseOn(){return !!(M&&!M.def&&M.play==='intret'&&M.phase==='live');}
 function chaserSelectAt(px,py,rad){if(!M.carrier)return null;let best=null,bd=rad||14;for(const f of M.O){if(f.stun>0||f.down>0)continue;const sx=wx(f.x),sy=wy(f.y)-14,d=Math.hypot(px-sx,py-sy);if(d<bd){bd=d;best=f;}}if(best&&best!==M.chaser){M.chaser=best;sfx('juke');return best;}return null;}
 function chaserNext(){const c=M.carrier;if(!c)return;let best=null,bd=1e9;for(const f of M.O){if(f===M.chaser||f.stun>0||f.down>0||f.dive>0)continue;const d=d2(f,c);if(d<bd){bd=d;best=f;}}if(best){M.chaser=best;sfx('juke');}}
-function chaserTap(px,py){if(px!=null&&chaserSelectAt(px,py))return;chaserDive();}
+function chaserTap(px,py){if(px!=null&&!netGuest()&&chaserSelectAt(px,py))return;chaserDive();}   /* online guest: the host picks your chaser, a tap always dives */
 function joyHit(p){if(!joyOn())return false;
  if(IS_MOBILE&&p.x<JOY_ZONE.x1&&p.y>JOY_ZONE.y0&&p.y<JOY_ZONE.y1){JOY.ox=clamp(p.x,JOY.r+6,CW-JOY.r-6);JOY.oy=clamp(p.y,JOY.r+6,CH-JOY.r-6);return true;}
  if(Math.hypot(p.x-JOY.x,p.y-JOY.y)<=JOY.hit){JOY.ox=JOY.x;JOY.oy=JOY.y;return true;}return false;}
@@ -9027,7 +9027,9 @@ function netGuestFrame(dt){
  {const v=NET.joyV,f=M.ctl,lead=clamp((NET.rtt/2+netDelay())/1000,0,0.45),sp=M.phase==='pre'?6.5:7.2,tx=v&&f?v.x*v.m*sp*lead:0,ty=v&&f?v.y*v.m*sp*lead:0,P0=NET.pl,kk=Math.min(1,dt*8);
   P0.x+=(tx-P0.x)*kk;P0.y+=(ty-P0.y)*kk;if(f&&!(f.down>0)&&!(f.dive>0)){f.x=clamp(f.x+P0.x,-1,121);f.y=clamp(f.y+P0.y,0,53.3);}}   /* predicted: where the host will have him by the time you see it */
  /* they picked off your pass: your chaser follows your finger */
- if(!M.def&&M.phase==='live'&&M.play==='intret'&&ptr.down&&M.input==='chase'&&NET.joyT>=0.06){NET.joyT=0;const p=scrToField(ptr.x,ptr.y);netSend({t:'chase',x:r2(p.x),y:r2(p.y)});}}
+ if(!M.def&&M.phase==='live'&&M.play==='intret'&&NET.joyT>=0.06){const jv=joyVec(),f=M.chaser;
+  if(jv&&jv.m&&f){NET.joyT=0;netSend({t:'chase',x:r2(clamp(f.x+jv.x*(M.dir<0?-1:1)*5,-1,121)),y:r2(clamp(f.y+jv.y*5,0,53.3))});}   /* the joystick: head 5 yards that way */
+  else if(ptr.down&&M.input==='chase'){NET.joyT=0;const p=scrToField(ptr.x,ptr.y);netSend({t:'chase',x:r2(p.x),y:r2(p.y)});}}}
 /* guest inputs: these game actions are sent to the host instead of changing the local copy */
 function netWrap(name,fn){const orig=window[name];if(typeof orig!=='function')return;window[name]=function(...a){if(netGuest())return fn(orig,...a);return orig.apply(this,a);};}
 function netEvWrap(name,mk){const orig=window[name];window[name]=function(...a){if(netHost())NET.ev.push(mk(...a));return orig.apply(this,a);};}
