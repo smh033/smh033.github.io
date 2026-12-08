@@ -9778,14 +9778,16 @@ function olNetGo(){if(!OLG||!OLG.host||NET.role!=='host'||!NET.connOpen||NET.sta
 /* host: final whistle. Each coach records the game on their own team (stats, XP, coins). */
 function olHostEnd(){olgClear(OLG&&OLG.code);const g=M.g,op=M.op,ps={},gps={};
  for(const id in M.ps){const p=P(+id);if(p&&p.team===op)gps[id]=M.ps[id];else ps[id]=M.ps[id];}
- const R={sc:[M.sc[0],M.sc[1]],ps,op,team:M.ts};
+ let rv=false;try{rv=rivInfo(L.user,op).h>=RIV_MIN;}catch(e){}   /* coach vs coach counts as a rivalry game too */
+ const R={sc:[M.sc[0],M.sc[1]],ps,op,team:M.ts,riv:rv};
  netSend({t:'end',olg:{h:g.h,a:g.a,sc:[M.sc[1],M.sc[0]],ps:gps,op:L.user},last:''});
  NET.on=false;NET.stage='ended';setTimeout(netReset,1500);
  M=null;L.net=false;Object.assign(L.settings,OLG.sv||{});olRoomClose();postGame(g,R);}
 function olGuestEnd(m){olgClear(OLG&&OLG.code);const o=m.olg;try{bpAfterGame(o.sc[0],o.sc[1],null,{h:o.h,a:o.a},false,{online:true});}catch(e){}M=null;L=OLG&&OLG.L||L;netReset();olRoomClose();indexPlayers();applyCustomTeam();
  const g=curGames().find(x=>x.h===o.h&&x.a===o.a&&x.hs==null);
  if(!g){toast('GAME OVER');return olResume();}
- postGame(g,{sc:o.sc,ps:o.ps||{},op:o.op});}
+ let rv=false;try{rv=rivInfo(L.user,o.op).h>=RIV_MIN;}catch(e){}
+ postGame(g,{sc:o.sc,ps:o.ps||{},op:o.op,riv:rv});}
 /* the link died: in the waiting room keep trying; mid-game the game doesn't count, play it again */
 function olNetLost(msg){
  if(OLG&&!OLG.live&&UI.scr==='olroom'){const g={h:OLG.h,a:OLG.a},u=OLG.u;netReset();NET.err='';setTimeout(()=>{if(UI.scr==='olroom'&&OLG&&!OLG.live)olRoomOpen(g,u);},2500);render();return;}
