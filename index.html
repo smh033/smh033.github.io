@@ -3677,8 +3677,10 @@ const UI_PTR={t:-1e9,down:null};
    from the host's finger/keyboard (not the guest's messages or the computer). */
 let USER_EV=0;
 function fairDelay(){if(!netHost()||NET.stage!=='game')return 0;return clamp(Math.round(NET.rtt+(NET.gdl||40)),0,250);}   /* the guest reacts to a screen (rtt/2+delay) old and their tap takes rtt/2 to arrive */
+/* online, the snap isn't instant (guest: it travels to the host; host: held back by the fair-play delay): a pull-back keeps aiming meanwhile */
+function snapPend(){return netGuest()||fairDelay()>=15;}
 function fairWrap(name){const orig=window[name];if(typeof orig!=='function')return;window[name]=function(...a){const D=USER_EV&&M?fairDelay():0;
- if(D<15)return orig.apply(this,a);const np=M.plays,ph=M.phase,mm=M;setTimeout(()=>{if(M!==mm||M.plays!==np||(M.phase!==ph&&!(ph==='pre'&&M.phase==='live')))return;USER_EV=0;orig.apply(this,a);},D);};}
+ if(D<15)return orig.apply(this,a);const np=M.plays,ph=M.phase,mm=M,now=performance.now();let W=D;if(name==='snap'||name==='snapRun')NET.fairSnapAt=now+D;else if(ph==='pre'&&NET.fairSnapAt>now)W=Math.max(D,NET.fairSnapAt-now+8);setTimeout(()=>{/* a throw let go before the held-back snap went through: it runs right after that snap, never before it */if(M!==mm||(M.plays!==np&&!(ph==='pre'&&M.plays===np+1&&(name==='throwBall'||name==='tuck')))||(M.phase!==ph&&!(ph==='pre'&&M.phase==='live'))||(ph==='pre'&&(name==='throwBall'||name==='tuck')&&M.phase!=='live'))return;USER_EV=0;orig.apply(this,a);},W);};}
 function fairJoy(){const orig=window.joyVec;if(typeof orig!=='function')return;const H=[];window.joyVec=function(){const v=orig.apply(this,arguments);const D=fairDelay();if(D<15||!M||!M.def){H.length=0;return v;}
  const now=performance.now();H.push({t:now,v:v&&{x:v.x,y:v.y,m:v.m}});while(H.length>2&&H[1].t<=now-D)H.shift();return H[0].t<=now-D?H[0].v:null;};}
 /* online leagues: while the league is saving, a tap used to be dropped (press conference answers, CONTINUE...).
@@ -8433,7 +8435,7 @@ cv.addEventListener('pointermove',e=>{
  }
  ptr.x=p.x;ptr.y=p.y;ptr.moved=Math.max(ptr.moved,Math.hypot(p.x-ptr.sx,p.y-ptr.sy));
  ptr.hist.push({x:p.x,y:p.y,t:now});while(ptr.hist.length&&now-ptr.hist[0].t>130)ptr.hist.shift();
- if(M.input==='presnap'&&ptr.moved>=9){if(M.phase!=='pre'||M.ov||M.pb){M.input=null;}else if(M.trick){snap('pass');M.input=null;}else{snap('pass');/* online guest: the snap goes to the host and the play is still 'pre' here for a moment: keep aiming so the same pull-back throws */if(M.phase==='live'||(netGuest()&&M.phase==='pre')){M.aim={sx:ptr.sx,sy:ptr.sy,cx:p.x,cy:p.y};M.input='aim';}else M.input=null;}}
+ if(M.input==='presnap'&&ptr.moved>=9){if(M.phase!=='pre'||M.ov||M.pb){M.input=null;}else if(M.trick){snap('pass');M.input=null;}else{snap('pass');/* online guest: the snap goes to the host and the play is still 'pre' here for a moment: keep aiming so the same pull-back throws */if(M.phase==='live'||(snapPend()&&M.phase==='pre')){M.aim={sx:ptr.sx,sy:ptr.sy,cx:p.x,cy:p.y};M.input='aim';}else M.input=null;}}
  if(M.aim){M.aim.cx=p.x;M.aim.cy=p.y;}
  if(M.kick&&M.kick.sw){M.kick.sw.cx=p.x;M.kick.sw.cy=p.y;}
  /* Do NOT steer continuously while dragging. Retro Bowl interprets the
@@ -8458,7 +8460,7 @@ function ptrUp(e){
  if(inp==='presnap'){if(M.phase==='pre'&&!M.ov&&!M.pb&&performance.now()-(M.psT||0)>4000){M.psT=performance.now();toast('PULL BACK TO SNAP AND THROW');}return;}   /* a plain tap does nothing */
  if(inp==='joy'){if(IS_MOBILE&&chaseOn()&&ptr.moved<10&&performance.now()-ptr.t0<260){chaserTap(ptr.sx,ptr.sy);return;}if(IS_MOBILE&&M.def&&ptr.moved<10&&performance.now()-ptr.t0<260){if(M.phase==='pre')defSelectAt(ptr.sx,ptr.sy);else if(M.phase==='live')ctlTap();}return;}   /* a tap in the stick area */
  if(inp==='dctl'){M.dragD=null;if(M.def&&M.phase==='live'&&!ptr.sel&&ptr.moved<14&&performance.now()-ptr.t0<320)ctlTap();return;}
- if(M.aim){const a=M.aim;M.aim=null;if(inp==='aim'&&(M.phase==='live'&&M.play==='pass'||netGuest()&&M.phase==='pre')&&!M.thrown&&!M.carrier){const ai=aimInfo(a);if(ai.pull>=PULL_MIN){if(ai.run)tuck();else throwBall(ai);}}return;}
+ if(M.aim){const a=M.aim;M.aim=null;if(inp==='aim'&&(M.phase==='live'&&M.play==='pass'||snapPend()&&M.phase==='pre')&&!M.thrown&&!M.carrier){const ai=aimInfo(a);if(ai.pull>=PULL_MIN){if(ai.run)tuck();else throwBall(ai);}}return;}
  if(M.kick&&M.kick.sw){const s=M.kick.sw;M.kick.sw=null;kickRelease(s.cx-s.sx,s.cy-s.sy);return;}
  if(M.steer){const st=M.steer,c=M.carrier;M.steer=null;if(st.chase){if(M.phase==='live'&&Math.hypot(ptr.x-st.x0,ptr.y-st.y0)<18&&performance.now()-ptr.t0<350)chaserTap(st.x0,st.y0);return;}if(c&&M.phase==='live'&&inp==='run')applyRunSwipe(c,swipeCommand(st,{x:ptr.x,y:ptr.y}));}
 }
