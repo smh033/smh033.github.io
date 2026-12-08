@@ -1788,7 +1788,7 @@ const divPlace=t=>divStand(T(t).di).indexOf(t)+1;
 const ord=n=>n+(n%100>=11&&n%100<=13?'TH':['TH','ST','ND','RD'][n%10]||'TH');
 
 /* ---------- coordinators ---------- */
-const CO_COST=[0,6,12,20,30,42];
+const CO_COST=[0,5,9,15,22,30];
 function genCoord(side){const st=clamp(Math.round(1+Math.pow(Math.random(),1.3)*4.4),1,5);const c={id:L.nid++,fn:pick(FN),ln:pick(LN),side,stars:st,cost:CO_COST[st],yrs:ri(2,4),sch:ri(0,3)};genLooks(c);c.hair=pick([0,1,2,2,5]);return c;}
 /* ---------- coordinators in live games ----------
    Every coordinator runs a scheme. On top of the rating boost, the scheme changes how your
@@ -2388,7 +2388,7 @@ function endSeason(){
  L.phase='OFF';for(const p of L.players)if(p.ir){p.ir=false;}
  olEach(negRaises);
  olEach(()=>{const R=L.teams[L.user],res=seasonResultText();
-  let bonus=3;if(inPlayoffs(L.user))bonus+=4;if(L.po.champ===L.user)bonus+=10;L.cc+=bonus;
+  let bonus=8;if(inPlayoffs(L.user))bonus+=6;if(L.po.champ===L.user)bonus+=15;L.cc+=bonus;
   L.hist.unshift({year:L.year,team:L.user,w:R.w,l:R.l,t:R.t,res,champ:L.po.champ,pf:R.pf,pa:R.pa});
   L.off={step:'sum',bonus,changes:[],retired:[],hof:[],expiring:[],keep:[]};});
  if(L.seats)runOffseasonAging();   /* online: once for the whole league; each coach then reads their own report */
@@ -4610,7 +4610,7 @@ ACT.fapg=d=>{UI.sub.pg=Math.max(0,(UI.sub.pg||0)+ +d.d);render();};
 ACT.faP=d=>modal(pmHTML(P(+d.id),{sign:true}));
 ACT.sign=d=>{const p=P(+d.id),c=ccCost(p);if(L.cc<c)return;needSpotThen(()=>{if(p.team!==-1)return;L.cc-=c;p.team=L.user;p.bk=false;p.mor=85;p.yrs=Math.max(p.yrs,1);news('You signed '+p.pos+' '+fullname(p)+'!');sfx('coin');save();UI.modal=null;render();toast('SIGNED '+fullname(p).toUpperCase());},p.pos);};
 SCR.staff=()=>{
- if(!L.staff)refreshStaff();
+ if(!L.staff)refreshStaff();for(const k of['OC','DC'])for(const c of L.staff[k]||[])if(c.cost>CO_COST[c.stars])c.cost=CO_COST[c.stars];   /* old saves: candidates at the new, lower prices */
  const card=(c,cur)=>`<div class="col" style="align-items:center;gap:4px"><div class="pcard ${c.side==='OC'?'':'D'}" style="width:92px;cursor:default"><div class="ph" style="height:52px"><span class="pos">${c.side==='OC'?'OF':'DF'}</span><img class="ava" src="${portrait(c,L.user,2,true)}" width="48" height="48"></div><div class="nm">${esc(c.ln.toUpperCase())}</div><div class="st">${stars(c.stars,'xs')}</div><div class="s7 yl" style="text-align:center;font-size:6px;line-height:1.3;padding:1px 0;white-space:nowrap;overflow:hidden">${coSch(c).n}</div></div>${cur?'<span class="s7 yl">CURRENT · '+c.yrs+' YR</span>'+(coNegOpen(c)?`<button class="bt y" style="padding:3px 6px 2px;font-size:7px" data-a="coNeg" data-k="${c.side==='DC'?'dc':'oc'}">EXTEND</button>`:''):`<button class="bt" data-a="hire" data-s="${c.side}" data-id="${c.id}" ${L.cc>=c.cost?'':'disabled'}>HIRE ${c.cost} <i class="cc"></i></button>`}</div>`;
  const rowS=(side,k)=>`${box(side==='OC'?'OFFENSIVE COORDINATOR':'DEFENSIVE COORDINATOR',`<div class="row ctr" style="gap:14px">${L[k]?card(L[k],true):'<div class="col ctr" style="width:92px;text-align:center" class="dim">VACANT</div>'}<div style="width:2px;align-self:stretch;background:#fff"></div>${L.staff[side].map(c=>card(c)).join('')}</div>`,'padding:11px 6px 6px')}`;
  return`<div class="screen"><div class="row">${coinBox()}<div class="grow">${ttl('STAFF HIRES')}</div><button class="bt" style="font-size:7px;padding:5px 6px 4px" data-a="coHelp">SCHEMES?</button></div>
@@ -4957,7 +4957,7 @@ function postGame(g,R){
  }
  rows.sort((a,b)=>POSL.indexOf(a.pos)-POSL.indexOf(b.pos));
  let recs=[];try{recs=[...recGameCheck(R,res),...recLiveCheck(true)].slice(0,6);for(const r of recs)news('NEW RECORD: '+r);}catch(e){console.error(e);}
- let cc=(res==='W'?2:res==='T'?1:0)+Math.floor(L.fac.stad/4)+(L.fan>=80?1:0)+(L.phase==='PO'&&res==='W'?2:0);   /* coins are scarce: ~2-3 per win */
+ let cc=(res==='W'?5:res==='T'?3:2)+Math.floor(L.fac.stad/2)+(L.fan>=80?2:L.fan>=60?1:0)+(L.phase==='PO'&&res==='W'?4:0)+Math.min(3,Math.floor(us/14))+(R.riv&&res==='W'?2:0);   /* ~7-10 per win, 3-5 for a loss */
  if(R.simmed)cc=Math.max(0,cc-1);
  L.cc+=cc;fanAdd((res==='W'?3:res==='L'?-3:0)*(1+0.08*(L.fac.stad-1)));
  if(L.settings.diff===3&&!R.simmed){const m=us-th;L.dyn=clamp(L.dyn+(m>=14?2:m>0?1:m<=-14?-2:m<0?-1:0),1,20);}
@@ -5098,8 +5098,14 @@ const DOME=['DET','MIN','NO','ATL','IND','HOU','LV','ARI','LA','LAC','DAL'];
    Pittsburgh, Chicago, Denver, New England) gets it most. Rain is common in Seattle and
    in late-autumn cold-weather games. */
 const SNOWBELT=['BUF','GB','CLE','PIT','CHI','DEN','NE'],MIDCOLD=['CIN','KC','NYG','NYJ','NJ','NY','PHI','BAL','WAS'];
+/* how hard it snows: Buffalo / Green Bay lean heavy, the rest of the snow belt medium, mid-cold cities light */
+const SNOW_HEAVY=['BUF','GB'],SNOW_WARM=['MIA','TB','JAX','CAR','ARI','LA','LAC','LV','HOU','DAL','NO','ATL','SF','SEA','TEN'];
+function snowLevel(home){const ab=abbr(home),r=Math.random();
+ if(SNOW_HEAVY.includes(ab))return r<0.15?1:r<0.5?2:3;if(SNOWBELT.includes(ab))return r<0.25?1:r<0.75?2:3;return r<0.55?1:r<0.9?2:3;}
+const snowName=()=>M&&M.wx==='snow'?['LIGHT SNOW','SNOW','HEAVY SNOW'][clamp((M.snowLv||2)-1,0,2)]:'';
 function pickWeather(home){
- if(XMAS)return'snow';   /* CHRISTMAS: every game is a snow game, domes and the WEATHER setting included */
+ /* CHRISTMAS: cities that really get snow always play in it; warm-weather and dome teams play normal games */
+ if(XMAS){const ab=abbr(home);if(SNOWBELT.includes(ab)||MIDCOLD.includes(ab))return'snow';if(DOME.includes(ab)&&!T(home).college)return'dome';if(T(home).college)return Math.random()<0.5?'snow':'clear';return Math.random()<(ab==='SEA'?0.35:0.12)?'rain':'clear';}
  {const a=arc();if(a&&a.wx!=='auto')return a.wx;}
  const ab=abbr(home);if(DOME.includes(ab)&&!T(home).college)return'dome';
  const wk=L.phase==='PO'?19+(L.po?L.po.cur:0):myWk(),late=clamp((wk-9)/9,0,1);   // 0 until week 9, 1 by the playoffs
@@ -5972,11 +5978,11 @@ function separate(list){for(let i=0;i<list.length;i++)for(let j=i+1;j<list.lengt
 function startMatch(g,uAway){applyCustomTeam();
  const home=g.h===L.user,op=home?g.a:g.h,ha=abbr(g.h);
  const late=L.phase==='PO'||myWk()>=12;
- const wxr=pickWeather(g.h);void late;
+ const wxr=pickWeather(g.h);void late;const snl=wxr==='snow'?snowLevel(g.h):0;
  M={g,home,op,sc:[0,0],qtr:1,clock:L.settings.qlen,to:3,ps:{},ts:{pyd:0,cmp:0,att:0,ryd:0,td:0,to:0},
   dep:lineup(L.user),odep:lineup(op),dAdj:diffAdjFor(op),cam:45,phase:'ov',O:[],D:[],ov:null,
   pops:[],conf:[],parts:[],shake:0,hype:0,tt:0,runoff:0,ban:null,banT:0,hc:{},plays:0,carries:0,paused:false,
-  night:pickNight(),rival:g.h===L.user||L.phase==='PO'||T(g.h).di===T(g.a).di,wx:wxr,wind:wxr==='dome'?0:(arc()&&arc().wind==='none')?0:(arc()&&arc().wind==='strong')?(Math.random()<.5?-1:1)*ri(16,25):clamp(Math.round(gauss()*7),-18,18),ballOn:35,ballY:26.67,down:1,fdX:45,los:35,conv:false};
+  snowLv:snl,night:pickNight(),rival:g.h===L.user||L.phase==='PO'||T(g.h).di===T(g.a).di,wx:wxr,wind:wxr==='dome'?0:(arc()&&arc().wind==='none')?0:(arc()&&arc().wind==='strong')?(Math.random()<.5?-1:1)*ri(16,25):clamp(Math.round(gauss()*7),-18,18),ballOn:35,ballY:26.67,down:1,fdX:45,los:35,conv:false};
  try{const ri=rivInfo(L.user,op);if(!L.exh&&!L.preS&&!L.college&&ri.h>=RIV_MIN){M.rival=true;M.rivalry=ri;}}catch(e){}
  {const uc=teamCol(L.user),oc=teamCol(op),uJ=home?uc.c1:'#f0f0f0',oJ=home?'#f0f0f0':oc.c1;M.oalt=colDist(uc.c1,oc.c1)<120||(colDist(uJ,oJ)<90);}
  {const du=defaultUnis(g);M.uU=uAway&&uAway.uU!=null?uAway.uU:du.uU;M.uO=uAway&&uAway.uO!=null?uAway.uO:du.uO;}M.uAway=M.uU===1;M.oalt=false;
@@ -5986,11 +5992,11 @@ function startMatch(g,uAway){applyCustomTeam();
   /* the end-zone stands are only seen near the goal lines: build them a moment after kickoff instead of during the load */
   if(!SC.ez){const gm=M;setTimeout(()=>{if(M!==gm||SC.ez)return;const a=buildEzStands(0)[0];SC.ez=[a,a];M.ezStands=SC.ez;
    setTimeout(()=>{if(M!==gm)return;SC.ez[1]=buildEzStands(1)[1];},500);},700);}}
- if(M.wx==='snow'||M.wx==='rain')for(let i=0;i<(M.wx==='snow'?(XMAS?150:90):70);i++)M.parts.push({x:rnd(0,CW),y:rnd(0,CH),s:rnd(0.6,1.4)});
+ if(M.wx==='snow'||M.wx==='rain')for(let i=0;i<(M.wx==='snow'?[60,120,210][clamp((M.snowLv||2)-1,0,2)]:70);i++)M.parts.push({x:rnd(0,CW),y:rnd(0,CH),s:rnd(0.6,1.4)});
  UI.scr='game';UI.modal=null;render();setLayer();
  const weRecv=Math.random()<0.5;M.firstRecv=weRecv?'us':'them';
  const lab=L.college?'COLLEGE FOOTBALL':L.preS?'PRESEASON':L.exh?'HEAD TO HEAD':L.phase==='REG'?'WEEK '+myWk():(g.conf==='SB'?champName():ROUNDS[L.po.cur]);
- const wxTxt=(M.wx==='dome'?'INDOORS':M.wx==='snow'?'SNOW':M.wx==='rain'?'RAIN':'CLEAR SKIES')+(wxNote()?' · '+wxNote():'')+(Math.abs(M.wind||0)>=12?' · WINDY: DEEP BALLS DRIFT':'');
+ const wxTxt=(M.wx==='dome'?'INDOORS':M.wx==='snow'?snowName():M.wx==='rain'?'RAIN':'CLEAR SKIES')+(wxNote()?' · '+wxNote():'')+(Math.abs(M.wind||0)>=12?' · WINDY: DEEP BALLS DRIFT':'');
  const UR=teamRatings(L.user),OR=teamRatings(op);
  ovMsg(lab,`<div class="row ctr" style="gap:14px;align-items:center;margin:2px 0 6px"><div class="col" style="align-items:center;gap:4px">${avatar(null,L.user,3,!home)}<span style="${fitS(teamName(L.user),10,190)}">${esc(teamName(L.user).toUpperCase())}</span><span>${stars(UR.offS,'o xs')} ${stars(UR.defS,'d xs')}</span></div><span class="s16">${home?'VS':'AT'}</span><div class="col" style="align-items:center;gap:4px">${avatar(null,op,3,home)}<span style="${fitS(T(op).name,10,190)}">${esc(T(op).name.toUpperCase())}</span><span>${stars(OR.offS,'o xs')} ${stars(OR.defS,'d xs')}</span></div></div>
   ${M.night?'<div class="cyt">'+M.night+' · UNDER THE LIGHTS</div>':''}${(()=>{const o=coSch(L.oc),d=coSch(L.dc);return o||d?'<div class="s7">'+[o?'OC: '+o.n+' '+'★'.repeat(o.s):'',d?'DC: '+d.n+' '+'★'.repeat(d.s):''].filter(Boolean).join(' · ')+'</div>':'';})()}${M.rivalry?'<div class="rdt blink">🔥 '+rivLevel(M.rivalry.h)+' GAME · SERIES '+M.rivalry.wa+'-'+M.rivalry.wb+' · RIVALRY CROWD</div>':M.rival?'<div class="yl blink">'+(L.phase==='PO'?'PLAYOFFS':T(g.h).di===T(g.a).di?'DIVISION RIVALRY':'HOME CROWD')+' · STADIUM PULSE</div>':''}<div class="s7">${wxTxt}${M.wind?' · WIND '+Math.abs(M.wind)+' MPH':''} · ${esc(abbr(op))} PLAYBOOK: ${teamStyle(op)}</div>
@@ -6024,8 +6030,8 @@ const downTxt=()=>M.conv?'2-pt Try':['1st','2nd','3rd','4th'][M.down-1]+' & '+(M
    SNOW: a slow field - everyone a step slower (both teams the same), more fumbles, wilder throws, shorter kicks.
    WIND: long throws (18+ yards) get less accurate the harder it blows; kicks already drift with it. */
 const WXE={clear:{sp:1,fum:1,err:1,cat:0,k:1},dome:{sp:1,fum:1,err:1,cat:0,k:1},rain:{sp:0.98,fum:1.35,err:1.12,cat:0.04,k:0.95},snow:{sp:0.94,fum:1.2,err:1.1,cat:0.03,k:0.9}};
-const wxE=()=>WXE[M&&M.wx]||WXE.clear;
-const wxNote=()=>M.wx==='rain'?'WET BALL · MORE FUMBLES':M.wx==='snow'?'SLOW FIELD · SHORT KICKS':'';
+const wxE=()=>{const w=WXE[M&&M.wx]||WXE.clear;if(M&&M.wx==='snow'){const f=[0.55,1,1.5][clamp((M.snowLv||2)-1,0,2)];return{sp:1-(1-w.sp)*f,fum:1+(w.fum-1)*f,err:1+(w.err-1)*f,cat:w.cat*f,k:1-(1-w.k)*f};}return w;};
+const wxNote=()=>M.wx==='rain'?'WET BALL · MORE FUMBLES':M.wx==='snow'?(M.snowLv===1?'A LITTLE SLOWER':M.snowLv===3?'VERY SLOW FIELD · SHORT KICKS · FUMBLES':'SLOW FIELD · SHORT KICKS'):'';
 const kMax=()=>(44+effK((M.kick&&M.kick.K)||M.dep.K[0],'str')*3.1)*wxE().k;
 const fgDist=()=>Math.round(110-M.ballOn+17);
 const inFG=()=>fgDist()<=kMax()+2;
@@ -8140,7 +8146,7 @@ function drawBench(){if(!BENCH_LIVE||!M||M.prac||!M.g)return;if(!M.bench||M.benc
    In a snow game the field turns whiter as the game goes on (a light dusting at kickoff,
    mostly white by the 4th quarter), and players leave footprints that fresh snow slowly covers. */
 function snowProg(){const ql=(L&&L.settings&&L.settings.qlen)||240;if(M.qtr>=5)return 1;return clamp(((M.qtr-1)*ql+(ql-Math.max(0,M.clock)))/(4*ql),0,1);}
-function snowAccum(){if(typeof snowFrost!=='function')return;const F=snowFrost(),a=0.1+0.42*snowProg(),e0=wx(0),e1=wx(120),lo=Math.max(0,Math.min(e0,e1)),hi=Math.min(CW,Math.max(e0,e1));if(hi<=lo)return;
+function snowAccum(){if(typeof snowFrost!=='function')return;const F=snowFrost(),lv=clamp((M.snowLv||2)-1,0,2),a=[0.05,0.1,0.2][lv]+[0.22,0.42,0.6][lv]*snowProg(),e0=wx(0),e1=wx(120),lo=Math.max(0,Math.min(e0,e1)),hi=Math.min(CW,Math.max(e0,e1));if(hi<=lo)return;
  const ox=Math.round(((-(viewCam()*PXY))%CW+CW)%CW);cx.save();cx.beginPath();cx.rect(lo,FT,hi-lo,FH);cx.clip();cx.globalAlpha=a;cx.drawImage(F,ox-CW,0);cx.drawImage(F,ox,0);cx.restore();}
 const FP_MAX=700,FP_LIFE=45;
 function snowPrints(rec){const sameDir=M.udir==null||M.dir===M.udir,ab=x=>sameDir?x:120-x;M.fp=M.fp||[];
@@ -8727,7 +8733,7 @@ ACT.netGo=async()=>{if(NET.role!=='host'||!NET.connOpen)return;if(NET.oldV){rend
  Object.assign(NET,{lO:null,lD:null,lN:-1,rT:0,lov:undefined,ev:[],sendAcc:0,wait:false,cands:[],lastRx:performance.now()});
  startMatch(g,{uU:s.uU,uO:s.uO});M.oto=2;M.ocp=2;NET.stage='game';
  const pl=L.players.filter(p=>p.team===g.h||p.team===g.a),Lc=Object.assign({},L,{players:pl});delete Lc.pmap;
- const sm={t:'start',L:Lc,g,gu:s.uO,hu:s.uU,guest:o.g.team,night:M.night,wx:M.wx,wind:M.wind};netSend(sm);
+ const sm={t:'start',L:Lc,g,gu:s.uO,hu:s.uU,guest:o.g.team,night:M.night,wx:M.wx,snowLv:M.snowLv,wind:M.wind};netSend(sm);
  NET.startMsg=sm;netsStart(sm);netsHostSave('start');};
 /* ---------- host side ---------- */
 const r2=v=>v==null?0:Math.round(v*100)/100,r1=v=>v==null?0:Math.round(v*10)/10;
@@ -8929,7 +8935,7 @@ function netGuestStart(m){
  applyCustomTeam();try{FIELD_CACHE.clear();}catch(e){}   /* every coach's team name and colours from the host's league copy */
  Object.assign(NET,{stage:'game',snap:null,R:null,Rk:'',Rused:null,iv:100,jit:20,lsT:0,buf:[],pup:[],ovH:null,joyLast:null,menu:false,wasPre:false,rc:null,lastRx:performance.now()});
  startMatch(m.g,{uU:m.gu,uO:m.hu});
- M.netGuest=true;if(m.olg)M.olg=true;M.night=m.night;M.wx=m.wx;M.wind=m.wind;M.parts=[];if(M.wx==='snow'||M.wx==='rain')for(let i=0;i<(M.wx==='snow'?90:70);i++)M.parts.push({x:rnd(0,CW),y:rnd(0,CH),s:rnd(0.6,1.4)});
+ M.netGuest=true;if(m.olg)M.olg=true;M.night=m.night;M.wx=m.wx;M.snowLv=m.snowLv;M.wind=m.wind;M.parts=[];if(M.wx==='snow'||M.wx==='rain')for(let i=0;i<(M.wx==='snow'?90:70);i++)M.parts.push({x:rnd(0,CW),y:rnd(0,CH),s:rnd(0.6,1.4)});
  M.fieldCvs=[];M.ov=null;M.phase='dead';M.dir=1;M.udir=1;
  NET.gdir=dirPref();
  if(NET.role==='spec'){M.spec=true;document.body.classList.add('spec');let v=document.getElementById('specov');if(!v){v=document.createElement('div');v.id='specov';document.getElementById('stage').appendChild(v);}
@@ -9081,7 +9087,7 @@ function netsClear(){try{localStorage.removeItem(NETS_KEY);localStorage.removeIt
 function netsTouch(){const c=netsGet();if(c&&c.code===NET.code)netsPut(c);}
 function netsHostSave(act,who){if(act==='final'){netsClear();return;}
  netsPut({role:'host',code:NET.code,gtok:NET.gtok||'',gsk:NET.gsk||{},lob:NET.lob,host:L.user,act,who:who||null,
-  m:{sc:M.sc,qtr:M.qtr,clock:M.clock,to:M.to,cp:M.cp,tk:M.tk,otk:M.otk,oto:M.oto,ocp:M.ocp,ps:M.ps,ts:M.ts,plays:M.plays,carries:M.carries,night:M.night,wx:M.wx,wind:M.wind,rival:M.rival,
+  m:{sc:M.sc,qtr:M.qtr,clock:M.clock,to:M.to,cp:M.cp,tk:M.tk,otk:M.otk,oto:M.oto,ocp:M.ocp,ps:M.ps,ts:M.ts,plays:M.plays,carries:M.carries,night:M.night,wx:M.wx,snowLv:M.snowLv,wind:M.wind,rival:M.rival,
    firstRecv:M.firstRecv,udir:M.udir,dcall:M.dcall,went4:!!M.went4,conv:!!M.conv,ballOn:M.ballOn,ballY:M.ballY,down:M.down,fdX:M.fdX,uU:M.uU,uO:M.uO}});}
 function netsBoot(){const c=netsGet();let s=null;try{s=JSON.parse(localStorage.getItem(NETS_SKEY)||'null');}catch(e){}
  if(!c||!s){netsClear();return;}
@@ -9105,9 +9111,9 @@ async function netsResumeHost(c,s){
  L=JSON.parse(JSON.stringify(s.L));L.user=c.host;L.net=true;L.exh=true;indexPlayers();cfbSync(null);
  Object.assign(NET,{stage:'game',on:true,connOpen:false,conn:null,resumed:true,gtok:c.gtok,gsk:c.gsk,lob:c.lob||NET.lob,startMsg:s,
   lO:null,lD:null,lN:-1,rT:0,lov:undefined,ev:[],sendAcc:0,cands:[],wait:true,waitT:performance.now()-2000,lastRx:performance.now()});
- startMatch(s.g,{uU:s.hu,uO:s.gu});M.oto=2;M.ocp=2;M.night=s.night;M.wx=s.wx;M.wind=s.wind;
+ startMatch(s.g,{uU:s.hu,uO:s.gu});M.oto=2;M.ocp=2;M.night=s.night;M.wx=s.wx;M.snowLv=s.snowLv;M.wind=s.wind;
  const m=c.m;if(m&&c.act!=='start'){
-  Object.assign(M,{sc:m.sc,qtr:m.qtr,clock:m.clock,to:m.to,cp:m.cp,tk:m.tk,otk:m.otk,oto:m.oto,ocp:m.ocp,ps:m.ps||{},ts:m.ts||M.ts,plays:m.plays||0,carries:m.carries||0,night:m.night,wx:m.wx,wind:m.wind,rival:m.rival,
+  Object.assign(M,{sc:m.sc,qtr:m.qtr,clock:m.clock,to:m.to,cp:m.cp,tk:m.tk,otk:m.otk,oto:m.oto,ocp:m.ocp,ps:m.ps||{},ts:m.ts||M.ts,plays:m.plays||0,carries:m.carries||0,night:m.night,wx:m.wx,snowLv:m.snowLv,wind:m.wind,rival:m.rival,
    firstRecv:m.firstRecv,udir:m.udir,dcall:m.dcall,went4:m.went4,conv:m.conv,ballOn:m.ballOn,ballY:m.ballY,down:m.down,fdX:m.fdX,runoff:0});
   M.parts=[];if(M.wx==='snow'||M.wx==='rain')for(let i=0;i<(M.wx==='snow'?90:70);i++)M.parts.push({x:rnd(0,CW),y:rnd(0,CH),s:rnd(0.6,1.4)});
   M.ov=null;M.O=[];M.D=[];M.def=c.act==='def';syncDir();
@@ -9753,7 +9759,7 @@ function olNetGo(){if(!OLG||!OLG.host||NET.role!=='host'||!NET.connOpen||NET.sta
  startMatch(g,u);M.olg=true;M.oto=2;M.ocp=2;NET.stage='game';const sv=olgGet(OLG.code,'host');if(sv&&sv.m)olgApply(sv);
  const pl=L.players.filter(p=>p.team===g.h||p.team===g.a),Lc=Object.assign({},L,{players:pl});delete Lc.pmap;
  Lc.seats=Object.assign({},L.seats,{[L.user]:Object.assign({},L.seats[L.user],{custom:L.custom,style:L.style,oc:L.oc,dc:L.dc})});
- const sm={t:'start',olg:1,L:Lc,g:{h:g.h,a:g.a,hs:null,as:null,conf:g.conf},gu:u.uO,hu:u.uU,guest:M.op,night:M.night,wx:M.wx,wind:M.wind};NET.startMsg=sm;netSend(sm);
+ const sm={t:'start',olg:1,L:Lc,g:{h:g.h,a:g.a,hs:null,as:null,conf:g.conf},gu:u.uO,hu:u.uU,guest:M.op,night:M.night,wx:M.wx,snowLv:M.snowLv,wind:M.wind};NET.startMsg=sm;netSend(sm);
  if(!(sv&&sv.m))olgSave('start');}
 /* host: final whistle. Each coach records the game on their own team (stats, XP, coins). */
 function olHostEnd(){olgClear(OLG&&OLG.code);const g=M.g,op=M.op,ps={},gps={};
@@ -9783,10 +9789,10 @@ function olgClear(room){if(!room)return;const a=olgAll();delete a[room+'|host'];
 function olgAny(){return !!(OLG&&(olgGet(OLG.code,'host')||olgGet(OLG.code,'guest')));}
 function olgSave(act,who){if(!OLG)return;if(act==='final')return;
  olgPut({room:OLG.code,league:OL&&OL.code,role:'host',team:L.user,act,who:who||null,
-  m:act==='start'?null:{sc:M.sc,qtr:M.qtr,clock:M.clock,to:M.to,cp:M.cp,tk:M.tk,otk:M.otk,oto:M.oto,ocp:M.ocp,ps:M.ps,ts:M.ts,plays:M.plays,carries:M.carries,night:M.night,wx:M.wx,wind:M.wind,rival:M.rival,
+  m:act==='start'?null:{sc:M.sc,qtr:M.qtr,clock:M.clock,to:M.to,cp:M.cp,tk:M.tk,otk:M.otk,oto:M.oto,ocp:M.ocp,ps:M.ps,ts:M.ts,plays:M.plays,carries:M.carries,night:M.night,wx:M.wx,snowLv:M.snowLv,wind:M.wind,rival:M.rival,
    firstRecv:M.firstRecv,udir:M.udir,dcall:M.dcall,went4:!!M.went4,conv:!!M.conv,ballOn:M.ballOn,ballY:M.ballY,down:M.down,fdX:M.fdX,uU:M.uU,uO:M.uO}});}
 function olgApply(c){const m=c.m;
- Object.assign(M,{sc:m.sc,qtr:m.qtr,clock:m.clock,to:m.to,cp:m.cp,tk:m.tk,otk:m.otk,oto:m.oto,ocp:m.ocp,ps:m.ps||{},ts:m.ts||M.ts,plays:m.plays||0,carries:m.carries||0,night:m.night,wx:m.wx,wind:m.wind,rival:m.rival,
+ Object.assign(M,{sc:m.sc,qtr:m.qtr,clock:m.clock,to:m.to,cp:m.cp,tk:m.tk,otk:m.otk,oto:m.oto,ocp:m.ocp,ps:m.ps||{},ts:m.ts||M.ts,plays:m.plays||0,carries:m.carries||0,night:m.night,wx:m.wx,snowLv:m.snowLv,wind:m.wind,rival:m.rival,
   firstRecv:m.firstRecv,udir:m.udir,dcall:m.dcall,went4:m.went4,conv:m.conv,ballOn:m.ballOn,ballY:m.ballY,down:m.down,fdX:m.fdX,runoff:0});
  M.parts=[];if(M.wx==='snow'||M.wx==='rain')for(let i=0;i<(M.wx==='snow'?90:70);i++)M.parts.push({x:rnd(0,CW),y:rnd(0,CH),s:rnd(0.6,1.4)});
  M.ov=null;M.O=[];M.D=[];M.def=c.act==='def';syncDir();
@@ -9859,7 +9865,7 @@ function olmSave(act,who){
  if(M&&M.olg&&OLG&&OLG.host&&NET.role==='host')return olgSave(act,who);
  if(!M||M.prac||!L||!L.online||L.exh||M.olg||M.netGuest||!OL||OL.code!==L.online.code)return;
  const c={code:OL.code,team:L.user,gk:olGameKey(M.g),at:Date.now(),act,who:who||null,
-  m:{sc:M.sc,qtr:M.qtr,clock:M.clock,to:M.to,cp:M.cp,tk:M.tk,otk:M.otk,oto:M.oto,ocp:M.ocp,ps:M.ps,ts:M.ts,plays:M.plays,carries:M.carries,night:M.night,wx:M.wx,wind:M.wind,rival:M.rival,
+  m:{sc:M.sc,qtr:M.qtr,clock:M.clock,to:M.to,cp:M.cp,tk:M.tk,otk:M.otk,oto:M.oto,ocp:M.ocp,ps:M.ps,ts:M.ts,plays:M.plays,carries:M.carries,night:M.night,wx:M.wx,snowLv:M.snowLv,wind:M.wind,rival:M.rival,
    firstRecv:M.firstRecv,udir:M.udir,dcall:M.dcall,went4:!!M.went4,conv:!!M.conv,ballOn:M.ballOn,ballY:M.ballY,down:M.down,fdX:M.fdX,uU:M.uU,uO:M.uO}};
  try{localStorage.setItem(OLM_KEY,JSON.stringify(c));}catch(e){}}
 /* REFRESH EXPLOIT FIX: the checkpoint is taken before each play, so refreshing mid-play used to undo the play
@@ -9878,7 +9884,7 @@ function olmFor(g){const c=olmGet();if(!c||!OL||c.code!==OL.code||c.team!==L.use
 function olmTry(){const g=userGame(),c=g&&olmFor(g);if(!c){if(!g)olmClear();return false;}UI.modal=null;return olmResumeGame(c);}
 function olmResumeGame(c){const g=userGame(),m=c.m;if(!g)return false;
  startMatch(g,{uU:m.uU,uO:m.uO});
- Object.assign(M,{sc:m.sc,qtr:m.qtr,clock:m.clock,to:m.to,cp:m.cp,tk:m.tk,otk:m.otk,oto:m.oto,ocp:m.ocp,ps:m.ps||{},ts:m.ts||M.ts,plays:m.plays||0,carries:m.carries||0,night:m.night,wx:m.wx,wind:m.wind,rival:m.rival,
+ Object.assign(M,{sc:m.sc,qtr:m.qtr,clock:m.clock,to:m.to,cp:m.cp,tk:m.tk,otk:m.otk,oto:m.oto,ocp:m.ocp,ps:m.ps||{},ts:m.ts||M.ts,plays:m.plays||0,carries:m.carries||0,night:m.night,wx:m.wx,snowLv:m.snowLv,wind:m.wind,rival:m.rival,
   firstRecv:m.firstRecv,udir:m.udir,dcall:m.dcall,went4:m.went4,conv:m.conv,ballOn:m.ballOn,ballY:m.ballY,down:m.down,fdX:m.fdX,runoff:0});
  M.parts=[];if(M.wx==='snow'||M.wx==='rain')for(let i=0;i<(M.wx==='snow'?90:70);i++)M.parts.push({x:rnd(0,CW),y:rnd(0,CH),s:rnd(0.6,1.4)});
  M.ov=null;M.O=[];M.D=[];M.def=c.act==='def';syncDir();
