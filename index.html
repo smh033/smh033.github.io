@@ -1671,17 +1671,17 @@ const devSpd=(pl,role)=>{if(!pl)return 1;const f={pl};let m=1;
 /* field marker for a player in the zone */
 /* in-the-zone flame over a player's head: a 7x10 pixel-art fire (2x pixels like the players) with a dark outline, 4 flicker frames */
 const XF_FLAME=[
- ['...r...','..rr...','..ror.r','.roor.r','.rooorr','royooor','royyyor','roywyor','.royyor.'.slice(0,7),'..rrr..'],
- ['....r..','...rr..','r..ror.','r.roor.','rroooor','rooyoor','royyyor','roywyor','.royyor','..rrr..'],
- ['..r....','..rr..r','.ror..r','.roor.r','.rooorr','rooyyor','royyyor','roywyor','.royyor','..rrr..'],
- ['...r...','r..rr..','r.ror..','rroor.r','.rooorr','royoyor','royyyor','roywyor','.royyor','..rrr..']];
+ ['..r.r','.rr.r','.roor','rooor','royor','rywyr','.rrr.'],
+ ['r.r..','r.rr.','rroor','rooor','royor','rywyr','.rrr.'],
+ ['.r..r','.rr.r','rroor','rooyr','royor','rywyr','.rrr.'],
+ ['..r..','r.rr.','rroor','roooR'.toLowerCase(),'royor','rywyr','.rrr.']];
 const XF_FC={r:'#c8280e',o:'#ff7a1a',y:'#ffd23a',w:'#fff8d0'},XF_FCV=[];
-function xfFlameCv(k){if(XF_FCV[k])return XF_FCV[k];const P=XF_FLAME[k],u=2,W=9,H=12,c=document.createElement('canvas');c.width=W*u;c.height=H*u;const g=c.getContext('2d');
- const at=(x,y)=>y>=0&&y<10&&x>=0&&x<7&&P[y][x]!=='.';
- for(let y=-1;y<11;y++)for(let x=-1;x<8;x++){if(at(x,y)){g.fillStyle=XF_FC[P[y][x]];g.fillRect((x+1)*u,(y+1)*u,u,u);}else if(at(x-1,y)||at(x+1,y)||at(x,y-1)||at(x,y+1)){g.fillStyle='#1a0600';g.fillRect((x+1)*u,(y+1)*u,u,u);}}
+function xfFlameCv(k){if(XF_FCV[k])return XF_FCV[k];const P=XF_FLAME[k],u=2,W=7,H=9,c=document.createElement('canvas');c.width=W*u;c.height=H*u;const g=c.getContext('2d');
+ const at=(x,y)=>y>=0&&y<7&&x>=0&&x<5&&P[y][x]!=='.';
+ for(let y=-1;y<8;y++)for(let x=-1;x<6;x++){if(at(x,y)){g.fillStyle=XF_FC[P[y][x]];g.fillRect((x+1)*u,(y+1)*u,u,u);}else if(at(x-1,y)||at(x+1,y)||at(x,y-1)||at(x,y+1)){g.fillStyle='#1a0600';g.fillRect((x+1)*u,(y+1)*u,u,u);}}
  return XF_FCV[k]=c;}
 function miniFlame(x,y){const t=performance.now(),k=Math.floor(t/110)%4,c=xfFlameCv(k),bob=Math.round(Math.sin(t/180));
- cx.save();cx.imageSmoothingEnabled=false;cx.globalAlpha=0.35+0.15*Math.sin(t/140);cx.fillStyle='#ff8a2a';cx.beginPath();cx.ellipse(Math.round(x),Math.round(y)-7,9,11,0,0,Math.PI*2);cx.fill();   /* soft glow */
+ cx.save();cx.imageSmoothingEnabled=false;cx.globalAlpha=0.35+0.15*Math.sin(t/140);cx.fillStyle='#ff8a2a';cx.beginPath();cx.ellipse(Math.round(x),Math.round(y)-5,6,8,0,0,Math.PI*2);cx.fill();   /* soft glow */
  cx.globalAlpha=1;cx.drawImage(c,Math.round(x-c.width/2),Math.round(y-c.height+1+bob));cx.restore();}
 function salFor(st,age){let s=1+st*st*1.25;if(age>=31)s*=0.85;return Math.round(s*10)/10;}
 function newStats(){return{gp:0,cmp:0,att:0,pyd:0,ptd:0,pint:0,car:0,ryd:0,rtd:0,rec:0,wyd:0,wtd:0,tkl:0,sck:0,dint:0,pbu:0,fgm:0,fga:0,fum:0};}
@@ -6759,12 +6759,18 @@ function aiQB(q,dt){
  for(const r of M.O){if(r===q||!SKILL.includes(r.role)||r.down>0||r.stun>0)continue;
   if(r.x>119.3)continue;   /* already out the back of the end zone */
   const T=Math.hypot(r.x-q.x,r.y-q.y)/20+0.25,px=Math.min(r.x+r.vx*T,118.3),py=clamp(r.y+r.vy*T,1.5,51.8);if(px<M.los-1.5)continue;   /* lead him, but never past the end line or sideline */
-  let open=9;for(const d of M.D){if(d.stun>0||(d.down>0&&!(d.dive>0)))continue;open=Math.min(open,Math.hypot(d.x+d.vx*T*0.6-px,d.y+d.vy*T*0.6-py));}
+  let open=9,lane=false;const sx=px-q.x,sy=py-q.y,sl=sx*sx+sy*sy||1;
+  for(const d of M.D){if(d.stun>0||(d.down>0&&!(d.dive>0)))continue;
+   /* the defender you control reads the QB's eyes and breaks on the ball: he counts as closer than he looks */
+   const you=d===M.ctl&&!aiSide('D'),dx=d.x+d.vx*T*0.6,dy=d.y+d.vy*T*0.6;open=Math.min(open,Math.hypot(dx-px,dy-py)*(you?0.7:1));
+   /* a defender sitting in the throwing lane (between the QB and the catch point) undercuts it: don't throw it there */
+   if(!d.eng){const u=((dx-q.x)*sx+(dy-q.y)*sy)/sl;if(u>0.3&&u<0.97){const ex=q.x+sx*u-dx,ey=q.y+sy*u-dy;if(Math.hypot(ex,ey)<(you?1.9:1.3))lane=true;}}}
+  if(lane)continue;
   const gain=px-M.los;if(gain>16&&open<(xo()?2.6:3.4))continue;   // only takes a deep shot when the receiver is clearly open
   const sc=open*1.25+clamp(gain,-3,30)*0.1+(px>=M.fdX?1.1:0)+(px>=110?2:0)+rnd(-0.8,0.8);
   if(!best||sc>best.sc)best={r,px,py,open,sc};}
  const late=S.t<-(S.max-1.6);
- if(best&&(best.open>=(xo()?1.7:2.3)||(press<1.6&&best.open>=1.2)||(late&&best.open>=1.0)))return aiThrow(q,best.px,best.py,best.open);
+ if(best&&(best.open>=(xo()?1.7:2.3)||(press<1.6&&best.open>=1.2)||(late&&best.open>=1.0)))return aiThrow(q,best.px,best.py,best.open,false,best.r);
  if(press<1.5||late){
   // nobody open: scramble if there's room, otherwise throw it away
   let lane=true;for(const d of M.D){if(d.stun>0||d.down>0)continue;if(d.x>q.x-0.5&&d.x<q.x+5&&Math.abs(d.y-q.y)<3){lane=false;break;}}
@@ -6772,15 +6778,27 @@ function aiQB(q,dt){
   if(late||press<1.1){const side=q.y<26.67?-3:56;return aiThrow(q,M.los+rnd(3,9),side,0,true);}
  }
 }
-function aiThrow(q,tx,ty,open,away){
+/* aim search: the pull-back whose throw lands closest to (tx,ty) */
+function aiAimAt(q,tx,ty){let best=null;const gx0=wx(tx)-wx(q.x),gy0=wy(ty)-wy(q.y),l0=Math.hypot(gx0,gy0)||1;
+ for(let pull=PASS.PULL_MIN;pull<=PASS.PULL_MAX+10;pull+=3){const a={sx:320,sy:200,cx:320-gx0/l0*pull,cy:200-gy0/l0*pull};const ai=aimInfo(a);if(ai.run)continue;const e=Math.hypot(ai.tx-tx,ai.ty-ty);if(!best||e<best.e)best={e,ai};}
+ return best;}
+/* lead the receiver properly: where he'll be when THIS throw (with its real flight time) gets there, then nudge the
+   ball to the side away from the nearest defender, so it's catchable for him and not thrown into the DB's chest */
+function aiLeadSpot(q,r,tx,ty){if(!r)return[tx,ty];let x=tx,y=ty;
+ for(let it=0;it<3;it++){const b=aiAimAt(q,x,y);if(!b)break;const T=b.ai.T||0.8;x=Math.min(r.x+r.vx*T,118.3);y=clamp(r.y+r.vy*T,1.5,51.8);}
+ let nd=null,dd=9;for(const d of M.D){if(d.stun>0||d.down>0)continue;const e=Math.hypot(d.x-x,d.y-y);if(e<dd){dd=e;nd=d;}}
+ if(nd&&dd<3){const k=Math.min(1.4,(3-dd)*0.6),ux=(x-nd.x)/(dd||1),uy=(y-nd.y)/(dd||1),sp=Math.hypot(r.vx,r.vy)||1;
+  x+=ux*k*0.6+r.vx/sp*k*0.5;y+=uy*k*0.6+r.vy/sp*k*0.5;}
+ return[Math.min(x,118.3),clamp(y,1.5,51.8)];}
+function aiThrow(q,tx,ty,open,away,r){
+ if(!away&&r){M.passBullet=Math.hypot(tx-q.x,ty-q.y)<15&&open<3.2;const L_=aiLeadSpot(q,r,tx,ty);tx=L_[0];ty=L_[1];}
  /* real QBs miss: now and then the throw sails long or wide (more for inaccurate QBs and under pressure),
     which near the end zone or sideline means out of bounds */
  if(!away){let press=9;for(const d of M.D){if(d.eng||d.stun>0||d.down>0)continue;press=Math.min(press,d2(d,q));}
   const bad=clamp(0.09-(A(q,'acc')-6)*0.012+(press<2.2?0.05:0),0.03,0.18)*(xo()?0.35:1);
   if(Math.random()<bad){const k=Math.random();if(k<0.6){tx+=rnd(3,7);ty+=rnd(-2,2);}else{ty+=(ty<26.67?-1:1)*rnd(3,7);tx+=rnd(0,3);}}}
  M.passBullet=!away&&Math.hypot(tx-q.x,ty-q.y)<15&&open<3.2;
- let best=null;const gx0=wx(tx)-wx(q.x),gy0=wy(ty)-wy(q.y),l0=Math.hypot(gx0,gy0)||1;
- for(let pull=PASS.PULL_MIN;pull<=PASS.PULL_MAX+10;pull+=3){const a={sx:320,sy:200,cx:320-gx0/l0*pull,cy:200-gy0/l0*pull};const ai=aimInfo(a);if(ai.run)continue;const e=Math.hypot(ai.tx-tx,ai.ty-ty);if(!best||e<best.e)best={e,ai};}
+ const best=aiAimAt(q,tx,ty);
  if(!best)return tuck();
  M.aiQB=null;throwBall(best.ai);
 }
