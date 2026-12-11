@@ -173,7 +173,7 @@ function ttGroundStarsPS(list){if(!M||M.phase==='kick')return;for(const st of li
 /* X-FACTOR players get an animated X badge painted on the turf instead of the star: a ringed X with a light sweep running across it.
    It burns bright orange and flickers once he's in the zone; yellow under the one you are controlling. 12 frames, cached. */
 const TT_GX={};
-function ttGXCv(mode,k){const key=mode+'|'+k;if(TT_GX[key])return TT_GX[key];const W=33,H=23,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+function ttGXCv(mode,k){const key=mode+'|'+k;if(TT_GX[key])return TT_GX[key];const W=23,H=16,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
  const sw=-1.4+k/11*2.8;   /* sweep position along the diagonal */
  const P={0:{e:'rgba(200,40,16,.8)',f:'rgba(210,60,20,.55)',h:'rgba(255,190,90,.9)',r:'rgba(170,30,12,.65)'},1:{e:'rgba(255,240,110,.85)',f:'rgba(240,200,60,.55)',h:'rgba(255,255,230,.95)',r:'rgba(230,180,40,.6)'},
   2:{e:'rgba(255,120,30,.92)',f:'rgba(255,90,20,.7)',h:'rgba(255,240,150,1)',r:'rgba(255,70,20,.75)'}}[mode];
