@@ -168,8 +168,24 @@ function ttGStarCv(sel){sel=sel?1:0;if(TT_GSTAR[sel])return TT_GSTAR[sel];const 
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(!m[y][x])continue;const edge=!at(x-1,y)||!at(x+1,y)||!at(x,y-1)||!at(x,y+1);g.fillStyle=edge?C[0]:C[1];g.fillRect(x,y,1,1);}
  return TT_GSTAR[sel]=c;}
 function ttGStar(sx,sy,sel){const c=ttGStarCv(sel),w=c.width*2,h=c.height*2;cx.save();cx.imageSmoothingEnabled=false;cx.drawImage(c,Math.round(sx-w/2),Math.round(sy+1-(c.height/2+1.2)*2),w,h);cx.restore();}
-function ttGroundStars(all,ctl){if(!M||M.phase==='kick')return;for(const f of all){if(!starOn(f)||f.down>0||f.dive>0)continue;const sx=wx(f.x);if(sx<-40||sx>CW+40)continue;ttGStar(sx+ttFootDX(f.lk,f.face*M.dir),wy(f.y),f===ctl);}}
-function ttGroundStarsPS(list){if(!M||M.phase==='kick')return;for(const st of list){if(!st.star||st.dn)continue;ttGStar(wx(st.x)+ttFootDX(st.lk,st.o&&st.o.face),wy(st.y),false);}}
+function ttGroundStars(all,ctl){if(!M||M.phase==='kick')return;for(const f of all){const xp=!!f.star&&!!f.pl&&devOf(f.pl)===3;if(!(starOn(f)||xp)||f.down>0||f.dive>0)continue;const sx=wx(f.x);if(sx<-40||sx>CW+40)continue;const gx=sx+ttFootDX(f.lk,f.face*M.dir);if(xp)ttGX(gx,wy(f.y),f===ctl,xfOn(f.pl));else ttGStar(gx,wy(f.y),f===ctl);}}
+function ttGroundStarsPS(list){if(!M||M.phase==='kick')return;for(const st of list){if(!(st.star||st.xfp)||st.dn)continue;const gx=wx(st.x)+ttFootDX(st.lk,st.o&&st.o.face);if(st.xfp)ttGX(gx,wy(st.y),false,st.xf);else ttGStar(gx,wy(st.y),false);}}
+/* X-FACTOR players get an animated X badge painted on the turf instead of the star: a ringed X with a light sweep running across it.
+   It burns bright orange and flickers once he's in the zone; yellow under the one you are controlling. 12 frames, cached. */
+const TT_GX={};
+function ttGXCv(mode,k){const key=mode+'|'+k;if(TT_GX[key])return TT_GX[key];const W=33,H=23,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+ const sw=-1.4+k/11*2.8;   /* sweep position along the diagonal */
+ const P={0:{e:'rgba(200,40,16,.8)',f:'rgba(210,60,20,.55)',h:'rgba(255,190,90,.9)',r:'rgba(170,30,12,.65)'},1:{e:'rgba(255,240,110,.85)',f:'rgba(240,200,60,.55)',h:'rgba(255,255,230,.95)',r:'rgba(230,180,40,.6)'},
+  2:{e:'rgba(255,120,30,.92)',f:'rgba(255,90,20,.7)',h:'rgba(255,240,150,1)',r:'rgba(255,70,20,.75)'}}[mode];
+ const flick=mode===2?[0.06,0.12,0.03,0.1,0.07,0.13,0.04,0.11,0.08,0.02,0.12,0.05][k]:0;
+ const inX=(u,v)=>Math.abs(u)<0.72&&Math.abs(v)<0.72&&(Math.abs(u-v)<0.25||Math.abs(u+v)<0.25),inR=(u,v)=>{const d=Math.hypot(u,v);return d>0.84&&d<1.0;};
+ const at=(x,y)=>{if(x<0||y<0||x>=W||y>=H)return 0;const u=(x+0.5-W/2)/(W/2),v=(y+0.5-H/2)/(H/2)*1.03;return inX(u,v)?1:inR(u,v)?2:0;};
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const t=at(x,y);if(!t)continue;const u=(x+0.5-W/2)/(W/2),v=(y+0.5-H/2)/(H/2);
+  const edge=at(x-1,y)!==t||at(x+1,y)!==t||at(x,y-1)!==t||at(x,y+1)!==t,hot=Math.abs((u+v)/2-sw)<0.16+flick;
+  g.fillStyle=hot?P.h:t===2?P.r:edge?P.e:P.f;g.fillRect(x,y,1,1);}
+ if(mode===2)for(let i=0;i<6;i++){const a=(i/6)*Math.PI*2+k*0.5,x=Math.round(W/2+Math.cos(a)*W*0.47),y=Math.round(H/2+Math.sin(a)*H*0.47)-((k+i)%3);g.fillStyle=(k+i)%2?'rgba(255,220,90,.9)':'rgba(255,110,30,.9)';g.fillRect(x,y,1,1);}   /* embers */
+ return TT_GX[key]=c;}
+function ttGX(sx,sy,sel,zone){const k=Math.floor(performance.now()/(zone?60:95))%12,c=ttGXCv(zone?2:sel?1:0,k),w=c.width*2,h=c.height*2;cx.save();cx.imageSmoothingEnabled=false;cx.drawImage(c,Math.round(sx-w/2),Math.round(sy+1-(c.height/2+1.2)*2),w,h);cx.restore();}
 /* ---- the game's own field logo (Retro Football): blocky R and F with a football between, painted at both 25s ---- */
 const TT_FLOGO={};
 function ttIsSB(){try{return !M.prac&&L&&L.phase==='PO'&&L.po&&L.po.cur>=3;}catch(e){return false;}}
@@ -7820,7 +7836,7 @@ function drawReplay(){
  const R=M.rec,ft=clamp(M.rp.t*30,0,R.f.length-1),i=Math.floor(ft),u=ft-i,f0=R.f[i],f1=R.f[Math.min(i+1,R.f.length-1)];
  const mix=(a,b)=>a+(b-a)*u;M.cam=mix(f0.cam,f1.cam);
  drawField();
- const same=f0.ps.length===f1.ps.length,list=f0.ps.map((a,k)=>{const b=same?f1.ps[k]:a;return{x:mix(a.x,b.x),y:mix(a.y,b.y),jy:Math.round(mix(a.jy,b.jy)),lk:a.lk,star:a.star,xf:a.xf,dn:u<0.5?a.dn:b.dn,o:u<0.5?a.o:b.o};}).sort((a,b)=>a.y-b.y);
+ const same=f0.ps.length===f1.ps.length,list=f0.ps.map((a,k)=>{const b=same?f1.ps[k]:a;return{x:mix(a.x,b.x),y:mix(a.y,b.y),jy:Math.round(mix(a.jy,b.jy)),lk:a.lk,star:a.star,xf:a.xf,xfp:a.xfp,dn:u<0.5?a.dn:b.dn,o:u<0.5?a.o:b.o};}).sort((a,b)=>a.y-b.y);
  if(M.wx==='snow'){snowAccum();snowPrints(false);}
  drawBench();
  for(const st of list)drawPS(st);
@@ -8098,8 +8114,8 @@ function plState(f,holder){
  const hasB=f===holder||(f.ball&&M.phase==='dead'),dn=f.down>0||f.dive>0;
  const oneh=f.oneh>0&&!dn,reach=!oneh&&!hasB&&!dn&&!hur&&(jy>0||f.reach>0);
  if(M.celeb&&f===M.celeb.who&&(M.phase==='dead'||M.phase==='replay')){const dp=dancePose(M.celeb);
-  return{x:f.x,y:f.y,jy:dp.jy,lk:f.lk,star:starOn(f),xf:!!f.pl&&xfOn(f.pl),dn:dp.down,o:{u:2,face:f.face*M.dir,pose:dp.pose,pk:dp.pk,down:dp.down,glow:f.star,shadow:!dp.jy}};}
- return{x:f.x,y:f.y,vx:f.vx||0,vy:f.vy||0,jy,lk:f.lk,star:starOn(f),xf:!!f.pl&&xfOn(f.pl),dn,side:f.side,o:{u:2,face:f.face*M.dir,hurdle:hur,run:f.mv&&!(f.down>0)&&!jy&&!reach&&!oneh,t:f.t,down:dn,dive:f.dive>0,ball:hasB&&!oneh,throw:(f===M.qb&&(!!M.aim||f.throwT>0)),glow:f.star,shadow:!jy,reach,oneh}};
+  return{x:f.x,y:f.y,jy:dp.jy,lk:f.lk,star:starOn(f),xf:!!f.pl&&xfOn(f.pl),xfp:!!f.star&&!!f.pl&&devOf(f.pl)===3,dn:dp.down,o:{u:2,face:f.face*M.dir,pose:dp.pose,pk:dp.pk,down:dp.down,glow:f.star,shadow:!dp.jy}};}
+ return{x:f.x,y:f.y,vx:f.vx||0,vy:f.vy||0,jy,lk:f.lk,star:starOn(f),xf:!!f.pl&&xfOn(f.pl),xfp:!!f.star&&!!f.pl&&devOf(f.pl)===3,dn,side:f.side,o:{u:2,face:f.face*M.dir,hurdle:hur,run:f.mv&&!(f.down>0)&&!jy&&!reach&&!oneh,t:f.t,down:dn,dive:f.dive>0,ball:hasB&&!oneh,throw:(f===M.qb&&(!!M.aim||f.throwT>0)),glow:f.star,shadow:!jy,reach,oneh}};
 }
 /* Helmet logos are drawn on a separate full-resolution layer over the pixel-art canvas: at the game's
    640x360 resolution a helmet is only ~14 px wide, far too small for a logo to read. The layer uses the
