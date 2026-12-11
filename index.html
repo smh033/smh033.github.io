@@ -7599,6 +7599,7 @@ function endPlay(kind,x,y,label){
  if(M.phase!=='live')return;
  if(M.play!=='ret'&&(kind==='tackle'||kind==='sack'||kind==='oob')&&x<10)kind='safety';
  M.phase='dead';M.deadT=kind==='td'||kind==='pick6'?2.3:1.3;M.res={kind,x,y,label};
+ if(M.def&&M.carrier&&M.carrier.side==='O'&&M.play!=='intret')try{olmDefEnd(kind==='td',x);}catch(e){}
  if(!M.def&&(M.play==='intret'||['pick6','fumble','fumtd','fumtb'].includes(kind)))try{olmTurn(x,kind==='pick6'||kind==='fumtd'||(M.play==='intret'&&kind==='td'));}catch(e){}M.aim=null;M.steer=null;
  try{M.big=bigPlayOf(kind,x,label);}catch(e){M.big=null;}if(M.rec)M.rec.endAt=M.rec.f.length;
  const c=M.carrier;if(c&&kind!=='td'){c.vx*=0.3;c.vy*=0.3;}
@@ -9915,6 +9916,8 @@ function olmLive(){const c=olmGet();if(!c||!M||!olmOn()||c.code!==olmCode()||c.t
 /* ...and once the play has ended, what comes next (their ball / a kickoff, with the new score) is remembered too,
    so a refresh after a lost fumble or a pick still gives the computer the ball */
 function olmTurn(x,td){const c=olmGet();if(!c||!c.live||c.live.next||!M||M.def||M.olg||M.netGuest)return;c.live.to={x:r1(x),td:!!td};try{localStorage.setItem(OLM_KEY,JSON.stringify(c));}catch(e){}}
+/* you're on defense and the play just ended: remember how far they got (or that they scored), so a refresh can't erase it */
+function olmDefEnd(td,x){const c=olmGet();if(!c||!c.live||c.live.next||!M||!M.def||M.olg||M.netGuest)return;c.live.dend={td:!!td,x:r1(x)};try{localStorage.setItem(OLM_KEY,JSON.stringify(c));}catch(e){}}
 function olmPend(o){const c=olmGet();if(!c||!c.live||!M||M.olg||M.netGuest)return;c.live.next=Object.assign(o,{sc:M.sc.slice(),clock:M.clock,qtr:M.qtr});try{localStorage.setItem(OLM_KEY,JSON.stringify(c));}catch(e){}}
 function olmTo(sp,pre){olmPend({opp:sp,pre:pre||[]});return clockCheck(()=>oppDrive(sp,pre));}
 function olmKo(who){olmPend({ko:who});return clockCheck(()=>kickoffTo(who));}
@@ -9935,7 +9938,8 @@ function olmResumeGame(c){const g=userGame(),m=c.m;if(!g)return false;
   M.sc[1]+=3;banner('REFRESH PENALTY',abbr(M.op)+' KEEP THE TURNOVER AND ARE AWARDED 3 POINTS','#ff5c5c',2.8);oppDrive(clamp(Math.round(110-to.x),1,99),['TURNOVER']);return true;}
  if(c.live&&(c.act==='def'||c.act==='off')){const lv=c.live;
   if(lv.conv){if(lv.def){M.sc[1]+=2;}M.conv=false;banner('PLAY LOST','THE GAME WAS CLOSED MID-PLAY','#ff5c5c',2.6);kickoffTo(lv.def?'us':'them');return true;}
-  if(c.act==='def'){const g=Math.max(ri(6,14),M.fdX-M.ballOn+ri(0,4));M.ballOn=Math.min(109,M.ballOn+g);M.down=1;M.fdX=Math.min(M.ballOn+10,110);M.clock=Math.max(0,M.clock-35);M.sc[1]+=3;
+  if(c.act==='def'&&lv.dend&&lv.dend.td){M.sc[1]+=7+3;banner('REFRESH PENALTY',abbr(M.op)+' KEEP THEIR TOUCHDOWN AND ARE AWARDED 3 POINTS','#ff5c5c',2.8);kickoffTo('us');return true;}
+  if(c.act==='def'){const g=Math.max(ri(6,14),M.fdX-M.ballOn+ri(0,4),lv.dend?Math.ceil(lv.dend.x-M.ballOn):0);M.ballOn=Math.min(109,M.ballOn+g);M.down=1;M.fdX=Math.min(M.ballOn+10,110);M.clock=Math.max(0,M.clock-35);M.sc[1]+=3;
    banner('REFRESH PENALTY',abbr(M.op)+' GAINED '+g+' YARDS AND ARE AWARDED 3 POINTS','#ff5c5c',2.8);defPre();return true;}
   M.down++;M.clock=Math.max(0,M.clock-8);banner('PLAY LOST','INCOMPLETE · THE GAME WAS CLOSED MID-PLAY','#ff5c5c',2.8);
   if(M.down>4){M.sc[1]+=3;banner('REFRESH PENALTY',abbr(M.op)+' AWARDED 3 POINTS','#ff5c5c',2.8);oppDrive(clamp(Math.round(110-M.ballOn),1,99),['TURNOVER ON DOWNS']);return true;}
