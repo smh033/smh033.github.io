@@ -9469,7 +9469,11 @@ function olDoneWk(t){const w=olWkOf(t),g=w<=18?teamGame(w,t):null;return g&&g.hs
 function olAiWeeks(){if(!L||!L.seats||L.phase!=='REG')return 0;return Math.min(18,Math.max(0,...humans().map(t=>olDoneWk(t)-1)));}
 function olAiBehind(){const W=olAiWeeks();for(let w=L.week;w<=W;w++)if((L.sched[w-1]||[]).some(g=>g.hs==null&&!isHuman(g.h)&&!isHuman(g.a)))return true;return false;}
 function olSimAhead(){const W=olAiWeeks();for(let w=L.week;w<=W;w++)for(const g of L.sched[w-1]||[])if(g.hs==null&&!isHuman(g.h)&&!isHuman(g.a)){const[hs,as]=simScore(g.h,g.a,false);finishGame(g,hs,as);}}
+/* a draft that's already over but came back from a coach's older copy of the league: the season has started,
+   or players in its pool are gone (a real draft's pool players always exist). It is dropped, not replayed. */
+function olDraftStale(){const D=L&&L.draft;if(!D)return false;if(!D.founding&&L.phase!=='OFF')return true;return !!(D.pool&&D.pool.some(id=>!P(id)));}
 function olGates(){
+ if(L&&olDraftStale())L.draft=null;
  if(L&&L.seats&&L.phase==='REG')olSimAhead();
  for(let n=0;n<40&&olGateReady();n++){
   if(L.phase==='REG'&&!humans().every(t=>olWkOf(t)>L.week)){olSimAhead();break;}
@@ -9483,7 +9487,7 @@ function olGates(){
 function olWaiting(){
  const out=[];if(!L||!L.seats||!L.online)return out;
  if(L.online.st==='lobby')return out;
- const D=L.draft;
+ const D=olDraftStale()?null:L.draft;
  if(D&&D.q&&!D.done){const it=D.q[D.qi];if(it&&it.t!=null&&isHuman(it.t))out.push({t:it.t,what:'ON THE CLOCK IN THE DRAFT',k:'pick'});return out;}
  if(L.phase==='REG'){for(const t of humans()){const w=olWkOf(t);if(w>18)continue;const g=teamGame(w,t);
    if(!g){out.push({t,what:'WEEK '+w+' BYE',k:'sim'});continue;}
