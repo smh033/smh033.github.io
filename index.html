@@ -3522,6 +3522,23 @@ ACT.shopTest=()=>{if(!TEST_SITE)return;bpTokAdd(500);render();};
 /* which skin an easter egg unlocks is set in skins/skins.json: "egg": 1 (tap FOOTBALL), "egg": 2 (tap RETRO) or "egg": 3 (tap the row of players) or "egg": 4 (tap an empty spot) */
 function eggRewardN(n){const k=SKINS.list.find(x=>+x.egg===n);if(!k){toast('NO SKIN IS SET FOR THIS EASTER EGG YET');return;}
  eggReward(k.id,String(k.name||k.id).toUpperCase(),n===4?'#e8eefc':n===3?'#d1001f':n===2?'#ff2b8a':'#ff2bd6',n===4?'#8fb0e8':n===3?'#ffcc33':n===2?'#ff5cc8':'#00e5ff');}
+/* ---------- league skin gifts: a skin given to one coach in an online league. It unlocks on whatever device
+   that coach opens the league on, with a pop-up (once per device). ---------- */
+const SKIN_GIFTS=[{lg:'ZVTADK',seat:4,id:'xmas-colby'},{lg:'ZVTADK',seat:7,id:'dark-eyan'},{lg:'ZVTADK',seat:21,id:'eli-maid'}];
+function skinGiftCheck(){try{
+ if(!L||!L.online||!L.online.code||L.user==null||!SKINS.ok||UI.modal||M||EGG.on)return;
+ const g=SKIN_GIFTS.find(x=>x.lg===L.online.code&&x.seat===L.user&&!localStorage.getItem('rfGift|'+x.lg+'|'+x.id));if(!g)return;
+ const k=SKINS.list.find(x=>x.id===g.id);if(!k)return;
+ localStorage.setItem('rfGift|'+g.lg+'|'+g.id,'1');unlockSkin(g.id);sfx('td');
+ const R=RARITY.icon,lk=Object.assign(lookFor(null,L.user,0),{spr:g.id});lk.key+='|gift';let src='';
+ try{const cc=document.createElement('canvas');cc.width=120;cc.height=104;drawMan(cc.getContext('2d'),60,101,lk,{u:5,shadow:false,face:1});src=cc.toDataURL();}catch(e){}
+ modal(`<div class="mp" style="width:380px;align-items:center;text-align:center;gap:8px;border-color:${R[1]};box-shadow:0 0 0 2px ${R[0]}">${ttl('YOU GOT A GIFT!',true)}
+  <div class="s7" style="color:${R[1]}">ICON SERIES SKIN</div>
+  ${src?`<img src="${src}" width="120" height="104" style="image-rendering:pixelated">`:''}<div class="s12" style="color:${R[1]};text-shadow:2px 2px 0 ${R[0]}">${esc(String(k.name||k.id).toUpperCase())}</div>
+  <div class="s7 dim" style="line-height:1.7">IT'S YOURS NOW. PUT IT ON ANY PLAYER: TAP A PLAYER, THEN SKIN.</div>
+  <button class="bt y" data-a="close">AWESOME</button></div>`);
+}catch(e){}}
+setInterval(skinGiftCheck,2500);
 function eggReward(id,nm,c1,c2){id=id||'neon-runner';nm=nm||'NEON RUNNER';c1=c1||'#ff2bd6';c2=c2||'#00e5ff';const was=skinOpen(id);unlockSkin(id);sfx('td');
  const t=L&&L.user!=null?L.user:13,lk=Object.assign(lookFor(null,t,0),{spr:id});lk.key+='|egg';let src='';
  try{const cc=document.createElement('canvas');cc.width=120;cc.height=104;drawMan(cc.getContext('2d'),60,101,lk,{u:5,shadow:false,face:1});src=cc.toDataURL();}catch(e){}

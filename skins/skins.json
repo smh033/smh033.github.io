@@ -21,6 +21,9 @@
     { "id": "xmas-kevin", "name": "KEVIN", "file": "xmas-kevin.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true },
     { "id": "xmas-charlie-brown", "name": "CHARLIE BROWN", "file": "xmas-charlie-brown.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true },
     { "id": "xmas-grinch", "name": "THE GRINCH", "file": "xmas-grinch.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true },
-    { "id": "xmas-scrooge", "name": "SCROOGE", "file": "xmas-scrooge.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true }
+    { "id": "xmas-scrooge", "name": "SCROOGE", "file": "xmas-scrooge.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true },
+    { "id": "xmas-colby", "name": "CHRISTMAS COLBY", "file": "xmas-colby.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true, "shop": { "price": 700, "rarity": "icon" } },
+    { "id": "dark-eyan", "name": "DARK EYAN", "file": "dark-eyan.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true, "shop": { "price": 700, "rarity": "icon" } },
+    { "id": "eli-maid", "name": "ELI THE MAID", "file": "eli-maid.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true, "shop": { "price": 700, "rarity": "icon" } }
   ]
 }
