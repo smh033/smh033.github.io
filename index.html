@@ -1669,7 +1669,20 @@ const devKickD=(K,d)=>{const s=K&&M&&M.xf&&M.xf[K.id];const a=s&&s.on?(xfAbil(K)
 const devSpd=(pl,role)=>{if(!pl)return 1;const f={pl};let m=1;
  if(xfIs(f,'ROCKET')||xfIs(f,'DEEP THREAT'))m=1.07;else if(xfIs(f,'ESCAPE ARTIST'))m=1.12;else if(xfIs(f,'SCRAMBLER'))m=1.1;else if(xfIs(f,'SEAM BUSTER')||xfIs(f,'EDGE THREAT')||xfIs(f,'QB HUNTER'))m=1.08;else if(xfIs(f,'SLOT ROCKET'))m=1.06;else if(xfIs(f,'BULL RUSH')||xfIs(f,'PICK ARTIST')||xfIs(f,'ROUTE TECHNICIAN'))m=1.03;else if(xfIs(f,'SECOND WIND'))m=1.04;else if(xfIs(f,'EDGE THREAT'))m=1.08;else if(xfIs(f,'BLOODHOUND'))m=1.06;else if(xfIs(f,'YAC \'EM UP'))m=1.05;return m;};
 /* field marker for a player in the zone */
-function miniFlame(x,y){x=Math.round(x);y=Math.round(y);const t=(performance.now()/120|0)%2;cx.fillStyle='#000';cx.fillRect(x-3,y-4,7,8);cx.fillStyle='#ff6a3d';cx.fillRect(x-2,y-2,5,5);cx.fillRect(x-1,y-3-t,3,1);cx.fillStyle='#ffd84a';cx.fillRect(x-1,y,3,2);}
+/* in-the-zone flame over a player's head: a 7x10 pixel-art fire (2x pixels like the players) with a dark outline, 4 flicker frames */
+const XF_FLAME=[
+ ['...r...','..rr...','..ror.r','.roor.r','.rooorr','royooor','royyyor','roywyor','.royyor.'.slice(0,7),'..rrr..'],
+ ['....r..','...rr..','r..ror.','r.roor.','rroooor','rooyoor','royyyor','roywyor','.royyor','..rrr..'],
+ ['..r....','..rr..r','.ror..r','.roor.r','.rooorr','rooyyor','royyyor','roywyor','.royyor','..rrr..'],
+ ['...r...','r..rr..','r.ror..','rroor.r','.rooorr','royoyor','royyyor','roywyor','.royyor','..rrr..']];
+const XF_FC={r:'#c8280e',o:'#ff7a1a',y:'#ffd23a',w:'#fff8d0'},XF_FCV=[];
+function xfFlameCv(k){if(XF_FCV[k])return XF_FCV[k];const P=XF_FLAME[k],u=2,W=9,H=12,c=document.createElement('canvas');c.width=W*u;c.height=H*u;const g=c.getContext('2d');
+ const at=(x,y)=>y>=0&&y<10&&x>=0&&x<7&&P[y][x]!=='.';
+ for(let y=-1;y<11;y++)for(let x=-1;x<8;x++){if(at(x,y)){g.fillStyle=XF_FC[P[y][x]];g.fillRect((x+1)*u,(y+1)*u,u,u);}else if(at(x-1,y)||at(x+1,y)||at(x,y-1)||at(x,y+1)){g.fillStyle='#1a0600';g.fillRect((x+1)*u,(y+1)*u,u,u);}}
+ return XF_FCV[k]=c;}
+function miniFlame(x,y){const t=performance.now(),k=Math.floor(t/110)%4,c=xfFlameCv(k),bob=Math.round(Math.sin(t/180));
+ cx.save();cx.imageSmoothingEnabled=false;cx.globalAlpha=0.35+0.15*Math.sin(t/140);cx.fillStyle='#ff8a2a';cx.beginPath();cx.ellipse(Math.round(x),Math.round(y)-7,9,11,0,0,Math.PI*2);cx.fill();   /* soft glow */
+ cx.globalAlpha=1;cx.drawImage(c,Math.round(x-c.width/2),Math.round(y-c.height+1+bob));cx.restore();}
 function salFor(st,age){let s=1+st*st*1.25;if(age>=31)s*=0.85;return Math.round(s*10)/10;}
 function newStats(){return{gp:0,cmp:0,att:0,pyd:0,ptd:0,pint:0,car:0,ryd:0,rtd:0,rec:0,wyd:0,wtd:0,tkl:0,sck:0,dint:0,pbu:0,fgm:0,fga:0,fum:0};}
 const xpNeed=l=>120+l*100;
