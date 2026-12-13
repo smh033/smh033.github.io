@@ -16,7 +16,8 @@ URL = f"https://github.com/nflverse/nflverse-data/releases/download/weekly_roste
 DEPTH_URL = f"https://github.com/nflverse/nflverse-data/releases/download/depth_charts/depth_charts_{SEASON}.csv"
 GAMES_URL = "https://github.com/nflverse/nflverse-data/releases/download/schedules/games.csv"
 KEEP = ["season", "week", "team", "status", "full_name", "first_name", "last_name", "position",
-        "years_exp", "jersey_number", "birth_date", "gsis_id", "espn_id", "headshot_url", "draft_number"]
+        "years_exp", "jersey_number", "birth_date", "gsis_id", "espn_id", "headshot_url", "draft_number",
+        "depth_chart_position"]   # FB / CB / FS / SS: the game splits fullbacks and safeties out of RB / DB
 
 def get(url):
     return urllib.request.urlopen(url, timeout=180).read().decode("utf-8")
