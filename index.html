@@ -866,7 +866,7 @@ body:not(.lq):not(.pt):not(.thsb):not(.mdn) .box>.lbl{position:static;display:bl
 body:not(.lq):not(.pt):not(.thsb):not(.mdn) .tbl th{background:none;border-bottom:1px solid rgba(255,255,255,.25)}
 .box.c{display:flex;align-items:center;justify-content:center;gap:5px}
 .bt{font:inherit;font-size:8px;line-height:1.2;color:#fff;background:var(--bl);border:2px solid #fff;padding:7px 8px 6px;box-shadow:0 3px 0 rgba(0,0,40,.45);cursor:pointer;text-transform:uppercase;position:relative;top:0;outline:none;white-space:nowrap;touch-action:manipulation}
-.lu{display:flex;flex-direction:column;justify-content:center;gap:9px;zoom:.76;align-self:stretch}
+.lu{display:flex;flex-direction:column;justify-content:center;gap:9px;align-self:stretch;transform-origin:50% 50%;min-height:0}
 .lur{display:flex;justify-content:center;gap:8px}
 .lus{display:flex;flex-direction:column;align-items:center;gap:5px;width:86px}
 .lut{font-size:8px;letter-spacing:.12em;color:#fff;padding:3px 0 2px;width:100%;text-align:center;border-radius:2px;background:rgba(60,140,255,.28)}
@@ -3956,6 +3956,7 @@ function render(){
  const keep=UI.keepScroll?[...ui.querySelectorAll('.scroll')].map(e=>e.scrollTop):null;
  ui.innerHTML=SCR[UI.scr]()+(UI.modal?`<div class="modal" data-a="mbg">${UI.modal}</div>`:'');
  lqAfter(ui);
+ if(UI.scr==='roster')try{luFit();}catch(e){}
  if(keep){[...ui.querySelectorAll('.scroll')].forEach((e,i)=>{if(keep[i])e.scrollTop=keep[i];});}
  UI.keepScroll=false;
  if(UI.scr==='champ')startFireworks();
@@ -4582,14 +4583,13 @@ function luIssues(t){const out=[],lu=lineup(t),R=rosterOf(t).filter(p=>!isBk(p))
  return out;}
 /* the lineup rows must sit between the < > buttons on every screen (Safari on iPad sized them bigger than
    other browsers and the 8-card offense row ran under the buttons): measure after drawing and shrink to fit */
-function luFit(){const lu=document.querySelector('.lu');if(!lu)return;const nav=[...document.querySelectorAll('[data-a="rnav"]')];
- lu.style.zoom='';lu.style.transform='';const rows=[...lu.querySelectorAll('.lur')];if(!rows.length)return;
- const wide=()=>Math.max(...rows.map(r=>{const k=[...r.children];if(!k.length)return 0;return k[k.length-1].getBoundingClientRect().right-k[0].getBoundingClientRect().left;}));
- let room;if(nav.length===2){const a=nav[0].getBoundingClientRect(),b=nav[1].getBoundingClientRect();room=b.left-a.right-12;}else room=lu.parentElement.getBoundingClientRect().width-12;
- const w0=wide();if(!(w0>room)||room<=0)return;const f=room/w0,z0=parseFloat(getComputedStyle(lu).zoom)||1;
- lu.style.zoom=String(z0*f);if(wide()>room+2){lu.style.zoom='';lu.style.transform='scale('+f.toFixed(3)+')';lu.style.transformOrigin='50% 50%';}}
+function luFit(){const lu=document.querySelector('.lu');if(!lu)return;lu.style.transform='';lu.style.zoom='';   /* no CSS zoom: Safari measures zoomed boxes differently; a transform measures the same everywhere */
+ const rows=[...lu.children];if(!rows.length)return;const nav=[...document.querySelectorAll('[data-a="rnav"]')],B=lu.getBoundingClientRect();
+ let L0=1e9,R0=-1e9,T0=1e9,B0=-1e9;for(const r of rows){const k=r.classList.contains('lur')?[...r.children]:[r];for(const c of k){const b=c.getBoundingClientRect();if(!b.width)continue;L0=Math.min(L0,b.left);R0=Math.max(R0,b.right);T0=Math.min(T0,b.top);B0=Math.max(B0,b.bottom);}}
+ if(R0<=L0)return;const room=nav.length===2?nav[1].getBoundingClientRect().left-nav[0].getBoundingClientRect().right-14:B.width-10,roomH=B.height-6;
+ const f=Math.min(0.9,room/(R0-L0),roomH/(B0-T0));lu.style.transform='scale('+f.toFixed(3)+')';}
 addEventListener('resize',()=>setTimeout(luFit,300));
-function luView(t,side){const lu=lineup(t);let fill=false;setTimeout(luFit,0);
+function luView(t,side){const lu=lineup(t);let fill=false;
  const g=(pos,i,lab)=>{const p=(lu[pos]||[])[i],fi=p&&p.pos!==pos;if(fi)fill=true;return`<div class="lus">${p?pcard(p,t,{sm:true}):`<div class="pcard sm dis" style="cursor:default"><div class="ph"><span class="pos">${pos}</span></div><div class="nm">EMPTY</div><div class="st">&nbsp;</div><div class="cb"></div></div>`}<span class="lut ${side}${fi?' fi':''}${p?'':' em'}">${lab}</span></div>`;};
  const rows=side==='o'?[[g('WR',0,'WR1'),g('OL',0,'LT'),g('OL',1,'LG'),g('OL',2,'C'),g('OL',3,'RG'),g('OL',4,'RT'),g('TE',0,'TE'),g('WR',1,'WR2')],[g('WR',2,'WR3'),g('QB',0,'QB'),g('FB',0,'FB'),g('RB',0,'RB')]]
   :[[g('S',0,'FS'),g('LB',0,'LOLB'),g('LB',2,'MLB'),g('LB',1,'ROLB'),g('S',1,'SS')],[g('DB',0,'CB1'),g('DL',2,'LE'),g('DL',0,'DT'),g('DL',1,'DT'),g('DL',3,'RE'),g('DB',1,'CB2')]];
