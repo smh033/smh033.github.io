@@ -3754,9 +3754,6 @@ function drawPortrait(g,p,c1,c2,u,coach){
  /* --- hair that sits behind the head --- */
  if(hair===3){for(let y=0;y<=20;y++){const dy=y-11,hw=Math.round(Math.sqrt(Math.max(0,15*15-dy*dy*1.3)));if(hw<=0)continue;P(hol,24-hw-1,y,hw*2+2,1);}
   for(let y=1;y<=19;y++){const dy=y-11,hw=Math.round(Math.sqrt(Math.max(0,14*14-dy*dy*1.3)));if(hw<=0)continue;P(hc,24-hw,y,hw*2,1);P(hd,24+hw-3,y,3,1);}P(hl,16,4,5,1);P(hl,14,5,3,2);}
- if(hair===4){   /* locs: separate rope-like strands, 3 pixels wide, lit on one edge, with rounded ends */
-  const loc=(x,y0,y1)=>{P(hol,x-1,y0,5,y1-y0);P(hol,x,y1,3,1);P(hc,x,y0,3,y1-y0);P(hl,x,y0,1,y1-y0-1);P(hd,x+2,y0,1,y1-y0);P(hd,x+1,y1-1,1,1);};
-  for(const[x,e]of[[9,30],[12,33],[33,32],[36,29]])loc(x,11,e);}
  /* --- ears --- */
  for(const[x,dir]of[[13,1],[33,-1]]){P(ol,x,18,2,7);P(sk,dir>0?x+1:x,18,2,7);P(dir>0?sd:sdd,x+ (dir>0?1:0),19,1,5);P(ol,dir>0?x:x+2,18,1,7);}
  P(ol,13,17,2,1);P(ol,33,17,2,1);P(ol,13,25,2,1);P(ol,33,25,2,1);
@@ -3789,15 +3786,18 @@ function drawPortrait(g,p,c1,c2,u,coach){
  switch(hair){
   case 0:{const bz=mix(sk,hc,.45);for(let y=9;y<=13;y++){const r=HR[y];P(bz,r[0],y,r[1]-r[0],1);}break;}
   case 1:{blob(short(7,1),hc,hl,hd);P(hl,19,8,6,1);P(hl,17,9,3,1);P(hl,23,9,3,1);P(hd,20,13,8,1);break;}
-  case 2:{const rows=[[3,20,28],[4,18,30],[5,16,32]];for(let y=6;y<=13;y++){const[a,b]=head(y,1);rows.push([y,a,b]);}rows.push([14,14,19],[14,29,34]);for(let y=15;y<=18;y++)rows.push([y,14,17],[y,31,34]);
-   blob(rows,hc,hl,hd);P(hl,19,4,4,1);P(hl,18,5,2,2);P(hd,18,13,12,1);break;}
+  case 2:{   /* high-top fade: straight sides, flat top, faded at the temples */
+   const fd=mix(sk,hc,.45),rows=[[3,17,31],[4,16,32]];for(let y=5;y<=12;y++)rows.push([y,15,33]);rows.push([13,15,33]);
+   blob(rows,hc,null,hd);P(hl,18,4,8,1);P(hl,17,5,1,5);for(let y=13;y<=16;y++){P(fd,15,y,2,1);P(fd,31,y,2,1);}P(hd,17,12,14,1);break;}
   case 3:{for(let y=8;y<=13;y++){const r=HR[Math.max(10,y)];P(hc,r[0]-1,y,r[1]-r[0]+2,1);}P(hd,18,13,12,1);break;}
-  case 4:{const rows=[];for(let y=6;y<=13;y++){let[a,b]=head(y,2);const k=8-y;if(k>0){a+=k*2;b-=k*2;}rows.push([y,a,b]);}
-   blob(rows,hc,null,hd);for(let x=16;x<33;x+=3){P(hol,x,8,1,6);P(hl,x+1,8,1,3);}P(hl,19,6,6,1);   /* roots of the locs on top */
-   const loc=(x,y0,y1)=>{P(hol,x-1,y0,5,y1-y0);P(hol,x,y1,3,1);P(hc,x,y0,3,y1-y0);P(hl,x,y0,1,y1-y0-1);P(hd,x+2,y0,1,y1-y0);P(hd,x+1,y1-1,1,1);};
-   loc(14,12,27);loc(31,12,26);break;}
-  case 5:{for(let y=9;y<=15;y++){const r=HR[Math.max(9,y)];P(mix(sk,hc,.3),r[0],y,r[1]-r[0],1);}
-   const rows=[[3,22,26],[4,21,27]];for(let y=5;y<=13;y++)rows.push([y,21,27]);blob(rows,hc,hl,null);P(hl,22,4,2,8);P(hd,25,5,1,8);break;}
+  case 4:{   /* cornrows: tight braids running straight back, close to the head */
+   const rows=[];for(let y=7;y<=14;y++){let[a,b]=head(y,1);const k=9-y;if(k>0){a+=k*2;b-=k*2;}rows.push([y,a,b]);}for(let y=15;y<=16;y++){rows.push([y,14,17]);rows.push([y,31,34]);}
+   blob(rows,hc,null,null);
+   for(const[y,a,b]of rows){if(y>14)continue;for(let x=a;x<b;x++){const c=(x-a)%3;P(c===2?hol:((y+(x-a>>0))%2===0&&c===0?hl:(c===1?hc:hd)),x,y);}}
+   P(hd,17,14,14,1);break;}
+  case 5:{   /* mohawk: a short wide strip, shaved sides */
+   for(let y=9;y<=15;y++){const r=HR[Math.max(9,y)];P(mix(sk,hc,.3),r[0],y,r[1]-r[0],1);}
+   const rows=[[4,21,27],[5,20,28]];for(let y=6;y<=13;y++)rows.push([y,20,28]);blob(rows,hc,null,hd);P(hl,21,5,2,7);break;}
   default:{blob(short(7,1),hc,hl,hd);P(hl,19,8,6,1);const r=head(11,1);P(c2,r[0]-1,11,r[1]-r[0]+2,2);P(mix(c2,'#000',.35),r[0]-1,13,r[1]-r[0]+2,1);break;}
  }
 }
