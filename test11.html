@@ -154,6 +154,10 @@ function ttLogo(g,q,k,sh,maxY){const o=q.o||{},lk=q.lk;if(o.down&&!o.dive)return
  if(maxY!=null&&cyp+S/2>maxY)return;
  const lm=logoMini(lk.teamId,Math.ceil(S*k),M.night?(M.wx==='dome'?'#d2d8ec':'#c4cdee'):null);if(!lm)return;
  g.setTransform(k,0,0,k,0,0);g.drawImage(lm,cxp-S/2,cyp-S/2,S,S);}
+/* x offset from a player's feet to the middle of his helmet, on the field (PSC size) */
+function ttHeadDX(o){try{const hp=ttHelmPts();if(!hp||(o.down&&!o.dive))return 0;const K=SKINS.list.find(x=>x.id==='tt-player')||{},fw=30,fh=25,u=o.u||2,sc=(+K.scale||1)*skinFieldMul('tt-player',K,fw,fh);
+ const fr=o.hurdle||o.pose?-1:o.fr!=null?o.fr:(o.run?Math.floor((o.t||0)*9)%4:-1),i=o.dive?5:o.throw?7:(o.reach||o.oneh)?8:o.ball?6:o.hurdle?2:fr>=0?1+fr:0,h=hp[i];if(!h)return 0;
+ const dw=fw*sc*u,X=Math.round(-dw/2+(o.pose?(o.pose.dx||0)*u:0));return (o.face<0?-1:1)*(X+h.x*dw/fw)*(typeof PSC==='number'?PSC:1);}catch(e){return 0;}}
 /* ---- star players: a big flat star painted on the turf under them that follows them around (drawn under everybody) ---- */
 const TT_GSTAR={};
 /* a big flat star painted on the turf, in chunky 2x pixels like the rest of the field: dark see-through green
@@ -1743,9 +1747,9 @@ function xfFlameCv(k){if(XF_FCV[k])return XF_FCV[k];const u=2,W=XF_W,H=XF_H,c=do
  return XF_FCV[k]=c;}
 /* things painted above players' heads; the helmet-logo layer leaves these uncovered */
 const FX_TOP=[];
-function miniFlame(x,y){const t=performance.now(),k=Math.floor(t/65)%12,c=xfFlameCv(k);x=Math.round(x);y=Math.round(y);
- cx.save();cx.imageSmoothingEnabled=false;cx.globalAlpha=0.28+0.1*Math.sin(t/140);cx.fillStyle='#ff8a2a';cx.beginPath();cx.ellipse(x,y-7,7,10,0,0,Math.PI*2);cx.fill();   /* soft glow */
- cx.globalAlpha=1;const X=x-c.width/2,Y=y-c.height+4;cx.drawImage(c,X,Y);cx.restore();FX_TOP.push({c,x:X,y:Y});}
+function miniFlame(x,y,z){z=z||1;const t=performance.now(),k=Math.floor(t/65)%12,c=xfFlameCv(k);x=Math.round(x);y=Math.round(y);
+ cx.save();cx.imageSmoothingEnabled=false;cx.globalAlpha=0.28+0.1*Math.sin(t/140);cx.fillStyle='#ff8a2a';cx.beginPath();cx.ellipse(x,y-7*z,7*z,10*z,0,0,Math.PI*2);cx.fill();   /* soft glow */
+ cx.globalAlpha=1;const w=c.width*z,h=c.height*z,X=x-w/2,Y=y-h+4*z;cx.drawImage(c,X,Y,w,h);cx.restore();FX_TOP.push({c,x:X,y:Y,w,h});}
 function salFor(st,age){let s=1+st*st*1.25;if(age>=31)s*=0.85;return Math.round(s*10)/10;}
 function newStats(){return{gp:0,cmp:0,att:0,pyd:0,ptd:0,pint:0,car:0,ryd:0,rtd:0,rec:0,wyd:0,wtd:0,tkl:0,sck:0,dint:0,pbu:0,fgm:0,fga:0,fum:0};}
 const xpNeed=l=>120+l*100;
@@ -8609,7 +8613,7 @@ function drawLogoLayer(sh,maxY){
  for(const h of HELM_Q){const lm=logoMini(h.t,Math.ceil(6*k),M.night?'#c4cdee':null);if(!lm)continue;g.setTransform(k,0,0,k,0,0);g.translate(h.x+sh,h.y+sh*0.6);g.rotate(h.r);g.drawImage(lm,-4,-3,6,6);}
  /* flames and stars above heads stay on top of every logo */
  g.setTransform(k,0,0,k,0,0);g.globalCompositeOperation='destination-out';g.imageSmoothingEnabled=false;
- for(const f of FX_TOP){if(f.c)g.drawImage(f.c,f.x+sh,f.y+sh*0.6);else g.fillRect(f.x+sh,f.y+sh*0.6,f.w,f.h);}
+ for(const f of FX_TOP){if(f.c)g.drawImage(f.c,f.x+sh,f.y+sh*0.6,f.w||f.c.width,f.h||f.c.height);else g.fillRect(f.x+sh,f.y+sh*0.6,f.w,f.h);}
  g.globalCompositeOperation='source-over';
 
 }
@@ -8697,7 +8701,7 @@ function drawPS(st){const sx=wx(st.x),sy=wy(st.y);if(sx<-30||sx>CW+30)return;
  if(st.lk&&st.lk.spr&&st.o.run)skinTrail(st,sx,sy);
  const blk=boovLook(st),py=Math.round(sy-st.jy);cx.save();cx.translate(Math.round(sx),py);cx.scale(PSC,PSC);cx.translate(-Math.round(sx),-py);   /* 22 men on the field: players are drawn a bit smaller so the line doesn't read as one pile */
  if(glitchNow(st))glitchSelf(st,sx,sy);else if(blk&&blk.spr&&SKINS.img[blk.spr]&&HIK>1)drawSkinHi(sx,sy-st.jy,blk,st.o);else drawSpr(cx,sx,sy-st.jy,blk,st.o);cx.restore();LOGO_Q.push({sx,sy:sy-st.jy,lk:st.lk,o:st.o});
- if(st.star&&!st.dn&&M.phase!=='kick')miniStar(sx,sy-40-st.jy);if(st.xf&&!st.dn&&M.phase!=='kick')miniFlame(sx+(st.star?8:0),sy-40-st.jy);}
+ const hy=sy-Math.round(34*PSC)-st.jy,hx=sx+Math.round(ttHeadDX(st.o||{}));if(st.star&&!st.dn&&M.phase!=='kick')miniStar(hx+(st.xf?-5:0),hy-3);if(st.xf&&!st.dn&&M.phase!=='kick')miniFlame(hx+(st.star?3:0),hy,0.55);}   /* sized and placed for the smaller field players */
 /* ---------- SIDELINES (Retro Bowl style) ----------
    Both teams stand on the far sideline at full size in this game's uniforms: a loose two-row crowd behind the
    team area (home left of midfield, away right), a head coach out front, each guy facing his own way and
