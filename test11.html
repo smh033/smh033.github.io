@@ -643,7 +643,7 @@ const BANNER_CSS = `<style id="tt-banner">
 .tsc2.r{left:59.5%;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,2px 3px 0 rgba(0,0,0,.55),0 0 8px var(--c2)}
 .tnum{position:relative;display:inline-block}
 /* pixel icons (replace emoji), pixel title / rating stars, pixel scoreboard football */
-.ttev{width:600px;gap:8px}.ttevh{align-items:center}.ttevm{gap:8px;align-items:stretch}.ttevm .pcard{flex:none;cursor:default}.ttevq{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;padding:14px 10px 10px;line-height:1.7}.ttevmor{width:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding-top:12px}.ttevb{gap:6px}.ttevr{gap:8px;align-items:stretch}.ttevr .bt{flex:1;text-align:left;white-space:normal;min-height:38px}.ttevr .bt.dis{opacity:.45}.ttevf{width:96px;display:flex;align-items:center;justify-content:center;gap:4px;padding-top:10px}.tteffc{font-size:10px;color:#ff8a7a;white-space:nowrap}
+.ttev{width:600px;gap:8px}.ttevh{align-items:center}.ttevm{gap:8px;align-items:stretch}.ttevm .pcard{flex:none;cursor:default}.ttevq{flex:1;display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;text-align:center;padding:14px 10px 10px;line-height:1.7}.ttevmor{width:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding-top:12px}.ttevb{gap:6px}.ttevr{gap:8px;align-items:stretch}.ttevr .bt{flex:1;text-align:left;white-space:normal;min-height:38px}.ttevr .bt.dis{opacity:.45}.ttevf{width:96px;display:flex;flex-wrap:wrap;align-items:center;align-content:center;justify-content:center;gap:4px;padding-top:10px}.ttevf>.lbl{flex-basis:100%}.tteffc{font-size:10px;color:#ff8a7a;white-space:nowrap}
 .ttst{table-layout:fixed;width:100%}.ttst th,.ttst td{padding-left:2px;padding-right:2px}.ttst th:first-child,.ttst td:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;width:auto}.ttst th:nth-child(n+2),.ttst td:nth-child(n+2){width:18px}.ttst th:nth-child(n+5),.ttst td:nth-child(n+5){width:30px}
 .ttmb{min-width:150px}.ttmenu{width:340px;gap:10px}.ttmenu .bt.big{width:100%}
 .pxi{display:inline-block;height:1.6em;vertical-align:-.13em;margin:-.2em 0;background:no-repeat center/contain;image-rendering:pixelated;font-style:normal}
@@ -4476,7 +4476,7 @@ function ballArt(B){if(B._a)return B._a;const px=B.px||((x,y)=>B.st&&(x===3||x==
  return B._a={side,end,spin};}
 /* a ball in the air: spiral frame fr, tilted to angle ang (radians) */
 function ballFly(sx,hy,ang,fr){const A=ballArt(curBall()),c=A.spin[((fr|0)%8+8)%8];cx.save();cx.translate(Math.round(sx),Math.round(hy));if(ang)cx.rotate(ang);cx.drawImage(c,-Math.round(c.width/2),-Math.round(c.height/2));cx.restore();}
-function ballAng(dx,dy){let a=Math.atan2(dy,dx);if(a>Math.PI/2)a-=Math.PI;if(a<-Math.PI/2)a+=Math.PI;return Math.max(-1.1,Math.min(1.1,a));}
+function ballAng(dx,dy){let a=Math.atan2(dy,dx);if(a>Math.PI/2)a-=Math.PI;if(a<-Math.PI/2)a+=Math.PI;return Math.max(-0.7,Math.min(0.7,a));}   /* never more than ~40 degrees nose-up / nose-down */
 function ballSpr(sx,hy,endOn){const A=ballArt(curBall()),c=endOn?A.end:A.side;cx.drawImage(c,Math.round(sx-c.width/2),Math.round(hy-c.height/2));}
 function bigMan(t,ui,u){const lk=lookFor(null,t,ui);
  const cc=document.createElement('canvas');cc.width=14*u;cc.height=17*u;const g=cc.getContext('2d');drawMan(g,7*u,16.5*u,lk,{u,shadow:false,face:L&&t===L.user?1:-1});return cc.toDataURL();}
@@ -4579,7 +4579,16 @@ function luIssues(t){const out=[],lu=lineup(t),R=rosterOf(t).filter(p=>!isBk(p))
    if(p.pos!==pos)out.push({side,lv:'y',txt:nm(p)+' ('+p.pos+') AT '+pos});});
   const e=lu[pos].filter(p=>!p).length;if(e)out.push({side,lv:'r',txt:e>1?e+' EMPTY '+pos:'NO '+pos});}
  return out;}
-function luView(t,side){const lu=lineup(t);let fill=false;
+/* the lineup rows must sit between the < > buttons on every screen (Safari on iPad sized them bigger than
+   other browsers and the 8-card offense row ran under the buttons): measure after drawing and shrink to fit */
+function luFit(){const lu=document.querySelector('.lu');if(!lu)return;const nav=[...document.querySelectorAll('[data-a="rnav"]')];
+ lu.style.zoom='';lu.style.transform='';const rows=[...lu.querySelectorAll('.lur')];if(!rows.length)return;
+ const wide=()=>Math.max(...rows.map(r=>{const k=[...r.children];if(!k.length)return 0;return k[k.length-1].getBoundingClientRect().right-k[0].getBoundingClientRect().left;}));
+ let room;if(nav.length===2){const a=nav[0].getBoundingClientRect(),b=nav[1].getBoundingClientRect();room=b.left-a.right-12;}else room=lu.parentElement.getBoundingClientRect().width-12;
+ const w0=wide();if(!(w0>room)||room<=0)return;const f=room/w0,z0=parseFloat(getComputedStyle(lu).zoom)||1;
+ lu.style.zoom=String(z0*f);if(wide()>room+2){lu.style.zoom='';lu.style.transform='scale('+f.toFixed(3)+')';lu.style.transformOrigin='50% 50%';}}
+addEventListener('resize',()=>setTimeout(luFit,300));
+function luView(t,side){const lu=lineup(t);let fill=false;setTimeout(luFit,0);
  const g=(pos,i,lab)=>{const p=(lu[pos]||[])[i],fi=p&&p.pos!==pos;if(fi)fill=true;return`<div class="lus">${p?pcard(p,t,{sm:true}):`<div class="pcard sm dis" style="cursor:default"><div class="ph"><span class="pos">${pos}</span></div><div class="nm">EMPTY</div><div class="st">&nbsp;</div><div class="cb"></div></div>`}<span class="lut ${side}${fi?' fi':''}${p?'':' em'}">${lab}</span></div>`;};
  const rows=side==='o'?[[g('WR',0,'WR1'),g('OL',0,'LT'),g('OL',1,'LG'),g('OL',2,'C'),g('OL',3,'RG'),g('OL',4,'RT'),g('TE',0,'TE'),g('WR',1,'WR2')],[g('WR',2,'WR3'),g('QB',0,'QB'),g('FB',0,'FB'),g('RB',0,'RB')]]
   :[[g('S',0,'FS'),g('LB',0,'LOLB'),g('LB',2,'MLB'),g('LB',1,'ROLB'),g('S',1,'SS')],[g('DB',0,'CB1'),g('DL',2,'LE'),g('DL',0,'DT'),g('DL',1,'DT'),g('DL',3,'RE'),g('DB',1,'CB2')]];
@@ -8247,7 +8256,7 @@ function drawReplay(){
  for(const st of list)drawPS(st);
  if(M.night)nightFX();
  const bl=(a,b)=>a&&b?{x:mix(a.x,b.x),y:mix(a.y,b.y),z:mix(a.z,b.z)}:a;
- try{trailReplay(R,i);}catch(e){}const b=bl(f0.b,f1.b);if(b){const p0=f0.b,p1=f1.b!==f0.b&&f1.b?f1.b:(R.f[i-1]&&R.f[i-1].b);let ag=0;if(p0&&p1&&p1!==p0){const s0=(p1===f1.b)?p0:p1,s1=(p1===f1.b)?p1:p0;ag=ballAng(wx(s1.x)-wx(s0.x),(wy(s1.y)-s1.z*PZ)-(wy(s0.y)-s0.z*PZ));}drawBallAt(b.x,b.y,b.z,M.rp.t*56,ag);}const lo=bl(f0.lo,f1.lo);if(lo)drawBallAt(lo.x,lo.y,lo.z,(f0.lo||{}).sp||0);
+ try{trailReplay(R,i);}catch(e){}const b=bl(f0.b,f1.b);if(b){const p0=f0.b,p1=f1.b!==f0.b&&f1.b?f1.b:(R.f[i-1]&&R.f[i-1].b);let ag=0;if(p0&&p1&&p1!==p0){const s0=(p1===f1.b)?p0:p1,s1=(p1===f1.b)?p1:p0;ag=ballAng(wx(s1.x)-wx(s0.x),(wy(s1.y)-wy(s0.y))-(s1.z-s0.z)*PZ*0.35);}drawBallAt(b.x,b.y,b.z,M.rp.t*56,ag);}const lo=bl(f0.lo,f1.lo);if(lo)drawBallAt(lo.x,lo.y,lo.z,(f0.lo||{}).sp||0);
  // replay banner along the bottom (the scoreboard owns the top)
  const by=CH-18-24;rect(0,by,CW,24,'rgba(0,0,0,.82)');
  if(Math.floor(M.tt*2)%2===0){cx.fillStyle='#e8423a';cx.beginPath();cx.arc(14,by+12,5,0,Math.PI*2);cx.fill();}
@@ -8741,7 +8750,7 @@ function drawBall(){
  const b=M.ball;if(!b)return;const bp=ballPos(b),sx=wx(bp.x),sy=wy(bp.y);
  cx.fillStyle='rgba(0,0,0,.3)';cx.beginPath();cx.ellipse(sx,sy,3+bp.z*0.15,1.5,0,0,Math.PI*2);cx.fill();
  const hy=Math.round(sy-bp.z*PZ);try{trailTick(b,bp);}catch(e){}
- if(b.F){const n=ballPos(Object.assign({},b,{t:b.t+0.03}));ballFly(sx,hy,ballAng(wx(n.x)-sx,(wy(n.y)-n.z*PZ)-(sy-bp.z*PZ)),Math.floor(M.tt*28));}   /* passes spiral and point along their path */
+ if(b.F){const n=ballPos(Object.assign({},b,{t:b.t+0.03}));ballFly(sx,hy,ballAng(wx(n.x)-sx,(wy(n.y)-sy)-(n.z-bp.z)*PZ*0.35),Math.floor(M.tt*28));}   /* passes spiral and point along their path */
  else ballFly(sx,hy,(b.t||0)*9*(M.dir<0?-1:1),0);   /* kicks tumble end over end */
 }
 function drawAim(){
