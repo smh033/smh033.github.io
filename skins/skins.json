@@ -34,6 +34,6 @@
     { "id": "xmas-guff", "name": "CHRISTMAS GUFF", "file": "xmas-guff.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true },
     { "id": "xmas-dill", "name": "HOLIDAY DILL", "file": "xmas-dill.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true },
     { "id": "xmas-jonny", "name": "JONNY BLUE", "file": "xmas-jonny.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true },
-    { "id": "taco-troy", "name": "TACO TROY", "file": "taco-troy.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true }
+    { "id": "taco-troy", "name": "TACO TROY", "file": "taco-troy.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true, "code": "TACOTROY" }
   ]
 }
