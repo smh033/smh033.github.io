@@ -4270,7 +4270,7 @@ function v11Attrs(p){const a=p.a,have=Object.values(a),avg=have.length?have.redu
 function up11Apply(j){
  if(!L||L.v11)return false;
  L.v11=1;if((L.settings.rmax||0)<V11_N)L.settings.rmax=V11_N;
- const nfl=L.rosterMode==='NFL'&&j&&Array.isArray(j.rows),data=nfl?normalizeNFLRows(j.rows):null;
+ const nfl=L.rosterMode==='NFL'&&j&&Array.isArray(j.rows)&&L.year<=CFG.startYear,data=nfl?normalizeNFLRows(j.rows):null;   /* past the first season the real rosters are out of date (those players retired or moved on in this league): new players only */
  const key=p=>nflNameKey(p.fn+' '+p.ln),have=new Set(L.players.map(key));
  let relab=0,added=0;
  if(nfl){const by=new Map();for(const r of j.rows){const k=rkey(r);if(k&&!by.has(k))by.set(k,r);}
@@ -4313,6 +4313,30 @@ function up11Apply(j){
  news('11 ON 11 FOOTBALL! Rosters are now '+rmax()+' players: fullbacks, 3 receivers, 5 linemen, 4 D-linemen, 3 linebackers and 2 safeties. '+added+' players joined teams'+(relab?', '+relab+' became FB or S':'')+'; '+fa.length+' new free agents'+(nfl&&fa.some(p=>p.pos==='FB')?' (real fullbacks among them)':'')+(pros.length?' and '+pros.length+' real rookies in next year\'s draft class':'')+'.');
  return true;
 }
+/* repair (Dec 2026): the 11v11 conversion added real players from the current NFL rosters to leagues that were already
+   several seasons in. Players who had retired (or been cut) in the league came back as free agents / draft prospects at
+   their real-life age. Those are the real players with no games in the league who never aged here: they leave, and new
+   free agents of the same positions take their place. */
+function v11Fix(j){
+ if(!L||!L.v11||L.v11fix||L.rosterMode!=='NFL'||L.year<=CFG.startYear||!j||!Array.isArray(j.rows))return false;
+ L.v11fix=1;const by=new Map();for(const r of j.rows){const k=rkey(r);if(k&&!by.has(k))by.set(k,r);}
+ const games=p=>Object.values(p.c||{}).reduce((a,v)=>a+(+v||0),0)+Object.values(p.s||{}).reduce((a,v)=>a+(+v||0),0);
+ const gone=L.players.filter(p=>{if(!p.nfl||(p.team!==-1&&p.team!==-2)||games(p)>0)return false;const r=by.get(nflNameKey(p.fn+' '+p.ln));return !!r&&p.age<=nflAge(r);});
+ if(!gone.length)return true;
+ const ids=new Set(gone.map(p=>p.id));let fa=0;
+ for(const p of gone){const pos=p.pos,q=ovr(p),was=p.team;removePlayer(p);
+  if(was===-1){const np=genPlayer(pos,clamp(q+rnd(-0.6,0.3),1.5,8.5),ri(23,30));np.team=-1;np.yrs=1;addPlayer(np);fa++;}}
+ if(L.nextClass&&Array.isArray(L.nextClass.ids))L.nextClass.ids=L.nextClass.ids.filter(i=>!ids.has(i));
+ for(const o of L.aiOffers||[])if((o.want||[]).some(i=>ids.has(i))||(o.give||[]).some(i=>ids.has(i)))o.exp=-1;
+ PRC.clear();for(const k in AVC)delete AVC[k];SPC.clear();
+ news('FREE AGENCY CLEANUP: '+gone.length+' out-of-date real players (some had already retired in this league) were removed'+(fa?'; '+fa+' new free agents at the same positions are available':'')+'.');
+ return true;}
+function v11FixRun(){
+ if(!L||!L.v11||L.v11fix||L.rosterMode!=='NFL'||L.year<=CFG.startYear)return;
+ if(L.online&&location.hostname!=='smh033.github.io')return;   /* a test copy never touches a real online league */
+ const id=(L.online?'ol:'+L.online.code:'s:'+SLOT)+':fix';if(window.__v11fix===id)return;window.__v11fix=id;
+ fetch('nfl-rosters.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!L||L.v11fix)return;
+  if(L.online)olTx(()=>{v11Fix(j);}).then(()=>{if(UI.scr!=='game')render();});else if(v11Fix(j)){save();if(UI.scr!=='game')render();}}).catch(()=>{});}
 function up11Run(){
  if(!L||L.v11||L.exh||L.cfbTeams)return;
  if(L.online&&location.hostname!=='smh033.github.io')return;   /* a test copy of the game never converts a real online league */const id=L.online?'ol:'+L.online.code:'s:'+SLOT;if(window.__v11===id)return;window.__v11=id;
@@ -4370,7 +4394,7 @@ function syncNFLLooks(){
   L.looksV=2;PRC.clear();for(const k in AVC)delete AVC[k];SPC.clear();save();if(UI.scr!=='game')render();
  }).catch(()=>{}).finally(()=>{window.__lookSync=false;});
 }
-SCR.hub=()=>{if(L.nflPower)NFL_POWER=L.nflPower;up11Run();if(!L.homeBal&&L.phase==='REG'){balanceHome();L.homeBal=1;save();}syncNFLRosters();syncNFLLooks();syncNFLProfiles();syncNFLQBPot();syncNFLRatings();if(L.awardsShow&&L.awards&&L.awards[0]&&!UI.modal)setTimeout(()=>{if(UI.scr==='hub'&&!UI.modal&&L.awardsShow)modal(awardsHTML(L.awards[0]));},0);
+SCR.hub=()=>{if(L.nflPower)NFL_POWER=L.nflPower;up11Run();v11FixRun();if(!L.homeBal&&L.phase==='REG'){balanceHome();L.homeBal=1;save();}syncNFLRosters();syncNFLLooks();syncNFLProfiles();syncNFLQBPot();syncNFLRatings();if(L.awardsShow&&L.awards&&L.awards[0]&&!UI.modal)setTimeout(()=>{if(UI.scr==='hub'&&!UI.modal&&L.awardsShow)modal(awardsHTML(L.awards[0]));},0);
  const t=L.user,R=teamRatings(t),nodes=tlNodes();
  const TLW=220,TA=tlAll(),nhp=(n,x,cur)=>`<div class="nd" style="left:${x}px"><div class="a">${n.a}</div><div class="b" style="${fitS(n.b,8,TLW-12)}">${esc(n.b)}</div><div class="dot ${cur?'c':n.res?n.res.c:''}"></div><div class="r">${n.res?n.res.txt:''}</div></div>`;
  setTimeout(()=>{const e=document.querySelector('.tl.tls');if(!e)return;e.scrollLeft=(TA.cur+0.5)*TLW-e.clientWidth/2;
