@@ -4158,7 +4158,8 @@ function up11Apply(j){
  return true;
 }
 function up11Run(){
- if(!L||L.v11||L.exh||L.cfbTeams)return;const id=L.online?'ol:'+L.online.code:'s:'+SLOT;if(window.__v11===id)return;window.__v11=id;
+ if(!L||L.v11||L.exh||L.cfbTeams)return;
+ if(L.online&&location.hostname!=='smh033.github.io')return;   /* a test copy of the game never converts a real online league */const id=L.online?'ol:'+L.online.code:'s:'+SLOT;if(window.__v11===id)return;window.__v11=id;
  const go=j=>{if(!L||L.v11)return;if(L.online)olTx(()=>{up11Apply(j);}).then(()=>{toast('11 ON 11! ROSTERS ARE NOW '+V11_N);if(UI.scr!=='game')render();});else{if(up11Apply(j)){save();toast('11 ON 11! ROSTERS ARE NOW '+V11_N);if(UI.scr!=='game')render();}}};
  if(L.rosterMode==='NFL')fetch('nfl-rosters.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(go).catch(()=>go(null));else go(null);
 }
