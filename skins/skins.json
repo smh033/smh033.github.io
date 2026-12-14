@@ -24,6 +24,13 @@
     { "id": "xmas-scrooge", "name": "SCROOGE", "file": "xmas-scrooge.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true },
     { "id": "xmas-colby", "name": "CHRISTMAS COLBY", "file": "xmas-colby.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true, "shop": { "price": 700, "rarity": "icon" } },
     { "id": "dark-eyan", "name": "DARK EYAN", "file": "dark-eyan.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true, "shop": { "price": 700, "rarity": "icon" } },
-    { "id": "eli-maid", "name": "ELI THE MAID", "file": "eli-maid.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true, "shop": { "price": 700, "rarity": "icon" } }
+    { "id": "eli-maid", "name": "ELI THE MAID", "file": "eli-maid.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true, "shop": { "price": 700, "rarity": "icon" } },
+    { "id": "xmas-shaq", "name": "CHRISTMAS SHAQ", "file": "xmas-shaq.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true },
+    { "id": "xmas-hamster", "name": "CHRISTMAS HAMSTER", "file": "xmas-hamster.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true },
+    { "id": "xmas-sabrina", "name": "CHRISTMAS SABRINA", "file": "xmas-sabrina.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true },
+    { "id": "xmas-gingerbread", "name": "GINGERBREAD MAN", "file": "xmas-gingerbread.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true },
+    { "id": "xmas-weeknd", "name": "CHRISTMAS THE WEEKND", "file": "xmas-weeknd.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true },
+    { "id": "xmas-carti", "name": "CHRISTMAS CARTI", "file": "xmas-carti.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true },
+    { "id": "xmas-guff", "name": "CHRISTMAS GUFF", "file": "xmas-guff.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true }
   ]
 }
