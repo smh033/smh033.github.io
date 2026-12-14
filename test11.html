@@ -5984,7 +5984,7 @@ const CPO_KEYS=['w1','w2','te','rb','w3','fb'],CPO_KIND={w1:'WR',w2:'WR',te:'TE'
 const cpK=C=>CPO_KEYS.filter(k=>k!==(C&&C.fb?'w3':'fb'));   /* the 5 eligible receivers in this play's personnel */
 /* linemen can run a route too (TE routes or one you draw), but at most CP_OLR of them: the rest block.
    They keep their own speed and hands (slow, not used to catching), and fewer blockers means less time to throw. */
-const CPL_KEYS=['o0','o1','o2','o3','o4'],CPL_DEF={o0:[-0.7,-1.7],o1:[-0.7,0],o2:[-0.7,1.7],o3:[-0.7,-3.4],o4:[-0.7,3.4]},CP_OLR=0;   /* linemen don't run routes any more: they always block */
+const CPL_KEYS=['o0','o1','o2','o3','o4'],CPL_DEF={o0:[-0.7,-2.5],o1:[-0.7,0],o2:[-0.7,2.5],o3:[-0.7,-5],o4:[-0.7,5]},CP_OLR=0;   /* linemen don't run routes any more: they always block */
 const CPL_BYY=['o3','o0','o1','o2','o4'];   /* the linemen left to right (LT, LG, C, RG, RT) */
 /* fair numbers: the defense has 5 cover men (2 corners, 2 linebackers, a safety), so a play sends out at most
    CP_RMAX players, the same as a normal play (WR, WR, TE, RB). A lineman can only go out if the TE or RB stays in to block. */
@@ -5992,11 +5992,11 @@ const CP_RMAX=5;
 const cpMax=C=>C&&C.fb?4:5;   /* a fullback play keeps one man in to block (any of them: the FB, the back, the TE or a receiver) */
 const cpSkillOut=(r,fb)=>r.filter((v,i)=>v!=='block'&&CPO_KEYS[i]&&CPO_KEYS[i]!==(fb?'w3':'fb')).length;
 const cpIsOL=k=>CPL_KEYS.includes(k);
-const CPO_DEF={w1:[-0.8,-14],w2:[-0.8,14],te:[-0.9,5.2],rb:[-5.2,1.9],w3:[-1.4,-8.5],fb:[-3.2,-1.9]};
-const CPO_LIM={w1:{x:[-2.5,-0.8],y:[6,22]},w2:{x:[-2.5,-0.8],y:[6,22]},te:{x:[-2.5,-0.9],y:[4.8,22]},rb:{x:[-7,-3],y:[0,3.5]},w3:{x:[-2.5,-0.8],y:[5,22]},fb:{x:[-5,-2.5],y:[0,3.5]}};
+const CPO_DEF={w1:[-0.8,-14],w2:[-0.8,14],te:[-0.9,7.6],rb:[-5.2,1.9],w3:[-1.4,-11.5],fb:[-3.2,-1.9]};
+const CPO_LIM={w1:{x:[-2.5,-0.8],y:[6,22]},w2:{x:[-2.5,-0.8],y:[6,22]},te:{x:[-2.5,-0.9],y:[7.1,22]},rb:{x:[-7,-3],y:[0,3.5]},w3:{x:[-2.5,-0.8],y:[5,22]},fb:{x:[-5,-2.5],y:[0,3.5]}};
 const CPD_KEYS=['DL0','DL1','DL2','DL3','LB0','LB1','LB2','DB0','DB1','S0','S1'],CPD_LAB={DL0:'DL',DL1:'DL',DL2:'DE',DL3:'DE',LB0:'LB',LB1:'LB',LB2:'MLB',DB0:'CB',DB1:'CB',S0:'FS',S1:'SS'};
-const CPD_DEF={DL0:[0.9,-1.5],DL1:[0.9,1.5],DL2:[0.9,-4.3],DL3:[0.9,4.3],LB0:[4.6,-4.6],LB1:[4.6,4.9],LB2:[5.2,0.2],DB0:[4,-14],DB1:[4,14],S0:[15,0],S1:[5,-8.5]};
-const CPD_LIM={DL:{x:[0.9,0.9],y:7},LB:{x:[2.5,9],y:14},DB:{x:[1.2,16],y:24},S:{x:[4,22],y:20}};
+const CPD_DEF={DL0:[0.9,-2.3],DL1:[0.9,2.3],DL2:[0.9,-6.4],DL3:[0.9,6.4],LB0:[4.6,-6.8],LB1:[4.6,7.1],LB2:[5.2,0.2],DB0:[4,-14],DB1:[4,14],S0:[15,0],S1:[5,-11.5]};
+const CPD_LIM={DL:{x:[0.9,0.9],y:9.5},LB:{x:[2.5,9],y:14},DB:{x:[1.2,16],y:24},S:{x:[4,22],y:20}};
 const CPD_JOB={LB0:{t:'man',m:'rb'},LB1:{t:'man',m:'te'},LB2:{t:'zone',x:6,y:0},DB0:{t:'man',m:'w1'},DB1:{t:'man',m:'w2'},S0:{t:'deep'},S1:{t:'man',m:'w3'}};
 const cpRole=k=>k.replace(/\d$/,'');
 const cpNum=(v,a,b,d)=>{v=+v;return isFinite(v)?clamp(v,a,b):d;};
@@ -6883,10 +6883,11 @@ function coverFix(){const by=M.ballY,D=M.D.filter(f=>f.role!=='DL'&&!f.blitz);
 /* nobody stands inside anybody: two defenders lined up on the same spot (a blitz call putting the safety over the TE right where
    the linebacker is, a corner and a safety on the same receiver) get pulled apart before the snap: the deeper one steps back,
    two at the same depth slide apart across the field */
-function defSpace(){if(!M||!M.D)return;const D=M.D.filter(f=>f.role!=='DL'),G=2.1;
+function defSpace(){if(!M||!M.D)return;const D=M.D.slice().sort((a,b)=>(b.role==='DL')-(a.role==='DL')),G=2.1;   /* linemen stay put; whoever is next to one moves */
  for(let it=0;it<8;it++){let moved=false;
   for(let i=0;i<D.length;i++)for(let j=i+1;j<D.length;j++){const a=D[i],b=D[j],dx=b.x-a.x,dy=b.y-a.y;
-   if(Math.abs(dx)>=G||Math.abs(dy)>=G)continue;moved=true;
+   if(Math.abs(dx)>=G||Math.abs(dy)>=G)continue;if(a.role==='DL'&&b.role==='DL')continue;moved=true;
+   if(a.role==='DL'||b.role==='DL'){const o=a.role==='DL'?b:a,l=a.role==='DL'?a:b;o.x=Math.min(119,l.x+G+0.05);continue;}
    const deep=dx>=0?b:a,x0=deep.x;if(Math.abs(dx)>=0.7)deep.x=Math.min(119,deep.x+(G-Math.abs(dx))+0.05);
    if(deep.x===x0||Math.abs(dx)<0.7){const s=dy>=0?1:-1,n=(G-Math.abs(dy))/2+0.05;a.y=clamp(a.y-s*n,2,51.3);b.y=clamp(b.y+s*n,2,51.3);
     if(Math.abs(b.y-a.y)<G&&Math.abs(b.x-a.x)<G)deep.x=Math.min(119,Math.max(a.x,b.x)+G);}}
@@ -7122,7 +7123,7 @@ function aiRun(c,dt){
  c.aiT=(c.aiT||0)-dt;if(c.aiT>0)return;c.aiT=0.3;   // reads the field a few times a second, not every frame
  /* behind the line: find the cleanest gap in the wall and hit it (11 on 11 the line is a crowd: drifting along it gets you dropped) */
  if(M.play==='run'&&c.x<M.los+0.4&&c.role!=='QB'&&M.runVar!=='toss'){let gy=c.y,gb=-1e9;
-  for(const g of[-6.1,-4.3,-2.55,-0.85,0.85,2.55,4.3,6.1]){const y=clamp(M.ballY+g,2,51.3),px=M.los+0.6;let clr=9;
+  for(const g of[-8.8,-6.25,-3.75,-1.25,1.25,3.75,6.25,8.8]){const y=clamp(M.ballY+g,2,51.3),px=M.los+0.6;let clr=9;
    for(const d of M.D){if(d.stun>0||(d.down>0&&!(d.dive>0)))continue;if(d.x<c.x-1)continue;clr=Math.min(clr,Math.hypot((d.x-px)*0.8,d.y-y)-(d.eng?0.35:0));}
    const s=clr-Math.abs(y-c.y)*0.22;if(s>gb){gb=s;gy=y;}}
   c.ty=gy;return;}
@@ -7243,8 +7244,8 @@ function fakeSnap(){if(!M.fake)return;const k=M.fake;M.fake=null;M.fakeUsed=true
    Defense: 4 linemen, 3 linebackers, 2 corners and 2 safeties (the free safety plays deep, the strong safety
    covers the slot receiver, or comes down into the box against the fullback). */
 /* keys stay compatible with saved custom defenses: DL0/DL1 inside, DL2/DL3 the ends; LB0 left (the back), LB1 right (the TE), LB2 the middle; S0 the deep safety, S1 the strong safety */
-const O11_OL=[-3.4,-1.7,0,1.7,3.4],O11_DL=[-1.5,1.5,-4.3,4.3],O11_LB=[-4.6,4.9,0.2];
-const O11_W3=[-1.4,-8.5],O11_FB=[-3.2,-1.9];   /* slot receiver / fullback spots: [yards from the line, yards from the ball] */
+const O11_OL=[-5,-2.5,0,2.5,5],O11_DL=[-2.3,2.3,-6.4,6.4],O11_LB=[-6.8,7.1,0.2];   /* spread out so 22 players don't read as one pile */
+const O11_W3=[-1.4,-11.5],O11_FB=[-3.2,-1.9];   /* slot receiver / fullback spots: [yards from the line, yards from the ball] */
 const phash=s=>{let h=7;s=String(s||'');for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h;};
 /* every pass play has a fixed personnel and route for the 3rd man (same on every device: from the play's name) */
 const W3R=['slant','hitch','in','qout','out','curl','shallow','spot','whip','dig','slant','hitch'],FBR=['flat','check','sit','angle','flat','check'];
@@ -7267,7 +7268,7 @@ function o11Cover(){if(M.def||netHost())return cpDefRedo();const D=M.D,lb=D.filt
 function setupPlay(){
  const los=M.ballOn,by=M.ballY,d=M.def?M.odep:M.dep,od=M.def?M.dep:M.odep;M.los=los;
  const qb=mkF(d.QB[0],'O','QB',los-4.6,by),rb=mkF(d.RB[0],'O','RB',los-5.2,by+1.9);
- const w1=mkF(d.WR[0],'O','WR',los-0.8,clamp(by-14,3,50)),w2=mkF(d.WR[1],'O','WR',los-0.8,clamp(by+14,3,50)),te=mkF(d.TE[0],'O','TE',los-0.9,by+5.2);
+ const w1=mkF(d.WR[0],'O','WR',los-0.8,clamp(by-14,3,50)),w2=mkF(d.WR[1],'O','WR',los-0.8,clamp(by+14,3,50)),te=mkF(d.TE[0],'O','TE',los-0.9,by+7.6);
  const w3=mkF(d.WR[2],'O','WR',los+O11_W3[0],clamp(by+O11_W3[1],3,50.3)),fb=mkF(d.FB[0],'O','RB',los+O11_FB[0],by+O11_FB[1]);fb.fb=1;w3.w3=1;
  const ol=O11_OL.map((y,i)=>mkF(d.OL[i],'O','OL',los-0.7,by+y));
  const dl=O11_DL.map((y,i)=>mkF(od.DL[i],'D','DL',los+0.9,by+y));
@@ -11796,7 +11797,10 @@ function bpScene(w,h,cx){const c=document.createElement('canvas');c.width=w;c.he
  for(let k=3;k>=0;k--){const top=tb-th+Math.round(k*th*0.19),bot=tb-4-Math.round((3-k)*th*0.17),hw=Math.round(tw*(0.42+k*0.19));
   for(let y=top;y<=bot;y++){const half=Math.max(1,Math.round((y-top)/(bot-top)*hw));for(let x=-half;x<=half;x++){const e=x/half;px(cx+x,y,1,1,e<-0.55?'#0a4a26':e>0.35?'#178a44':'#0f6a34');}}
   for(let x=-hw;x<=hw;x++){if((x+k)%3!==0)px(cx+x,bot,1,1,'#eaf3ff');if((x+k)%4===0)px(cx+x,bot+1,1,1,'#eaf3ff');}}
- /* gold tinsel across the tiers */for(let k=1;k<4;k++){const y0=tb-th+Math.round(k*th*0.19)+Math.round(th*0.1);for(let x=-tw;x<=tw;x++){const y=y0+Math.round(x*0.22+Math.sin(x*0.5));const tier=k,top=tb-th+Math.round(tier*th*0.19),bot=tb-4-Math.round((3-tier)*th*0.17),hw=Math.round(tw*(0.42+tier*0.19)),half=Math.round((y-top)/(bot-top)*hw);if(y>top&&y<bot&&Math.abs(x)<half)px(cx+x,y,1,1,(x&1)?'#ffd23a':'#e0a020');}}
+ /* gold tinsel: one unbroken strand per tier, edge to edge, sagging a little */
+ for(let k=0;k<4;k++){const top=tb-th+Math.round(k*th*0.19),bot=tb-4-Math.round((3-k)*th*0.17),hw=Math.round(tw*(0.42+k*0.19)),y0=top+(bot-top)*0.55;let py=null;
+  for(let x=-hw;x<=hw;x++){const u=x/hw,y=Math.round(y0+x*0.22+2*(1-u*u)),half=(y-top)/(bot-top)*hw;if(y<=top+1||y>=bot-1||Math.abs(x)>half){py=null;continue;}
+   if(py!=null&&Math.abs(y-py)>1)px(cx+x,Math.min(y,py)+1,1,Math.abs(y-py)-1,'#ffd23a');px(cx+x,y,1,1,'#ffd23a');px(cx+x,y+1,1,1,'#b8860b');py=y;}}
  /* presents */const gift=(x,ww,hh,a,b)=>{px(x,tb-hh,ww,hh,a);px(x+Math.floor(ww/2),tb-hh,1,hh,b);px(x,tb-Math.ceil(hh/2),ww,1,b);px(x+Math.floor(ww/2)-1,tb-hh-1,3,1,b);};
  gift(cx-tw-2,7,5,'#d4202a','#ffd23a');gift(cx-tw+6,5,7,'#2a62d8','#ffffff');gift(cx+tw-9,6,6,'#18a048','#ff3a3a');gift(cx+tw-2,8,4,'#a43ad8','#ffd23a');
  {const g2=(x,ww,hh,a,b)=>{px(x,h-1-hh,ww,hh,a);px(x+Math.floor(ww/2),h-1-hh,1,hh,b);px(x,h-1-Math.ceil(hh/2),ww,1,b);};g2(sx+7,6,5,'#d4202a','#ffd23a');g2(sx+14,5,4,'#18a048','#fff');}
