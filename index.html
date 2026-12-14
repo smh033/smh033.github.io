@@ -150,7 +150,7 @@ function ttLogo(g,q,k,sh,maxY){const o=q.o||{},lk=q.lk;if(o.down&&!o.dive)return
  const i=o.dive?5:o.throw?7:(o.reach||o.oneh)?8:o.ball?6:o.hurdle?2:fr>=0?1+fr:0,h=hp[i];if(!h)return;
  const bob=(!o.dive&&(fr===1||fr===3))?-u:0,dw=fw*sc*u,dh=fh*sc*u;
  const X=Math.round(-dw/2+(o.pose?(o.pose.dx||0)*u:0)),Y=Math.round(-dh+bob+(o.pose?(o.pose.dy||0)*u:0));
- const f=o.face<0?-1:1,cxp=Math.round(q.sx)+sh+f*(X+h.x*dw/fw),cyp=Math.round(q.sy)+sh*0.6+Y+h.y*dh/fh,S=Math.max(4,h.w*dw/fw*0.5);
+ const f=o.face<0?-1:1,P_=typeof PSC==='number'?PSC:1,cxp=Math.round(q.sx)+sh+f*(X+h.x*dw/fw)*P_,cyp=Math.round(q.sy)+sh*0.6+(Y+h.y*dh/fh)*P_,S=Math.max(3.5,h.w*dw/fw*0.5*P_);   /* players are drawn PSC-size on the field */
  if(maxY!=null&&cyp+S/2>maxY)return;
  const lm=logoMini(lk.teamId,Math.ceil(S*k),M.night?(M.wx==='dome'?'#d2d8ec':'#c4cdee'):null);if(!lm)return;
  g.setTransform(k,0,0,k,0,0);g.drawImage(lm,cxp-S/2,cyp-S/2,S,S);}
@@ -8691,7 +8691,7 @@ function glitchNow(st){if(!st.lk||!st.lk.spr||!st.o.run||Math.hypot(st.vx,st.vy)
 function glitchSelf(st,sx,sy){const o=st.o,u=o.u||2,spr=sprite(st.lk,o),x=sx-24*u,y=sy-st.jy-34*u;cx.save();
  cx.globalAlpha=0.75;cx.drawImage(trailTint(spr,GLITCH[0]),x-3,y);cx.drawImage(trailTint(spr,GLITCH[1]),x+3,y);   /* colour split */
  cx.globalAlpha=1;glitchSlices(spr,x,y,12*u);cx.restore();}
-const PSC=0.78;
+const PSC=0.88;
 function drawPS(st){const sx=wx(st.x),sy=wy(st.y);if(sx<-30||sx>CW+30)return;
  if(st.jy){cx.fillStyle='rgba(0,0,0,.3)';cx.fillRect(sx-10,sy-2,20,4);}
  if(st.lk&&st.lk.spr&&st.o.run)skinTrail(st,sx,sy);
