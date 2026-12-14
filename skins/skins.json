@@ -31,6 +31,7 @@
     { "id": "xmas-gingerbread", "name": "GINGERBREAD MAN", "file": "xmas-gingerbread.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true },
     { "id": "xmas-weeknd", "name": "CHRISTMAS THE WEEKND", "file": "xmas-weeknd.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true },
     { "id": "xmas-carti", "name": "CHRISTMAS CARTI", "file": "xmas-carti.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true },
-    { "id": "xmas-guff", "name": "CHRISTMAS GUFF", "file": "xmas-guff.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true }
+    { "id": "xmas-guff", "name": "CHRISTMAS GUFF", "file": "xmas-guff.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true },
+    { "id": "xmas-dill", "name": "HOLIDAY DILL", "file": "xmas-dill.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true }
   ]
 }
