@@ -410,7 +410,7 @@ function ttWood(x,by){let s='<ellipse cx="'+(x+12)+'" cy="'+(by+1)+'" rx="15" ry
  for(let r=0;r<4;r++)for(let c=0;c<4-r;c++)s+=ttLogEnd(x+c*6+r*3,by-7-r*5,true);
  s+=lgR(x+8,by-27,8,2,'#ffffff')+lgR(x+5,by-23,3,1,'#eef4ff')+lgR(x+16,by-23,3,1,'#eef4ff')+lgR(x+9,by-28,6,1,'#eef4ff');
  return s;}
-/* battle pass season end: Friday Dec 11 2026, 11:59 PM Eastern */
+/* battle pass season end: Sunday Jan 31 2027, 11:59 PM Eastern (Winter Season) */
 function ttBpLeft(){const ms=BP_END_AT-NOW();if(ms<=0)return 'ENDED';const h=Math.floor(ms/3600e3),d=Math.floor(h/24);return d?d+'D '+(h%24)+'H LEFT':h?h+'H '+Math.floor(ms%3600e3/60e3)+'M LEFT':Math.max(1,Math.floor(ms/60e3))+'M LEFT';}
 let SNOW_FROST=null;function snowFrost(){if(SNOW_FROST)return SNOW_FROST;const c=document.createElement('canvas');c.width=CW;c.height=CH;const g=c.getContext('2d');let q=777;const R=()=>(q=(q*16807)%2147483647)/2147483647;/* the same snow as the banks along the field: bright #f6f9fd body, #c9d6e6 rims, a soft blue shadow under each mound */g.fillStyle='#f6f9fd';g.fillRect(0,0,CW,CH);for(let i=0;i<CW*CH/260;i++){const cx0=R()*CW,cy0=R()*CH,r=3+R()*3.5;for(let dx=-Math.ceil(r);dx<=Math.ceil(r);dx++){const hh=Math.round(Math.sqrt(Math.max(0,r*r-dx*dx))*0.55);const x=Math.round(cx0+dx),y=Math.round(cy0);g.fillStyle='rgba(96,124,160,.16)';g.fillRect(x,y+1,1,1);g.fillStyle='#c9d6e6';g.fillRect(x,y,1,1);g.fillStyle='#f6f9fd';g.fillRect(x,y-hh,1,hh);g.fillStyle='#ffffff';g.fillRect(x,y-hh,1,1);}}for(let i=0;i<CW*CH/40;i++){g.fillStyle=R()<0.6?'#ffffff':'#e3eaf3';g.fillRect(Math.floor(R()*CW),Math.floor(R()*CH),1,1);}return SNOW_FROST=c;}function drawSnowGround(){rect(0,ST,CW,FT-16-ST,'rgba(236,243,250,.16)');/* snow-covered ground past the end lines and below the near sideline, so the snow never stops at a hard edge */const F=snowFrost(),y1=FT+FH+14;if(y1<CH)cx.drawImage(F,0,y1,CW,CH-y1,0,y1,CW,CH-y1);ttEzSnow();}   /* a dusting on the crowd, and drifts over the end zone messages */
 /* ---- end zone message: a white band just inside each end line with a stencilled message (home team's choice) ---- */
@@ -801,8 +801,8 @@ Promise.all([fetch(RF_SRC+'?p2t='+Date.now(),{cache:'no-store'}).then(r=>r.text(
  P("for(let r=0;r<4;r++)for(let c=0;c<4-r;c++){const x=210+c*5+r*2.5,y=120-r*4.5;s+=`<circle cx=\"${x}\" cy=\"${y}\" r=\"2.4\" fill=\"#c08850\"/><circle cx=\"${x}\" cy=\"${y}\" r=\"1\" fill=\"#8a5a2a\"/>`;}s+=lgR(208,105,22,2,'#eef4ff');","s+=ttWood(206,123);","lgWood");
  P("for(let y=98;y<123;y+=4)s+=`<circle cx=\"80\" cy=\"${y+2}\" r=\"2\" fill=\"#b8763e\"/><circle cx=\"80\" cy=\"${y+2}\" r=\"1\" fill=\"#8a5024\"/>`;","for(let y=98;y<123;y+=4)s+=ttLogEnd(79,y+2);","lgEnds1");
  P("for(let y=88;y<123;y+=4)s+=`<circle cx=\"115\" cy=\"${y+2}\" r=\"2\" fill=\"#b8763e\"/><circle cx=\"205\" cy=\"${y+2}\" r=\"2\" fill=\"#b8763e\"/><circle cx=\"115\" cy=\"${y+2}\" r=\"1\" fill=\"#8a5024\"/><circle cx=\"205\" cy=\"${y+2}\" r=\"1\" fill=\"#8a5024\"/>`;","for(let y=88;y<123;y+=4)s+=ttLogEnd(114,y+2)+ttLogEnd(204,y+2);","lgEnds2");
- P("const BP_HIDDEN=false;","const BP_END_AT=Date.parse('2026-12-11T23:59:00-05:00'),BP_HIDDEN=NOW()>=BP_END_AT;","bpEnd");
- P("<span class=\"s10\" style=\"white-space:nowrap\">TIER ${tier}/${BPASS.tiers}</span>","<span class=\"s10\" style=\"white-space:nowrap\">TIER ${tier}/${BPASS.tiers}</span><span class=\"s7 yl\" style=\"white-space:nowrap\">ENDS FRI DEC 11 \u00b7 ${ttBpLeft()}</span>","bpEndTxt");
+ P("const BP_HIDDEN=false;","const BP_END_AT=Date.parse('2027-01-31T23:59:00-05:00'),BP_HIDDEN=NOW()>=BP_END_AT;","bpEnd");
+ P("<span class=\"s10\" style=\"white-space:nowrap\">TIER ${tier}/${BPASS.tiers}</span>","<span class=\"s10\" style=\"white-space:nowrap\">TIER ${tier}/${BPASS.tiers}</span><span class=\"s7 yl\" style=\"white-space:nowrap\">ENDS SUN JAN 31 \u00b7 ${ttBpLeft()}</span>","bpEndTxt");
  P("${cc2On()?`<span class=\"s7\" style=\"color:#ff9a1f;text-shadow:1px 1px 0 #000;margin-left:4px\">2X COINS \u00b7 ENDS SUN NIGHT</span>`:''}","","cc2Txt");
  P("if(M.plays<3){const lab=[[M.w1,'1']","if(false){const lab=[[M.w1,'1']",'tipNums');
  P("if(M.plays<6){const c=M.dcall||'MAN'","if(false){const c=M.dcall||'MAN'",'tipCover');
@@ -2939,7 +2939,7 @@ function loadSkins(){const gen=SKINS.gen=(SKINS.gen||0)+1;let rem;if(SKINS.newer
    if(i>=0)Object.assign(list[i],r);else list.push(Object.assign({file:'(added online)'},r));}
   for(const k of list){if(k.shop===undefined&&SHOP_DEFAULTS[k.id]){const D=SHOP_DEFAULTS[k.id];k.shop={price:D.price,rarity:D.rarity};if(D.show&&!k.codeShow)k.codeShow=D.show;}if(k.shop&&!k.shop.cat&&SHOP_SECTION_OF[k.id])k.shop.cat=SHOP_SECTION_OF[k.id];if(k.code&&k.shop&&k.shop.price&&String(k.code).toLowerCase()!=='travvypatty'){k.code=null;}   /* a skin sold in the shop can't also be had with a code (the old codes); skins with only a code keep it */if(k.shop&&k.shop.price)k.egg=null;   /* null = taken out of the shop in the fitter */}
   for(const k of list){if(k.trail)continue;const nm=String(k.name||k.id).toUpperCase();if(/SONIC/.test(nm))k.trail='speed';else if(/SHADOW THE HEDGEHOG/.test(nm)||String(k.id).toLowerCase().replace(/[^a-z]/g,'')==='shadowthehedgehog')k.trail='chaos';else if(nm==='OH'||String(k.id).toLowerCase()==='oh')k.trail='boov';}   /* Sonic: blue speed streak · Shadow: red chaos streak · Oh (Home): Boov mood colours and bubbles */
-  SKINS.list=list;SKINS.ok=true;skinResetCheck(Math.max(+j.reset||0,+(R&&R.reset)||0));passRefund();
+  SKINS.list=list;SKINS.ok=true;skinResetCheck(Math.max(+j.reset||0,+(R&&R.reset)||0));passRefund();xmKrampusBack();
   for(const k of SKINS.list){const tries=k.png?[]:skinFileTries(k.file);let n=0;const im=new Image();im.onload=()=>{if(gen!==SKINS.gen)return;   /* an older picture finishing late never paints over the new one */SKINS.img[k.id]=im;try{SKH.delete(k.id);}catch(e){}if(SKINS.bad)delete SKINS.bad[k.id];SKINS.tint.clear();try{SPC.clear();for(const q in AVC)delete AVC[q];}catch(e){}SHOPC.clear();clearTimeout(SKINS.rt);SKINS.rt=setTimeout(()=>{if(UI.scr!=='game')render();},150);};   /* one redraw after a batch of pictures, not one per picture */
    im.onerror=()=>{if(++n<tries.length){im.src='skins/'+tries[n]+'?v='+SKINS.ver;return;}SKINS.bad=SKINS.bad||{};SKINS.bad[k.id]=1;console.warn('skin image missing: '+(k.png?'(added online)':'skins/'+k.file));};
    im.src=k.png?k.png:'skins/'+tries[0]+'?v='+SKINS.ver;}
@@ -2960,7 +2960,7 @@ const skinLabel=k=>{if(!k)return'';if(k.styleOf){const p=SKINS.list.find(x=>x.id
 function passRefund(){let done='';try{done=localStorage.getItem('rf_bp_refund')||'';}catch(e){}if(done===BPASS.id)return;
  if([...BP_SKINS].some(id=>!SKINS.list.find(x=>x.id===id)))return;   /* relay skins not loaded: try again next time */
  const b=bpGet(),own=skinsUnlocked(),gone=[];let coins=0;
- for(const r of BPASS.rewards){if(!r.skin||b.cl[r.tr+r.t]||!own.includes(r.skin))continue;const k=SKINS.list.find(x=>x.id===r.skin);if(!k.shop||!(+k.shop.price>0))continue;coins+=+k.shop.price;gone.push(r.skin);}
+ for(const r of BPASS.rewards){if(!r.skin||b.cl[r.tr+r.t]||!own.includes(r.skin))continue;if(SKIN_GIFTS.some(g=>g.id===r.skin&&localStorage.getItem('rfGift|'+g.lg+'|'+g.id)))continue;const k=SKINS.list.find(x=>x.id===r.skin);if(!k.shop||!(+k.shop.price>0))continue;coins+=+k.shop.price;gone.push(r.skin);}
  try{localStorage.setItem('rf_bp_refund',BPASS.id);}catch(e){}
  if(!gone.length)return;
  try{localStorage.setItem(SKU_KEY,JSON.stringify(own.filter(id=>!gone.includes(id))));}catch(e){}
@@ -2968,6 +2968,17 @@ function passRefund(){let done='';try{done=localStorage.getItem('rf_bp_refund')|
  try{if(L&&L.players&&!L.net&&!L.exh){let ch=false;for(const p of L.players)if(p.team===L.user&&gone.includes(p.spr)){delete p.spr;ch=true;}if(ch&&typeof save==='function'&&!L.online)save();}}catch(e){}
  try{SPC.clear();for(const q in AVC)delete AVC[q];}catch(e){}
  bpTokAdd(coins);setTimeout(()=>toast('REFUNDED '+coins+' COINS · '+gone.map(id=>String(SKINS.list.find(x=>x.id===id).name||id).toUpperCase()).join(', ')+' MOVED TO THE BATTLE PASS'),1500);}
+/* WINTER SEASON: Krampus moved from the advent calendar into the battle pass. Everyone who has him loses him once
+   (players wearing him go back to normal) and gets 700 coins, enough for the premium pass. Claiming him from the pass later keeps him. */
+function xmKrampusBack(){try{if(localStorage.getItem('rf_krampus_back'))return;if(!SKINS.ok)return;
+ const own=skinsUnlocked();localStorage.setItem('rf_krampus_back','1');if(!own.includes('xmas-krampus'))return;
+ const b=bpGet();if(b.cl&&b.cl['f21'])return;
+ localStorage.setItem(SKU_KEY,JSON.stringify(own.filter(id=>id!=='xmas-krampus')));
+ const m=skinMap();for(const q in m)if(m[q]==='xmas-krampus')delete m[q];localStorage.setItem(SKM_KEY,JSON.stringify(m));
+ if(L&&L.players&&!L.net&&!L.exh){let ch=false;for(const p of L.players)if(p.team===L.user&&p.spr==='xmas-krampus'){delete p.spr;ch=true;}if(ch&&!L.online)save();}
+ try{const x=xmGet();if(x&&x.op)for(const d in x.op)if((x.op[d]||[]).some(t=>/KRAMPUS/.test(t)))x.op[d]=['+700 COINS'];xmPut(x);}catch(e){}
+ try{SPC.clear();for(const q in AVC)delete AVC[q];}catch(e){}
+ bpTokAdd(700);setTimeout(()=>toast('KRAMPUS MOVED TO THE WINTER SEASON PASS · +700 COINS'),1800);}catch(e){}}
 function unlockSkin(id){const a=skinsUnlocked();if(!a.includes(id)){a.push(id);try{localStorage.setItem(SKU_KEY,JSON.stringify(a));}catch(e){}}}
 const skinMap=()=>{try{return JSON.parse(localStorage.getItem(SKM_KEY)||'{}')||{};}catch(e){return{};}};
 function skinMapSet(p){const m=skinMap(),k=lookKey(p);if(!k)return;if(p.spr)m[k]=p.spr;else delete m[k];try{localStorage.setItem(SKM_KEY,JSON.stringify(m));}catch(e){}}
@@ -3438,13 +3449,13 @@ function showAmerica(K){EGG.on=true;const st=$('#stage');if(!st){EGG.on=false;re
 /* BP_HIDDEN=true hides the pass between seasons (progress and purchases stay saved, coins still earned).
    A new season = a new id (everyone starts at tier 0). Skins in a pass are kept out of the item shop. */
 const BP_HIDDEN=false;
-const BPASS={id:'toons-2026',name:'TOON SEASON',tiers:30,xp:135,cost:500,
+const BPASS={id:'winter-2026',name:'WINTER SEASON',tiers:30,xp:135,cost:500,
  rewards:[
-  {t:1,tr:'p',skin:'spongebob'},{t:2,tr:'f',tok:20},{t:3,tr:'p',tok:40},{t:4,tr:'f',tok:20},{t:5,tr:'f',skin:'snoopy'},{t:6,tr:'p',tok:40},
-  {t:7,tr:'f',tok:25},{t:8,tr:'p',skin:'patrick'},{t:10,tr:'f',skin:'mordecai'},{t:11,tr:'p',tok:50},{t:12,tr:'f',tok:30},{t:13,tr:'p',skin:'stitch'},
-  {t:14,tr:'f',tok:30},{t:15,tr:'p',tok:60},{t:16,tr:'f',skin:'finn'},{t:18,tr:'p',skin:'lloyd'},{t:19,tr:'f',tok:30},{t:20,tr:'p',tok:60},
-  {t:21,tr:'f',skin:'shrek'},{t:23,tr:'f',tok:35},{t:24,tr:'p',skin:'tomandjerry'},{t:25,tr:'p',tok:75},{t:26,tr:'f',tok:35},{t:28,tr:'p',tok:75},
-  {t:29,tr:'f',tok:40},{t:30,tr:'p',skin:'homer'}]};
+  {t:1,tr:'p',skin:'xmas-shaq'},{t:2,tr:'f',tok:20},{t:3,tr:'p',tok:40},{t:4,tr:'f',tok:20},{t:5,tr:'f',skin:'xmas-gingerbread'},{t:6,tr:'p',tok:40},
+  {t:7,tr:'f',tok:25},{t:8,tr:'p',tok:50},{t:9,tr:'f',tok:25},{t:10,tr:'f',skin:'xmas-hamster'},{t:11,tr:'p',tok:50},{t:12,tr:'f',tok:30},{t:13,tr:'p',skin:'xmas-sabrina'},
+  {t:14,tr:'f',tok:30},{t:15,tr:'p',tok:60},{t:16,tr:'f',skin:'xmas-charlie-brown'},{t:17,tr:'p',tok:60},{t:18,tr:'p',skin:'xmas-guff'},{t:19,tr:'f',tok:30},{t:20,tr:'p',tok:60},
+  {t:21,tr:'f',skin:'xmas-krampus'},{t:22,tr:'p',skin:'xmas-weeknd'},{t:23,tr:'f',tok:35},{t:24,tr:'p',tok:75},{t:25,tr:'f',tok:35},{t:26,tr:'p',skin:'xmas-carti'},
+  {t:27,tr:'f',tok:40},{t:28,tr:'p',tok:75},{t:29,tr:'f',tok:40},{t:30,tr:'p',skin:'xmas-colby'}]};
 const BP_SKINS=new Set(BPASS.rewards.filter(r=>r.skin).map(r=>r.skin));
 const BP_KEY='rf_bp',TOK_KEY='rf_pumpkins';   /* coins (they were coins: same saved balance) */
 function bpTok(){try{return +localStorage.getItem(TOK_KEY)||0;}catch(e){return 0;}}
@@ -11288,14 +11299,14 @@ BALLS.push({n:'CANDY CANE',xm:1,l:'#ffffff',px:(x,y)=>((x+y)>>1)%2?(y<=2?'#ff6a6
 const XM_GIFTS=[
  {t:'coins',n:100},{t:'ball',n:0},{t:'coins',n:150},{t:'c2',n:24},{t:'coins',n:200},
  {t:'xp',n:24},{t:'skin'},{t:'coins',n:250},{t:'ball',n:1},{t:'c2',n:24},
- {t:'coins',n:300},{t:'xp',n:48},{t:'skin'},{t:'coins',n:350},{t:'ball',n:2},
+ {t:'coins',n:300},{t:'xp',n:48},{t:'coins',n:500},{t:'coins',n:350},{t:'ball',n:2},
  {t:'c2',n:48},{t:'coins',n:400},{t:'skin'},{t:'xp',n:48},{t:'coins',n:500},
- {t:'ball',n:3},{t:'c2',n:72},{t:'coins',n:750},{t:'skin'},
+ {t:'ball',n:3},{t:'c2',n:72},{t:'coins',n:750},{t:'coins',n:1000},
  {t:'big',n:2500}];
 /* character skins for the gift days: Christmas skins added later in the fitter get ids listed here (or any skin
    whose name starts with XMAS). Until there are enough, a skin gift waits and is handed over when one exists. */
-const XM_SKIN_IDS=['xmas-frosty','xmas-krampus','xmas-kevin','xmas-charlie-brown','xmas-grinch','xmas-scrooge'];
-function xmSkinPool(){const ids=XM_SKIN_IDS.slice();try{for(const k of SKINS.list||[])if(/^(XMAS|CHRISTMAS)/i.test(k.name||'')&&!ids.includes(k.id))ids.push(k.id);}catch(e){}return ids.filter(id=>(SKINS.list||[]).some(k=>k.id===id));}
+const XM_SKIN_IDS=['xmas-frosty','xmas-kevin','xmas-grinch','xmas-scrooge'];   /* Krampus and Charlie Brown moved to the Winter Season pass */
+function xmSkinPool(){const ids=XM_SKIN_IDS.slice();try{for(const k of SKINS.list||[])if(/^(XMAS|CHRISTMAS)/i.test(k.name||'')&&!ids.includes(k.id))ids.push(k.id);}catch(e){}return ids.filter(id=>!BP_SKINS.has(id)&&(SKINS.list||[]).some(k=>k.id===id));}
 /* skins locked to one reward: the Dec 25 gift always gives the Grinch, the PLAY 25 GAMES challenge always gives Scrooge.
    The other skin gifts hand out the rest of the pool in order and never give these two. */
 const XM_SKIN_BIG='xmas-grinch',XM_SKIN_CH='xmas-scrooge';
