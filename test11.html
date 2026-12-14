@@ -839,7 +839,8 @@ body{font-family:"Press Start 2P",ui-monospace,Menlo,Consolas,monospace;color:va
 body:not(.lq):not(.pt):not(.thsb):not(.mdn) .box{padding-top:6px;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(0,0,30,.18))}
 body:not(.lq):not(.pt):not(.thsb):not(.mdn) .box.c{flex-wrap:wrap;align-content:center;row-gap:2px}
 body:not(.lq):not(.pt):not(.thsb):not(.mdn) .box.c>.lbl{flex-basis:100%}
-body:not(.lq):not(.pt):not(.thsb):not(.mdn) .box>.lbl{position:static;display:block;transform:none;background:none;padding:0 0 5px;text-align:center;color:#ffe94a;letter-spacing:.1em;font-size:7px;opacity:.9}
+body:not(.lq):not(.pt):not(.thsb):not(.mdn) .box>.lbl{position:static;display:block;transform:none;background:none;padding:0 0 5px;text-align:center;color:#fff;letter-spacing:.1em;font-size:8px;text-shadow:-1px 0 #0a1a44,1px 0 #0a1a44,0 -1px #0a1a44,0 1px #0a1a44,1px 1px #0a1a44,-1px -1px #0a1a44,1px -1px #0a1a44,-1px 1px #0a1a44}
+body:not(.lq):not(.pt):not(.thsb):not(.mdn) .tbl th{background:none;border-bottom:1px solid rgba(255,255,255,.25)}
 .box.c{display:flex;align-items:center;justify-content:center;gap:5px}
 .bt{font:inherit;font-size:8px;line-height:1.2;color:#fff;background:var(--bl);border:2px solid #fff;padding:7px 8px 6px;box-shadow:0 3px 0 rgba(0,0,40,.45);cursor:pointer;text-transform:uppercase;position:relative;top:0;outline:none;white-space:nowrap;touch-action:manipulation}
 .lu{display:flex;flex-direction:column;justify-content:center;gap:9px;zoom:.76;align-self:stretch}
@@ -853,7 +854,7 @@ body:not(.lq):not(.pt):not(.thsb):not(.mdn) .box>.lbl{position:static;display:bl
 .lulos span{position:relative;font-size:6px;letter-spacing:.2em;color:rgba(255,255,255,.7);background:#16305e;padding:0 8px;line-height:9px}
 .lunote{display:flex;align-items:center;justify-content:center;gap:6px;font-size:7px;letter-spacing:.1em;color:rgba(255,255,255,.75)}
 .lunote i{width:10px;height:6px;background:#ffe94a;border-radius:1px}
-.hbt{min-width:0;flex-basis:0;white-space:normal;text-align:center;padding-left:4px;padding-right:4px;line-height:1.35}   /* hub buttons: long names wrap instead of spilling into the next button */
+.hbt{flex:1 1 0 !important;min-width:0;white-space:normal;text-align:center;padding-left:4px;padding-right:4px;line-height:1.35;display:flex;align-items:center;justify-content:center;align-self:stretch}   /* hub buttons: long names wrap instead of spilling into the next button */
 .bt:hover{background:var(--bl2)}.bt:active{top:2px;box-shadow:0 1px 0 rgba(0,0,40,.45)}
 .bt.y{background:var(--yl);color:#fff;text-shadow:1px 1px 0 #7a7300}.bt.g{background:#2fae3e}.bt.r{background:#c8322b}
 .bt.big{font-size:10px;padding:10px 12px 9px}.bt.xl{font-size:12px;padding:12px 16px 11px}
@@ -2013,6 +2014,8 @@ const NFL_STAR_RATINGS={
  'aj brown':9.3,'a j brown':9.3,'jamar chase':9.7,'justin jefferson':9.8,'ceedee lamb':9.4,'ceedee lamb':9.4,'tyreek hill':9.5,'puka nacua':9.2,'amon ra st brown':9.2,'amon ra st. brown':9.2,'ja morrison':7.5,'garrett wilson':9.0,'malik nabers':9.1,'marvin harrison jr':8.3,'drake london':8.5,'nico collins':8.8,'zay flowers':8.4,'tee higgins':8.7,'t y hilton':7.0,'dk metcalf':8.7,'jsn':7.7,'jaxon smith njigba':8.8,'dj moore':8.8,'khalil shakir':8.0,'keon coleman':7.7,'josh palmer':7.5,'davante adams':8.5,'mike evans':8.9,'terry mclaurin':8.8,'deebo samuel':8.2,'brandon aiyuk':8.4,'devonta smith':8.7,'devontae smith':8.7,'rome odunze':8.2,
  'travis kelce':9.0,'george kittle':9.4,'sam laporta':8.9,'brock bowers':9.2,'trey mcbride':9.0,'dalton kincaid':8.2,'tucker kraft':8.1,'mark andrews':8.4,'kyle pitts':8.2,'tyler warren':8.2,
  'miles garrett':9.8,'tj watt':9.8,'t j watt':9.8,'micah parsons':9.6,'nick bosa':9.5,'myles garrett':9.8,'jared verse':8.6,'maxx crosby':9.4,'fred warner':9.5,'roquan smith':9.2,'patrick surtain ii':9.4,'sauce gardner':9.2,'jalen ramsey':8.7,'fred warner':9.5,'derrick brown':8.5,'dexter lawrence':9.0,'quinnen williams':8.8,'will anderson jr':8.8,'tj edwards':8.1,'devin white':8.0,'christian benford':8.0,'terrel bernard':8.0,'cole bishop':7.7,'ed oliver':8.2,'greg rousseau':8.0,'bradley chubb':8.0,
+ /* blockers, fullbacks and DBs have no stat line to rate them from, so the best known ones are listed */
+ 'trent williams':9.3,'penei sewell':9.4,'tristan wirfs':9.3,'lane johnson':9.0,'quenton nelson':9.2,'chris lindstrom':9.0,'creed humphrey':9.1,'joe thuney':8.9,'tyler smith':8.9,'rashawn slater':8.9,'jordan mailata':9.0,'christian darrisaw':8.7,'laremy tunsil':8.7,'joe alt':8.7,'trey smith':8.7,'landon dickerson':8.8,'tyler linderbaum':8.9,'zach tom':8.8,'kolton miller':8.4,'dion dawkins':8.4,'cam jurgens':8.4,'kevin zeitler':8.3,'elgton jenkins':8.4,'garrett bradbury':7.9,'aaron banks':8.0,'peter skoronski':8.3,'dominick puni':8.4,'jackson powers johnson':8.3,'olu fashanu':8.2,'paris johnson jr':8.2,'terence steele':8.0,'jawaan taylor':7.8,'taylor decker':8.2,'frank ragnow':8.9,'zack martin':8.9,'jake matthews':8.3,'ryan kelly':8.1,'drew dalman':8.2,'erik mccoy':8.3,'kyle hamilton':9.4,'derwin james':9.1,'antoine winfield jr':8.8,'jessie bates iii':8.9,'brian branch':8.8,'budda baker':8.6,'minkah fitzpatrick':8.6,'xavier mckinney':8.9,'kerby joseph':8.8,'derek stingley jr':9.1,'christian gonzalez':9.0,'trent mcduffie':8.9,'jaycee horn':8.6,'denzel ward':8.6,'devon witherspoon':8.8,'cooper dejean':8.7,'nate wiggins':8.4,'marlon humphrey':8.5,'kyle juszczyk':9.2,'patrick ricard':8.4,'alec ingold':8.0,'c j ham':8.0,'cj ham':8.0,'hunter luepke':7.6,'reggie gilliam':7.4,'adam prentice':7.3,'michael burton':7.1,'connor heyward':7.1,'scott matlock':7.0,'andrew beck':7.0,
  'harrison butker':9.1,'justin tucker':9.2,'brandon aubrey':9.4,'chris boswell':8.8,'tyler bass':8.0
 };
 function parseCSV(text){
@@ -2184,13 +2187,17 @@ function nflQuality(r,pos){
  const status=String(r.status||'').toUpperCase(),stB=status==='RES'||status==='PUP'||status==='RSN'?-0.4:status==='DEV'?-0.6:0;
  // Real production this season (blended with last season early on), as a percentile within
  // the position - computed weekly by build_rosters.py from nflverse player stats.
- if(r.perf!=null&&r.perf!==''){const pf=+r.perf;return clamp(3.2+6.4*Math.pow(pf,3)+tp*0.2+(r.depth>2?-0.4:0)+stB*0.5,2.5,9.8);}
- if(override)return clamp(4.6+(override-7)*1.45+tp*0.35+(r.depth>1?-0.6:0)+stB*0.5,3.4,9.3);
+ /* a known star never rates below his reputation, even after a quiet stat season */
+ const ovq=override?clamp(override-0.4+tp*0.3+(Number(r.depth)>1?-0.4:0)+stB*0.5,3.4,9.7):0;
+ /* fullbacks block: their rushing numbers say little, so they're rated on experience and role */
+ if(pos==='FB'){const pf=r.perf!=null&&r.perf!==''?+r.perf:0.2,ex=Math.min(12,Number(r.years_exp)||0);return Math.max(ovq,clamp(4.4+pf*3.2+ex*0.16+(status==='ACT'?0.3:0)+stB*0.5,3.5,9.2));}
+ if(r.perf!=null&&r.perf!==''){const pf=+r.perf;let q=clamp(3.3+6.3*Math.pow(pf,2.5)+tp*0.2+(r.depth>2?-0.4:0)+stB*0.5,2.5,9.8);if(Number(r.depth)===1)q=Math.max(q,5.4+tp*0.2+stB*0.5);return Math.max(q,ovq);}   /* a regular starter isn't rated like a backup */
+ if(override)return ovq;
  const exp=Math.min(9,Math.max(0,Number(r.years_exp)||0)),dn=Number(r.draft_number)||0;
  const draftB=(dn?(dn<=10?0.9:dn<=32?0.65:dn<=64?0.4:dn<=100?0.2:0):-0.1)*(exp<=5?1:0.5);
- const d=Number(r.depth)||0,depthB=d===1?0.9:d===2?0.15:d>=3?-0.35:-0.5;
+ const d=Number(r.depth)||0,depthB=d===1?1.4:d===2?0.15:d>=3?-0.35:-0.5;
  const posB=isDBp(pos)?0.3:pos==='OL'?0.3:pos==='DL'||pos==='LB'?0.1:0;   // fewer defensive stars have overrides
- return clamp(3.3+exp*0.13+draftB+depthB+tp*0.6+stB+posB+noise,2.5,7.6);
+ return clamp(3.3+exp*0.13+draftB+depthB+tp*0.6+stB+posB+noise,2.5,d===1?8.4:7.6);
 }
 function nflAge(r){
  if(Number(r.age)>0)return clamp(Math.round(Number(r.age)),20,44);
@@ -3720,28 +3727,74 @@ const AVC={};
 function avatar(p,t,u,away){u=u||3;const lk=lookFor(p,t,away);const key=lk.key+u;if(!AVC[key]){const cc=document.createElement('canvas');cc.width=12*u;cc.height=17*u;drawMan(cc.getContext('2d'),6*u,16.5*u,lk,{u,shadow:false,face:1});AVC[key]=cc.toDataURL();}return`<img class="ava" src="${AVC[key]}" width="${12*u}" height="${17*u}" alt="">`;}
 const DIG={0:'111101101101111',1:'010110010010111',2:'111001111100111',3:'111001111001111',4:'101101111001001',5:'111100111001111',6:'111100111101111',7:'111001010010010',8:'111101111101111',9:'111101111001111'};
 function drawPortrait(g,p,c1,c2,u,coach){
- const R=(col,x,y,w,h)=>{g.fillStyle=col;g.fillRect(x*u,y*u,w*u,h*u);};
- const sk=SKIN[p.skin||0],skd=shade(sk,-30),hc=HAIRC[p.hc||0];
- if(coach){R('#f2f2f2',3,19,18,5);R('#f2f2f2',2,20,20,4);R(c1,9,18,6,2);R(shade('#f2f2f2',-30),11,20,2,4);}
- else{R(c1,3,19,18,5);R(c1,2,20,20,4);R(shade(c1,35),3,19,5,2);R(shade(c1,35),16,19,5,2);R(c2,9,18,6,1);
-  const n=String(p.num||0);let x0=12-Math.floor((n.length*4-1)/2);for(const ch of n){const d=DIG[ch];for(let r=0;r<5;r++)for(let c=0;c<3;c++)if(d[r*3+c]==='1')R(c2,x0+c,19+r,1,1);x0+=4;}}
- R(skd,10,16,4,3);
- R(sk,8,5,8,11);R(sk,7,7,10,7);R(skd,8,15,8,1);R(sk,6,9,1,3);R(sk,17,9,1,3);
- R('#fff',9,10,2,1);R('#fff',13,10,2,1);R('#111',10,10,1,1);R('#111',13,10,1,1);
- R(shade(hc,10),9,9,2,1);R(shade(hc,10),13,9,2,1);R(skd,11,11,2,2);
- const mouth=shade(sk,-60);
- switch(p.hair){
-  case 0:R(shade(sk,28),10,5,3,1);break;
-  case 1:R(hc,8,5,8,1);R(hc,7,6,1,2);R(hc,16,6,1,2);break;
-  case 2:R(hc,8,3,8,3);R(hc,7,4,10,3);R(hc,7,7,1,2);R(hc,16,7,1,2);break;
-  case 3:R(hc,6,1,12,6);R(hc,5,3,14,5);R(hc,5,8,2,3);R(hc,17,8,2,3);break;
-  case 4:R(hc,7,3,10,3);R(hc,6,4,12,2);for(let i=0;i<3;i++){R(hc,5,6+i*3,2,2);R(hc,17,6+i*3,2,2);}R(hc,5,6,1,11);R(hc,18,6,1,11);break;
-  case 5:R(hc,10,1,4,6);R(shade(sk,-10),8,5,2,1);R(shade(sk,-10),14,5,2,1);break;
-  default:R(hc,8,3,8,3);R(hc,7,4,10,3);R(c2,7,6,10,1);break;
+ const s=u/2,Q=v=>Math.round(v*s),P=(col,x,y,w,h)=>{g.fillStyle=col;const X=Q(x),Y=Q(y);g.fillRect(X,Y,Q(x+(w||1))-X,Q(y+(h||1))-Y);};   /* drawn on a 48 x 48 grid: twice the detail of the old 24 x 24 faces */
+ const hx=c=>{c=c.replace('#','');if(c.length===3)c=c.split('').map(x=>x+x).join('');return[0,2,4].map(i=>parseInt(c.substr(i,2),16));};
+ const mix=(a,b,t)=>{const A=hx(a),B=hx(b);return'#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('');};
+ const sk=SKIN[p.skin||0],sl=mix(sk,'#ffffff',.18),sd=mix(sk,'#2a1408',.22),sdd=mix(sk,'#1a0a04',.42),ol=mix(sk,'#120804',.68);
+ const hc=HAIRC[p.hc||0],hl=mix(hc,'#ffffff',.22),hd=mix(hc,'#000000',.35),hol=mix(hc,'#000000',.6);
+ const hair=p.hair==null?1:p.hair;
+ /* head outline rows: [x0,x1) for y */
+ const HR={};const set=(y,a,b)=>{HR[y]=[a,b];};
+ set(9,19,29);set(10,17,31);set(11,16,32);for(let y=12;y<=25;y++)set(y,15,33);set(26,16,32);set(27,16,32);set(28,17,31);set(29,17,31);set(30,18,30);set(31,19,29);set(32,21,27);
+ const rowsFill=(y0,y1,col,pad)=>{for(let y=y0;y<=y1;y++){const r=HR[y];if(r)P(col,r[0]-(pad||0),y,r[1]-r[0]+2*(pad||0),1);}};
+ /* --- body: jersey / shirt --- */
+ const jc=coach?'#f2f2f2':c1,jl=mix(jc,'#ffffff',.22),jd=mix(jc,'#000000',.28),jol=mix(jc,'#000000',.6);
+ const body=[[36,11,37],[37,8,40],[38,6,42],[39,5,43]];for(let y=40;y<48;y++)body.push([y,4,44]);
+ for(const[y,a,b]of body){P(jol,a-1,y,1);P(jol,b,y,1);P(jc,a,y,b-a);}P(jol,11,35,26,1);
+ for(const[y,a,b]of body){if(y<44){P(jl,a,y,6);P(jl,b-6,y,6);}P(jd,b-3,y,3);}   /* shoulder pads catch the light */
+ /* neck */
+ P(sd,19,31,10,7);P(sdd,19,31,10,2);P(sd,18,33,1,4);P(sd,29,33,1,4);
+ /* collar */
+ const cc=coach?c1:c2;
+ for(let i=0;i<5;i++){P(cc,17+i,35+i,2,1);P(cc,29-i,35+i,2,1);}P(sdd,20,36,8,1);P(sd,21,37,6,1);P(sd,22,38,4,1);
+ if(coach){P(mix('#f2f2f2','#000',.15),23,40,2,8);P(c1,13,41,4,3);}
+ else{const n=String(p.num==null?'':p.num);const DG=DIG;let x0=24-Math.floor((n.length*7-1)/2);const hs=[2,1,2,1,2];
+  for(const ch of n){const d=DG[ch];if(!d)continue;let yy=40;for(let r=0;r<5;r++){for(let c=0;c<3;c++)if(d[r*3+c]==='1'){P(mix(c2,'#000',.45),x0+c*2+1,yy+1,2,hs[r]);}yy+=hs[r];}
+   yy=40;for(let r=0;r<5;r++){for(let c=0;c<3;c++)if(d[r*3+c]==='1')P(c2,x0+c*2,yy,2,hs[r]);yy+=hs[r];}x0+=7;}}
+ /* --- hair that sits behind the head --- */
+ if(hair===3){for(let y=0;y<=20;y++){const dy=y-11,hw=Math.round(Math.sqrt(Math.max(0,15*15-dy*dy*1.3)));if(hw<=0)continue;P(hol,24-hw-1,y,hw*2+2,1);}
+  for(let y=1;y<=19;y++){const dy=y-11,hw=Math.round(Math.sqrt(Math.max(0,14*14-dy*dy*1.3)));if(hw<=0)continue;P(hc,24-hw,y,hw*2,1);P(hd,24+hw-3,y,3,1);}P(hl,16,4,5,1);P(hl,14,5,3,2);}
+ if(hair===4){for(let i=0;i<5;i++){const xl=10+i*1.2|0,xr=36-i*1.2|0;for(const x of[xl,xr]){P(hol,x-1,12+i,4,22-i*2);P(hc,x,12+i,2,21-i*2);P(hl,x,13+i,1,6);}}}
+ /* --- ears --- */
+ for(const[x,dir]of[[13,1],[33,-1]]){P(ol,x,18,2,7);P(sk,dir>0?x+1:x,18,2,7);P(dir>0?sd:sdd,x+ (dir>0?1:0),19,1,5);P(ol,dir>0?x:x+2,18,1,7);}
+ P(ol,13,17,2,1);P(ol,33,17,2,1);P(ol,13,25,2,1);P(ol,33,25,2,1);
+ /* --- head --- */
+ for(let y=8;y<=33;y++){const r=HR[y]||HR[y-1]||HR[y+1];if(!r)continue;}
+ for(const y in HR){const[a,b]=HR[y];P(ol,a-1,+y,1);P(ol,b,+y,1);}P(ol,19,8,10,1);P(ol,21,33,6,1);P(ol,19,32,2,1);P(ol,27,32,2,1);
+ rowsFill(9,32,sk);
+ for(const y in HR){const[a,b]=HR[y];P(sd,b-2,+y,2);}   /* one flat shadow down the far side */
+ P(sd,21,31,6,1);
+ /* brows + eyes */
+ const brow=hair===0&&(p.hc===5)?mix(sk,'#000',.4):hd;
+ P(brow,18,17,5,1);P(brow,26,17,5,1);
+ P('#ffffff',19,19,4,2);P('#ffffff',26,19,4,2);P('#1a1210',21,19,2,2);P('#1a1210',26,19,2,2);
+ /* nose */
+ P(sd,24,21,1,3);P(sd,23,24,3,1);
+ /* mouth */
+ P(sdd,21,28,7,1);P(sd,22,29,5,1);
+ /* --- beards --- */
+ if(p.beard===1){const st=mix(sk,hc,.32);for(let y=25;y<=32;y++){const r=HR[y];for(let x=r[0];x<r[1];x++){if(y<27&&x>18&&x<30)continue;if(y>=27&&y<=29&&x>=21&&x<=27)continue;P(st,x,y);}}P(sdd,21,28,7,1);}
+ if(p.beard===2){for(let y=24;y<=33;y++){const r=HR[y]||[22,26];for(let x=r[0]-(y<30?0:0);x<r[1];x++){if(y<26&&x>17&&x<31)continue;P(x>=r[1]-2?hd:hc,x,y);}}
+  P(hc,21,34,6,1);P(hol,20,34,1,1);P(hol,27,34,1,1);P(hol,21,35,6,1);
+  P(hc,20,26,9,2);   /* moustache */
+  P(hol,22,28,5,1);}
+ /* --- hair on top: a blob with a dark outline, a highlight and a shaded side --- */
+ const blob=(rows,col,hi,lo)=>{for(const[y,a,b]of rows){P(hol,a-1,y,b-a+2,1);}const top=rows[0];P(hol,top[1],top[0]-1,top[2]-top[1],1);
+  for(const[y,a,b]of rows){P(col,a,y,b-a,1);if(lo)P(lo,b-3,y,3,1);}};
+ const head=(y,pad)=>{const r=HR[Math.max(9,Math.min(25,y))];return[r[0]-pad,r[1]+pad];};
+ const short=(y0,pad)=>{const rows=[];for(let y=y0;y<=13;y++){let[a,b]=head(y,pad);const k=y0+2-y;if(k>0){a+=k*2;b-=k*2;}rows.push([y,a,b]);}
+  rows.push([14,15-pad,19]);rows.push([14,29,33+pad]);for(let y=15;y<=18;y++){rows.push([y,15-pad,17]);rows.push([y,31,33+pad]);}return rows;};
+ switch(hair){
+  case 0:{const bz=mix(sk,hc,.45);for(let y=9;y<=13;y++){const r=HR[y];P(bz,r[0],y,r[1]-r[0],1);}break;}
+  case 1:{blob(short(7,1),hc,hl,hd);P(hl,19,8,6,1);P(hl,17,9,3,1);P(hl,23,9,3,1);P(hd,20,13,8,1);break;}
+  case 2:{const rows=[[3,20,28],[4,18,30],[5,16,32]];for(let y=6;y<=13;y++){const[a,b]=head(y,1);rows.push([y,a,b]);}rows.push([14,14,19],[14,29,34]);for(let y=15;y<=18;y++)rows.push([y,14,17],[y,31,34]);
+   blob(rows,hc,hl,hd);P(hl,19,4,4,1);P(hl,18,5,2,2);P(hd,18,13,12,1);break;}
+  case 3:{for(let y=8;y<=13;y++){const r=HR[Math.max(10,y)];P(hc,r[0]-1,y,r[1]-r[0]+2,1);}P(hd,18,13,12,1);break;}
+  case 4:{const rows=[];for(let y=6;y<=13;y++){let[a,b]=head(y,2);const k=8-y;if(k>0){a+=k*2;b-=k*2;}rows.push([y,a,b]);}blob(rows,hc,hl,null);for(let x=15;x<33;x+=2)P(hd,x,7,1,7);P(hl,18,8,1,4);P(hl,24,8,1,4);P(hl,29,8,1,4);break;}
+  case 5:{for(let y=9;y<=15;y++){const r=HR[Math.max(9,y)];P(mix(sk,hc,.3),r[0],y,r[1]-r[0],1);}
+   const rows=[[3,22,26],[4,21,27]];for(let y=5;y<=13;y++)rows.push([y,21,27]);blob(rows,hc,hl,null);P(hl,22,4,2,8);P(hd,25,5,1,8);break;}
+  default:{blob(short(7,1),hc,hl,hd);P(hl,19,8,6,1);const r=head(11,1);P(c2,r[0]-1,11,r[1]-r[0]+2,2);P(mix(c2,'#000',.35),r[0]-1,13,r[1]-r[0]+2,1);break;}
  }
- if(p.beard===1){R(shade(sk,-22),8,13,8,3);}
- if(p.beard===2){R(hc,7,12,10,4);R(hc,8,16,8,1);}
- R(p.beard===2?shade(hc,40):mouth,10,14,4,1);
 }
 const PRC=new Map();
 function portrait(p,t,u,coach){u=u||2;const c=t>=0&&TEAMS[t]?uniCol(t):teamCol(t);const key=(p.id||p.fn)+'|'+c.c1+c.c2+'|'+u+'|'+p.num+'|'+(coach?1:0)+'|'+p.skin+'.'+p.hair+'.'+p.hc+'.'+p.beard;let v=PRC.get(key);if(v)return v;const cv2=document.createElement('canvas');cv2.width=24*u;cv2.height=24*u;drawPortrait(cv2.getContext('2d'),p,c.c1,c.c2,u,coach);v=cv2.toDataURL();if(PRC.size>600)PRC.clear();PRC.set(key,v);return v;}
@@ -4255,7 +4308,7 @@ SCR.hub=()=>{if(L.nflPower)NFL_POWER=L.nflPower;up11Run();if(!L.homeBal&&L.phase
    ${box('LEAGUE NEWS',`<div class="col s7 scroll" style="gap:5px;overflow-y:auto;overflow-x:hidden;flex:1;min-height:0;padding-right:3px;touch-action:pan-y">${aiOffersFor(L.user).length?`<div class="nwi yl blink" style="cursor:pointer" data-a="aiOff">TRADE OFFER FROM ${esc(T(aiOffersFor(L.user)[0].t).name.toUpperCase())}! TAP TO SEE</div>`:''}${L.news.slice(0,20).map(n=>`<div class="nwi">${esc(String(n.s||n.t||"").toUpperCase())}</div>`).join('')}</div>`,'flex:1;padding:10px 7px 5px;min-height:0;min-width:0;display:flex;flex-direction:column')}
   </div>
  </div>
- <div class="row" style="gap:7px">
+ <div class="row" style="gap:7px;align-items:stretch">
   <button class="bt ico" data-a="settings">${ICON.wrench}</button>
   <button class="bt grow hbt" data-a="go" data-s="fo">FRONT OFFICE</button>
   <button class="bt grow hbt" data-a="go" data-s="roster">ROSTER</button>
