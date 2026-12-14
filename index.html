@@ -5655,7 +5655,7 @@ const wx=x=>Math.round((M.dir<0?M.cam-x:x-M.cam)*PXY+CW/2),wy=y=>Math.round(FT+y
 const d2=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const nm=p=>p?pname(p).toUpperCase():'';
 /* on defense your 10 AI teammates get a little help (more on easy, less on hard) since you only control one of them */
-const A=(f,k)=>clamp(eff(f.pl,k)+(aiSide(f.side)?M.dAdj:0)+(M&&M.def&&f.side==='D'?1.1-0.6*diffLvl():0),1,11);
+const A=(f,k)=>clamp(eff(f.pl,k)+(aiSide(f.side)?Math.min(M.dAdj,1.6):0)+(M&&M.def&&f.side==='D'?1.1-0.6*diffLvl():0),1,11);
 const effK=(p,k)=>eff(p,k);
 const SKILL=['WR','TE','RB'];
 const COLD=['BUF','NE','NJ','BAL','CIN','CLE','PIT','DEN','KC','NY','NYG','NYJ','PHI','WAS','CHI','GB','SEA','TEN'];
@@ -5825,7 +5825,7 @@ function mkF(pl,side,role,x,y){
  /* speed matters: a steeper curve (a 10-speed runner is ~25% faster than a 6), and difficulty only adds a little speed */
  const coS=side==='O'?coStars(team,'oc'):coStars(team,'dc'),coX=side==='O'?(role==='RB'||role==='QB'?coBon(team,'oc','POWER RUN')*0.08:0):(role==='DL'?coBon(team,'dc','BLITZ')*0.06:0);
  const am=xAM()&&aiSide(side);   /* ALL-MADDEN: the computer's players can outrun a maxed-out roster */
- f.spd=(4.9+clamp(eff(pl,'spd')+Math.min(adj,am?2.6:1.2)+(mine?(M.pressU||0):(M.pressO||0))+coS*0.05+coX,1,am?12.5:11)*0.55)*(role==='OL'||role==='DL'?0.85:role==='TE'?0.88:role==='DB'||role==='S'?(netHost()?1:1.03):role==='LB'?0.97:1)*(aiSide(side)?1+0.03*Math.max(0,diffLvl()):1)*(am?1.04:1)*wxE().sp;
+ f.spd=(4.9+clamp(eff(pl,'spd')+Math.min(adj,1.2)+(mine?(M.pressU||0):(M.pressO||0))+coS*0.05+coX,1,am?12.5:11)*0.55)*(role==='OL'||role==='DL'?0.85:role==='TE'?0.88:role==='DB'||role==='S'?(netHost()?1:1.03):role==='LB'?0.97:1)*(aiSide(side)?1+0.03*Math.max(0,diffLvl()):1)*(am?1.04:1)*wxE().sp;
  f.acc=(22+eff(pl,'spd')*1.2)*(am?1.15:1)*(side==='D'&&(role==='DL'||role==='LB')?1+0.04*coBon(team,'dc','RUN STOP'):1);f.coTk=side==='D'?coBon(team,'dc','RUN STOP'):0;if(arc()&&arc().turbo){f.spd*=1.12;f.acc*=1.15;}
  {const m=devSpd(pl,role);if(m!==1){f.spd*=m;f.acc*=m;}}
  return f;
