@@ -3720,7 +3720,7 @@ function eggRewardN(n){const k=SKINS.list.find(x=>+x.egg===n);if(!k){toast('NO S
  eggReward(k.id,String(k.name||k.id).toUpperCase(),n===4?'#e8eefc':n===3?'#d1001f':n===2?'#ff2b8a':'#ff2bd6',n===4?'#8fb0e8':n===3?'#ffcc33':n===2?'#ff5cc8':'#00e5ff');}
 /* ---------- league skin gifts: a skin given to one coach in an online league. It unlocks on whatever device
    that coach opens the league on, with a pop-up (once per device). ---------- */
-const SKIN_GIFTS=[{lg:'ZVTADK',seat:4,id:'xmas-colby'},{lg:'ZVTADK',seat:7,id:'dark-eyan'},{lg:'ZVTADK',seat:21,id:'eli-maid'}];
+const SKIN_GIFTS=[{lg:'ZVTADK',seat:4,id:'xmas-colby'},{lg:'ZVTADK',seat:7,id:'dark-eyan'},{lg:'ZVTADK',seat:21,id:'eli-maid'},{lg:'ZVTADK',seat:22,id:'taco-troy'}];
 function skinGiftCheck(){try{
  if(!L||!L.online||!L.online.code||L.user==null||!SKINS.ok||UI.modal||M||EGG.on)return;
  const g=SKIN_GIFTS.find(x=>x.lg===L.online.code&&x.seat===L.user&&!localStorage.getItem('rfGift|'+x.lg+'|'+x.id));if(!g)return;
