@@ -835,8 +835,25 @@ body{font-family:"Press Start 2P",ui-monospace,Menlo,Consolas,monospace;color:va
 .tst i.r{background:#e3342f}.tst i.w{background:#fff}.tst i.n{background:#14286b}
 .box{border:2px solid #fff;position:relative;padding:9px 6px 5px;box-shadow:0 2px 0 rgba(0,0,40,.35)}
 .box>.lbl{position:absolute;top:-6px;left:50%;transform:translateX(-50%);background:var(--bl);padding:0 4px;white-space:nowrap;line-height:1;font-size:8px}
+/* default look: the title sits inside the panel as a small caption instead of a blue patch cut into the border */
+body:not(.lq):not(.pt):not(.thsb):not(.mdn) .box{padding-top:6px;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(0,0,30,.18))}
+body:not(.lq):not(.pt):not(.thsb):not(.mdn) .box.c{flex-wrap:wrap;align-content:center;row-gap:2px}
+body:not(.lq):not(.pt):not(.thsb):not(.mdn) .box.c>.lbl{flex-basis:100%}
+body:not(.lq):not(.pt):not(.thsb):not(.mdn) .box>.lbl{position:static;display:block;transform:none;background:none;padding:0 0 5px;text-align:center;color:#ffe94a;letter-spacing:.1em;font-size:7px;opacity:.9}
 .box.c{display:flex;align-items:center;justify-content:center;gap:5px}
 .bt{font:inherit;font-size:8px;line-height:1.2;color:#fff;background:var(--bl);border:2px solid #fff;padding:7px 8px 6px;box-shadow:0 3px 0 rgba(0,0,40,.45);cursor:pointer;text-transform:uppercase;position:relative;top:0;outline:none;white-space:nowrap;touch-action:manipulation}
+.lu{display:flex;flex-direction:column;justify-content:center;gap:9px;zoom:.76;align-self:stretch}
+.lur{display:flex;justify-content:center;gap:8px}
+.lus{display:flex;flex-direction:column;align-items:center;gap:5px;width:86px}
+.lut{font-size:8px;letter-spacing:.12em;color:#fff;padding:3px 0 2px;width:100%;text-align:center;border-radius:2px;background:rgba(60,140,255,.28)}
+.lut.d{background:rgba(255,90,90,.28)}
+.lut.fi{background:#ffe94a;color:#1a1405}
+.lulos{position:relative;height:9px;margin:0 70px;display:flex;align-items:center;justify-content:center}
+.lulos:before{content:'';position:absolute;left:0;right:0;top:4px;height:2px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.55) 0 10px,transparent 10px 16px)}
+.lulos span{position:relative;font-size:6px;letter-spacing:.2em;color:rgba(255,255,255,.7);background:#16305e;padding:0 8px;line-height:9px}
+.lunote{display:flex;align-items:center;justify-content:center;gap:6px;font-size:7px;letter-spacing:.1em;color:rgba(255,255,255,.75)}
+.lunote i{width:10px;height:6px;background:#ffe94a;border-radius:1px}
+.hbt{min-width:0;flex-basis:0;white-space:normal;text-align:center;padding-left:4px;padding-right:4px;line-height:1.35}   /* hub buttons: long names wrap instead of spilling into the next button */
 .bt:hover{background:var(--bl2)}.bt:active{top:2px;box-shadow:0 1px 0 rgba(0,0,40,.45)}
 .bt.y{background:var(--yl);color:#fff;text-shadow:1px 1px 0 #7a7300}.bt.g{background:#2fae3e}.bt.r{background:#c8322b}
 .bt.big{font-size:10px;padding:10px 12px 9px}.bt.xl{font-size:12px;padding:12px 16px 11px}
@@ -4240,11 +4257,11 @@ SCR.hub=()=>{if(L.nflPower)NFL_POWER=L.nflPower;up11Run();if(!L.homeBal&&L.phase
  </div>
  <div class="row" style="gap:7px">
   <button class="bt ico" data-a="settings">${ICON.wrench}</button>
-  <button class="bt grow" data-a="go" data-s="fo">FRONT OFFICE</button>
-  <button class="bt grow" data-a="go" data-s="roster">ROSTER</button>
-  ${L.phase==='PO'&&!L.cfbTeams?'<button class="bt grow" data-a="dcPrev">DRAFT CLASS</button>':'<button class="bt grow" data-a="go" data-s="hof">HALL OF FAME</button>'}
-  <button class="bt grow" data-a="pdOpen">MY PLAYS</button>
-  ${simAheadOK()?'<button class="bt grow" data-a="simAhead">SIM AHEAD</button>':''}<button class="bt y grow" data-a="hubGo">CONTINUE &gt;</button>
+  <button class="bt grow hbt" data-a="go" data-s="fo">FRONT OFFICE</button>
+  <button class="bt grow hbt" data-a="go" data-s="roster">ROSTER</button>
+  ${L.phase==='PO'&&!L.cfbTeams?'<button class="bt grow hbt" data-a="dcPrev">DRAFT CLASS</button>':'<button class="bt grow hbt" data-a="go" data-s="hof">HALL OF FAME</button>'}
+  <button class="bt grow hbt" data-a="pdOpen">MY PLAYS</button>
+  ${simAheadOK()?'<button class="bt grow hbt" data-a="simAhead">SIM AHEAD</button>':''}<button class="bt y grow hbt" data-a="hubGo">CONTINUE &gt;</button>
  </div></div>`;
 };
 ACT.aiOff=d=>{const list=aiOffersFor(L.user);if(!list.length){UI.modal=null;return render();}const i=clamp(+(d&&d.i)||0,0,list.length-1),o=list[i],why=aiOfferCheck(o);
@@ -4379,17 +4396,18 @@ function simStats(us,th){
    ===================================================================== */
 SCR.roster=()=>{
  const t=UI.sub.t!=null?UI.sub.t:L.user,mine=t===L.user,R=teamRatings(t);
- const bt=!!UI.sub.bk,r=(bt?bkOf(t):mainOf(t)).sort((a,b)=>POSL.indexOf(a.pos)-POSL.indexOf(b.pos)||ovr(b)-ovr(a));
+ const bt=!!UI.sub.bk,lv=!bt&&!!UI.sub.lu,r=(bt?bkOf(t):mainOf(t)).sort((a,b)=>POSL.indexOf(a.pos)-POSL.indexOf(b.pos)||ovr(b)-ovr(a));
  const per=bt?6:rmax()>=12?6:5,sm=bt||rmax()>=12;
  const emp=lab=>`<div class="pcard ${sm?'sm':''} dis" style="cursor:default"><div class="ph">${lab?`<span class="pos">${lab}</span>`:''}</div><div class="nm">${lab?'BACKUP':'EMPTY'}</div><div class="st">&nbsp;</div><div class="cb"></div></div>`;
  const cards=bt?BK_POS.map(pos=>{const p=r.find(x=>x.pos===pos);return p?pcard(p,t,{sm}):emp(pos);}).join(''):r.map(p=>pcard(p,t,{sm})).join('');
- const empty=bt?'':Array(Math.max(0,rmax()-r.length)).fill(emp('')).join('');
+ const all=bt?'':r.map(p=>pcard(p,t,{sm})).concat(mine?Array(Math.max(0,rmax()-r.length)).fill(emp('')):[]),PG=per*2,pages=Math.max(1,Math.ceil(all.length/PG)),pg=clamp(UI.sub.pg||0,0,pages-1);
+ const grid=bt?cards:all.slice(pg*PG,pg*PG+PG).join('');
  return`<div class="screen">
  <div class="row">${coinBox()}<div class="grow" style="min-width:0">${ttl(`<span style="${fitS(teamName(t),16,400)}">${esc(teamName(t).toUpperCase())}</span>`)}</div><button class="bt ico" data-a="rinfo">${ICON.info}</button></div>
- <div class="row ctr" style="gap:6px"><span class="chip ${bt?'':'on'}" data-a="rTab" data-v="0">STARS ${mainN(t)}/${rmax()}</span><span class="chip ${bt?'on':''}" data-a="rTab" data-v="1">BACKUPS ${BK_POS.length-bkFreeN(t)}/${BK_POS.length}</span></div>
+ <div class="row ctr" style="gap:6px"><span class="chip ${bt||lv?'':'on'}" data-a="rTab" data-v="0">STARS ${mainN(t)}/${rmax()}</span><span class="chip ${lv?'on':''}" data-a="rTab" data-v="2">LINEUP</span><span class="chip ${bt?'on':''}" data-a="rTab" data-v="1">BACKUPS ${BK_POS.length-bkFreeN(t)}/${BK_POS.length}</span>${lv?`<span style="width:10px"></span><span class="chip ${UI.sub.lu==='d'?'':'on'}" data-a="rLu" data-v="o">OFFENSE</span><span class="chip ${UI.sub.lu==='d'?'on':''}" data-a="rLu" data-v="d">DEFENSE</span>`:!bt&&pages>1?`<span style="width:10px"></span><span class="chip" data-a="rPg" data-d="-1" style="${pg?'':'opacity:.35'}">&#9650;</span><span class="s7">${pg+1}/${pages}</span><span class="chip" data-a="rPg" data-d="1" style="${pg<pages-1?'':'opacity:.35'}">&#9660;</span>`:''}</div>
  <div class="row grow" style="gap:6px">
   <button class="bt ico" data-a="rnav" data-d="-1">&lt;</button>
-  ${bt?`<div class="grow" style="display:grid;grid-template-columns:repeat(${per},auto);justify-content:center;gap:8px 7px;align-content:center">${cards}</div>`:`<div class="grow" style="position:relative;align-self:stretch"><div style="position:absolute;inset:0;overflow-y:auto;display:grid;grid-template-columns:repeat(${per},auto);justify-content:center;gap:8px 7px;align-content:start;padding:2px 0">${cards}${mine?empty:''}</div></div>`}
+  ${lv?luView(t,UI.sub.lu==='d'?'d':'o'):`<div class="grow" style="display:grid;grid-template-columns:repeat(${per},auto);justify-content:center;gap:8px 7px;align-content:center">${grid}</div>`}
   <button class="bt ico" data-a="rnav" data-d="1">&gt;</button>
  </div>
  <div class="row stretch" style="gap:6px">
@@ -4401,7 +4419,16 @@ SCR.roster=()=>{
   ${box('DEFENSE',ovrB(R.defT,'d'),'flex:1','c')}
  </div></div>`;
 };
-ACT.rTab=d=>{UI.sub.bk=d.v==='1';render();};
+ACT.rTab=d=>{UI.sub.bk=d.v==='1';UI.sub.lu=d.v==='2'?(UI.sub.lu||'o'):null;UI.sub.pg=0;render();};
+ACT.rLu=d=>{UI.sub.lu=d.v;render();};
+ACT.rPg=d=>{UI.sub.pg=(UI.sub.pg||0)+(+d.d);render();};
+/* LINEUP: the 11 who start on each side, laid out like the formation (who plays where is picked automatically: best player at each spot) */
+function luView(t,side){const lu=lineup(t);let fill=false;
+ const g=(pos,i,lab)=>{const p=(lu[pos]||[])[i],fi=p&&p.pos!==pos;if(fi)fill=true;return`<div class="lus">${p?pcard(p,t,{sm:true}):`<div class="pcard sm dis" style="cursor:default"><div class="ph"><span class="pos">${pos}</span></div><div class="nm">EMPTY</div><div class="st">&nbsp;</div><div class="cb"></div></div>`}<span class="lut ${side}${fi?' fi':''}">${lab}</span></div>`;};
+ const los='<div class="lulos"><span>LINE OF SCRIMMAGE</span></div>';
+ const rows=side==='o'?[los,[g('WR',0,'WR1'),g('OL',0,'LT'),g('OL',1,'LG'),g('OL',2,'C'),g('OL',3,'RG'),g('OL',4,'RT'),g('TE',0,'TE'),g('WR',1,'WR2')],[g('WR',2,'WR3'),g('QB',0,'QB'),g('FB',0,'FB'),g('RB',0,'RB')]]
+  :[[g('S',0,'FS'),g('LB',0,'LOLB'),g('LB',2,'MLB'),g('LB',1,'ROLB'),g('S',1,'SS')],[g('DB',0,'CB1'),g('DL',2,'LE'),g('DL',0,'DT'),g('DL',1,'DT'),g('DL',3,'RE'),g('DB',1,'CB2')],los];
+ return`<div class="grow lu">${rows.map(r=>typeof r==='string'?r:`<div class="lur">${r.join('')}</div>`).join('')}${fill?'<div class="lunote"><i></i>FILLING IN FROM ANOTHER POSITION</div>':''}</div>`;}
 ACT.rnav=d=>{let t=UI.sub.t!=null?UI.sub.t:L.user;t=(t+ +d.d+32)%32;UI.sub.t=t;render();};
 ACT.rinfo=()=>modal(`<div class="mp" style="width:440px">${ttl('ROSTER',true)}<div style="line-height:2">YOU CAN HAVE ${rmax()} STAR PLAYERS, PLUS ONE BACKUP AT EACH POSITION (TAP BACKUPS). A BACKUP PLAYS WHEN NO STAR CAN TAKE HIS SPOT (INJURY, BENCH). ANY OTHER EMPTY SPOT ON THE FIELD IS A GENERIC PLAYER (1.5 STARS).<br>OFFENSE STARS COME FROM QB, RB, WR, TE AND OL. DEFENSE STARS COME FROM DL, LB AND DB.<br>THE GREEN BAR IS CONDITION. TIRED PLAYERS PLAY WORSE.<br>TAP A PLAYER TO UPGRADE, EXTEND OR RELEASE.</div><button class="bt" data-a="close">OK</button></div>`);
 function pmHTML(p,o){
