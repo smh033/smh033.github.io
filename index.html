@@ -6029,8 +6029,8 @@ const cpIsOL=k=>CPL_KEYS.includes(k);
 const CPO_DEF={w1:[-0.8,-14],w2:[-0.8,14],te:[-0.9,7.6],rb:[-5.2,1.9],w3:[-1.4,-11.5],fb:[-3.2,-1.9]};
 const CPO_LIM={w1:{x:[-2.5,-0.8],y:[6,22]},w2:{x:[-2.5,-0.8],y:[6,22]},te:{x:[-2.5,-0.9],y:[7.1,22]},rb:{x:[-7,-3],y:[0,3.5]},w3:{x:[-2.5,-0.8],y:[5,22]},fb:{x:[-5,-2.5],y:[0,3.5]}};
 const CPD_KEYS=['DL0','DL1','DL2','DL3','LB0','LB1','LB2','DB0','DB1','S0','S1'],CPD_LAB={DL0:'DL',DL1:'DL',DL2:'DE',DL3:'DE',LB0:'LB',LB1:'LB',LB2:'MLB',DB0:'CB',DB1:'CB',S0:'FS',S1:'SS'};
-const CPD_DEF={DL0:[0.9,-2.3],DL1:[0.9,2.3],DL2:[0.9,-6.4],DL3:[0.9,6.4],LB0:[4.6,-6.8],LB1:[4.6,7.1],LB2:[5.2,0.2],DB0:[4,-14],DB1:[4,14],S0:[15,0],S1:[5,-11.5]};
-const CPD_LIM={DL:{x:[0.9,0.9],y:9.5},LB:{x:[2.5,9],y:14},DB:{x:[1.2,16],y:24},S:{x:[4,22],y:20}};
+const CPD_DEF={DL0:[1.6,-2.3],DL1:[1.6,2.3],DL2:[1.6,-6.4],DL3:[1.6,6.4],LB0:[4.6,-6.8],LB1:[4.6,7.1],LB2:[5.2,0.2],DB0:[4,-14],DB1:[4,14],S0:[15,0],S1:[5,-11.5]};
+const CPD_LIM={DL:{x:[1.6,1.6],y:9.5},LB:{x:[2.5,9],y:14},DB:{x:[1.2,16],y:24},S:{x:[4,22],y:20}};
 const CPD_JOB={LB0:{t:'man',m:'rb'},LB1:{t:'man',m:'te'},LB2:{t:'zone',x:6,y:0},DB0:{t:'man',m:'w1'},DB1:{t:'man',m:'w2'},S0:{t:'deep'},S1:{t:'man',m:'w3'}};
 const cpRole=k=>k.replace(/\d$/,'');
 const cpNum=(v,a,b,d)=>{v=+v;return isFinite(v)?clamp(v,a,b):d;};
@@ -6150,7 +6150,7 @@ function upPB(f,dt){const q=M.qb||f;if(f.blk&&(f.blk.stun>0||(f.blk.eng&&f.blk.e
 function cpApplyD(def){const los=M.los,by=M.ballY,R={w1:M.w1,w2:M.w2,te:M.te,rb:M.rb,w3:M.w3,fb:M.fb},cnt={};
  const on=f=>f&&M.O.includes(f)?f:null;R.w3=on(M.w3)||on(M.fb);R.fb=on(M.fb)||on(M.w3);   /* the 5th man is the slot WR or the FB, whoever is in */
  for(const f of M.D){const r=f.role0||f.role,i=cnt[r]=(cnt[r]||0),k=r+i;cnt[r]++;const p=def.p[k];if(!p)continue;
-  f.x=Math.min(119,los+p[0]);f.y=clamp(by+p[1],1.5,51.8);f.man=null;f.zone=null;f.blitz=false;if(r==='DL')continue;
+  f.x=Math.min(119,los+(r==='DL'?Math.max(1.6,p[0]):p[0]));f.y=clamp(by+p[1],1.5,51.8);f.man=null;f.zone=null;f.blitz=false;if(r==='DL')continue;
   const j=def.a[k]||{t:'deep'};
   if(j.t==='man'){f.man=R[j.m]||null;if(r==='S')f.role='DB';if(!f.man){f.zone={x:Math.min(119,los+7),y:clamp(by+p[1],3,50)};}}
   else if(j.t==='zone'){f.zone={x:Math.min(119,los+j.x),y:clamp(by+j.y,3,50)};if(r==='S')f.role='DB';}
@@ -6962,7 +6962,7 @@ function defSelectAt(px,py,rad){let best=null,bd=rad||18;for(const f of M.D){con
 /* pre-snap: drag any defender (corners, linebackers, anyone) to line him up wherever you want */
 function dragPre(dt){const f=M.dragD;if(!f||!ptr.down||M.input!=='dctl'){M.dragD=null;return;}if(ptr.moved<4)return;
  const p=scrToField(ptr.x,ptr.y);if(!M.dragOff)M.dragOff={x:f.x-p.x,y:f.y-p.y};   /* keep the grab point under the finger */
- const minX=M.los+(f.role==='DL'?0.9:1.2),nx=clamp(p.x+M.dragOff.x,minX,Math.min(119,M.los+30)),ny=clamp(p.y+M.dragOff.y,1,52.3),dx=nx-f.x,dy=ny-f.y;
+ const minX=M.los+(f.role==='DL'?1.6:1.2),nx=clamp(p.x+M.dragOff.x,minX,Math.min(119,M.los+30)),ny=clamp(p.y+M.dragOff.y,1,52.3),dx=nx-f.x,dy=ny-f.y;
  f.x=nx;f.y=ny;f.vx=f.vy=0;f.moved=true;/* zone stays put (like Madden): his line points to its centre */
  preAnim(f,dx,dy,dt);}
 /* ---------- defense joystick ----------
@@ -6990,7 +6990,7 @@ function joyVec(){if(!(ptr.down&&M.input==='joy'))return null;let dx=ptr.x-JOY.o
  if(IS_MOBILE&&d>JOY.r*1.35){const k=(d-JOY.r*1.35)/d;JOY.ox+=dx*k;JOY.oy+=dy*k;dx=ptr.x-JOY.ox;dy=ptr.y-JOY.oy;d=Math.hypot(dx,dy);}   /* the stick follows your thumb */
  if(d<4)return{x:0,y:0,m:0};const m=Math.min(1,d/JOY.r);return{x:dx/d,y:dy/d,m};}
 function joyPre(dt){const v=joyVec(),f=M.ctl;if(!v||!f||!v.m)return;
- const sp=9*v.m,nx=clamp(f.x+v.x*(M.dir<0?-1:1)*sp*dt,M.los+(f.role==='DL'?0.9:1.2),Math.min(119,M.los+30)),ny=clamp(f.y+v.y*sp*dt,1,52.3),dx=nx-f.x,dy=ny-f.y;
+ const sp=9*v.m,nx=clamp(f.x+v.x*(M.dir<0?-1:1)*sp*dt,M.los+(f.role==='DL'?1.6:1.2),Math.min(119,M.los+30)),ny=clamp(f.y+v.y*sp*dt,1,52.3),dx=nx-f.x,dy=ny-f.y;
  f.x=nx;f.y=ny;f.moved=true;
  /* zone stays put (like Madden): his line points to its centre */
  preAnim(f,dx,dy,dt);}
@@ -7304,8 +7304,8 @@ function setupPlay(){
  const qb=mkF(d.QB[0],'O','QB',los-4.6,by),rb=mkF(d.RB[0],'O','RB',los-5.2,by+1.9);
  const w1=mkF(d.WR[0],'O','WR',los-0.8,clamp(by-14,3,50)),w2=mkF(d.WR[1],'O','WR',los-0.8,clamp(by+14,3,50)),te=mkF(d.TE[0],'O','TE',los-0.9,by+7.6);
  const w3=mkF(d.WR[2],'O','WR',los+O11_W3[0],clamp(by+O11_W3[1],3,50.3)),fb=mkF(d.FB[0],'O','RB',los+O11_FB[0],by+O11_FB[1]);fb.fb=1;w3.w3=1;
- const ol=O11_OL.map((y,i)=>mkF(d.OL[i],'O','OL',los-0.7,by+y));
- const dl=O11_DL.map((y,i)=>mkF(od.DL[i],'D','DL',los+0.9,by+y));
+ const ol=O11_OL.map((y,i)=>mkF(d.OL[i],'O','OL',los-[1.2,1.0,0.8,1.0,1.2][i],by+y));   /* guards and tackles set a step off the center */
+ const dl=O11_DL.map((y,i)=>mkF(od.DL[i],'D','DL',los+1.6,by+y));   /* a real neutral zone so the two lines don't read as one pile */
  const lb=[mkF(od.LB[0],'D','LB',los+4.6,by+O11_LB[0]),mkF(od.LB[1],'D','LB',los+4.6,by+O11_LB[1]),mkF(od.LB[2],'D','LB',los+5.2,by+O11_LB[2])];
  const c1=mkF(od.DB[0],'D','DB',los+rnd(1.6,6),w1.y),c2=mkF(od.DB[1],'D','DB',los+rnd(1.6,6),w2.y),sf=mkF(od.S[0],'D','S',Math.min(119,los+rnd(13,17)),by+rnd(-4,4));
  const ss=mkF(od.S[1],'D','S',Math.min(119,los+rnd(4,7)),w3.y);ss.ss=1;ss.role0='S';ss.role='DB';
@@ -7315,7 +7315,7 @@ function setupPlay(){
  if(Math.random()<0.06+diffLvl()*0.04+(xd()?0.1:0)){lb[2].blitz=true;lb[2].zone=null;}
  for(const f of[c1,c2,...lb,sf,ss])f.acc=(10+A(f,'cov')*1.3)*(xd()?1.35:1)*(1+0.05*coD('LOCKDOWN'));
  M.O=[...ol,te,w1,w3,w2,rb,qb];M.D=[...dl,...lb,c1,c2,sf,ss];M.w3=w3;M.fb=fb;M.pers='w3';
- M.trick=null;M.hrUsed=false;M.ohrUsed=false;M.hrOpen=false;M.hrK=null;M.helmets=null;M.qb=qb;M.rb=rb;M.w1=w1;M.w2=w2;M.te=te;M.runVar=null;M.celeb=null;M.dpick=false;M.loose=null;M.fum=null;M.big=null;M.qbDraw=false;
+ M.trick=null;M.hrUsed=false;M.ohrUsed=false;M.hrOpen=false;M.hrK=null;M.helmets=null;M.qb=qb;M.rb=rb;M.w1=w1;M.w2=w2;M.te=te;M.runVar=null;M.celeb=null;M.dpick=false;M.loose=null;M.fum=null;M.big=null;M.qbDraw=false;M.sneak=false;
  // default look: a pass play from your team's playbook (call another from PLAYBOOK)
  {const pb=playbook(offT()).filter(n=>PLAYS[n].k==='pass');applyRoutes(pick(pb));}M.kr=null;M.ball=null;M.carrier=null;M.aim=null;M.thrown=false;M.comp=null;M.primary=null;M.intBy=null;M.tbOK=false;M.fair=false;
  defSpace();queueWarm();
@@ -7323,6 +7323,7 @@ function setupPlay(){
 function snap(type){
  if(M.phase!=='pre')return;if(type==='pass'&&omahaSnap())return;M.aimShake=0;olmLive();
  M.play=type;M.phase='live';M.pt=0;M.banT=0;M.thrown=false;M.ball=null;M.carrier=null;M.comp=null;M.passBullet=false;M.primary=null;M.handed=false;M.armN=0;M.scramble=false;M.qbRoll=null;M.qbEsc=0;M.steer=null;M.plays++;M.went4=false;
+ for(const d of M.D)if(d.role==='DL'&&d.x>M.los+0.9)d.x=Math.max(M.los+0.9,d.x-0.7);   /* the D-line sets up a step off the ball (so the two lines read apart before the snap) and fires into the gap at the snap */
  if(M.custF)for(const f of M.O)if(f.mo!=null){f.mo=null;cpRouteNow(f);}   /* snapped while he was still in motion: he runs it from there, already moving */
  if(M.trick&&type==='pass'&&!M.prac){if(M.def)M.otk=0;else M.tk=0;}   /* one trick play per drive: it's used once it's snapped */
  if(M.runoff>0){const used=(M.ro0||0)-M.runoff,extra=Math.max(0,Math.min(M.runoff,5-used));M.clock-=Math.min(extra,Math.max(0,M.clock-1));M.runoff=0;}   /* hurry-up: a quick snap only costs the ~5s to get set */
@@ -7769,6 +7770,7 @@ function upLive(dt){
   if(f===M.rctl&&!M.def){if(f.diveQ&&ballDive(f,dt))continue;if(netRActive()){rctlMove(f,dt);continue;}}   /* online: your friend's defender */
   upDef(f,dt);if(!(M.def&&f===M.ctl)&&!(f===M.rctl&&!M.def&&netRActive()))maybeDefDive(f,dt);}
  separate(M.O);separate(M.D);rigBubble();
+ if(M.sneak&&M.carrier===M.qb&&M.pt<1.6)for(const o of M.O){const d=o.role==='OL'&&o.blk;if(d&&d.eng===o&&d.stun<=0){const v=clamp(1.5+(A(o,'str')-A(d,'str'))*0.12,0.6,2.4)*M.sneak*(1-0.12*clamp(diffLvl(),-1,2.2));d.x+=v*dt;o.x+=v*dt;}}   /* sneak: the line drives the pile forward */
  // hands go up for a ball that is about to arrive
  if(b&&b.F&&!b.done){const rem=b.F.T-b.t;if(rem<0.42&&rem>-0.35)for(const f of[...M.O,...M.D]){if(f.down>0||f.stun>0||f.eng)continue;if((f.side==='O'&&SKILL.includes(f.role))||(f.side==='D'&&f.role!=='DL'&&f.role!=='COV')){if(Math.hypot(f.x-b.F.x1,f.y-b.F.y1)<2.4)f.reach=0.14;}}}
  /* until the ball is caught, the offense's receivers stay in bounds (routes, overrunning a cut, chasing a throw);
@@ -8013,6 +8015,7 @@ function dive(c){if(!c||c.dive>0||c.down>0)return;c.dive=0.34;c.dv=0.34;c.vx=M&&
  let cap=DIVE_YDS.run;if(M&&c.side==='O'&&M.D&&M.play!=='ret'){const n=M.D.filter(d=>!(d.down>0)&&!(d.stun>0)&&d.x>c.x-0.4&&d.x<c.x+3&&Math.abs(d.y-c.y)<1.8).length;
   if(xfIs(c,'BULLDOZER')){}else{if(Math.abs(c.x-M.los)<3)cap=1.75;   /* at the line there's no room to lay out */
   if(n)cap=Math.max(0.25,cap-n*0.6);cap*=(0.65+Math.random()*0.45)*clamp(1+(A(c,'str')-6)*0.04,0.85,1.15);}}
+ if(M&&M.sneak&&c===M.qb&&Math.abs(c.x-M.los)<2)cap=1.32+M.sneak*0.45+rnd(-0.4,0.3)+(A(c,'str')-6)*0.03;   /* sneak: lunging over the pile is the same coin flip as pushing it */
  capDive(c,cap);sfx('juke');}
 const STEP=3.6;
 /* run game balance (designed runs on your offense): carrier pace, arm tackles off blocks, pursuit, how long a run block holds */
@@ -8090,7 +8093,7 @@ function tackleAttempt(d,c){
  if(stick){M.shake=10;sfx('hit');pop('HIT STICK!',c.x,c.y,'#ff5c5c');if(Math.random()<0.5)popHelmet(c,c.x>=d.x?1:-1);c.vx*=0.2;c.vy*=0.2;}
  const fumP=(stick?0.30:clamp(0.04*(1.25-str*0.05),0.025,0.055))*arcM('fum')*wxE().fum*(1+coD('BALLHAWK')*0.08)*(1-coO('POWER RUN')*0.07)*devFum(d,c);   // ~4% on a normal tackle
  if(Math.random()<fumP){M.ts.to++;cr(c.pl,'fum',1);c.down=1;sfx('bad');looseBall(c.x+0.3,c.y,1.1,c.vx*0.5+rnd(-2,3),rnd(-4,4),rnd(4,7));pop('FUMBLE!',c.x,c.y,'#ff8a8a');return startFumble(c,'FUMBLE!');}
- c.down=1;M.shake=4;sfx('hit');creditD(d,'tkl',3);endPlay('tackle',c.x+(c.role==='QB'&&M.play==='run'&&c.x-M.los<2.5?-0.3:0.4),c.y);   /* a QB sneak into the pile doesn't get the free forward lean */
+ c.down=1;M.shake=4;sfx('hit');creditD(d,'tkl',3);endPlay('tackle',c.x+(M.sneak&&c.role==='QB'?0.42+(M.sneak-0.95)*0.8+rnd(-0.45,0.45)+(str-tk)*0.03-0.08*clamp(diffLvl(),-1,2.2):c.role==='QB'&&M.play==='run'&&c.x-M.los<2.5?-0.3:0.4),c.y);   /* a QB sneak into the pile doesn't get the free forward lean */
 }
 
 /* ---------- fumbles ----------
@@ -8584,15 +8587,15 @@ function drawLogoLayer(sh,maxY){
  /* Rebuild exactly the transform drawMan uses (position, knocked-down rotation, facing flip, run bob,
     celebration/pose offsets) so the logo follows the helmet through every animation. */
  const mat=(q)=>{const o=q.o||{},u=o.u||2,fr=(o.hurdle||o.pose)?-1:(o.run&&!o.dive?Math.floor((o.t||0)*9)%4:-1),bob=(fr===1||fr===3)?-u:0;
-  let m=new DOMMatrix().translate(Math.round(q.sx)+sh,Math.round(q.sy)+sh*0.6);
+  let m=new DOMMatrix().translate(Math.round(q.sx)+sh,Math.round(q.sy)+sh*0.6).scale(PSC,PSC);
   if(o.down){m=m.translate(0,-5*u).rotate((o.face<0?-1:1)*90);}
   if(o.face<0)m=m.scale(-1,1);
   m=m.translate(-6*u,-16*u+bob);if(o.pose)m=m.translate((o.pose.dx||0)*u,(o.pose.dy||0)*u);return m;};
- const boxes=Q.map(q=>{const o=q.o||{},u=o.u||2;return{x0:q.sx-5*u,x1:q.sx+5*u,y0:q.sy-(o.down?7:15)*u,y1:q.sy};});
+ const boxes=Q.map(q=>{const o=q.o||{},u=(o.u||2)*PSC;return{x0:q.sx-5*u,x1:q.sx+5*u,y0:q.sy-(o.down?7:15)*u,y1:q.sy};});
  /* every player cuts their own shape out of the logos of the players behind them, so a logo never sits on top of someone in front */
  const cutOut=(q)=>{const o=q.o||{},u=o.u||2;g.save();g.globalCompositeOperation='destination-out';g.setTransform(k,0,0,k,0,0);
   try{const lk=q.lk&&q.lk.spr&&SKINS.img[q.lk.spr]?null:q.lk;
-   if(lk){const sp=sprite(lk,o);g.imageSmoothingEnabled=false;g.drawImage(sp,Math.round(q.sx)+sh-24*u,Math.round(q.sy)+sh*0.6-34*u);}
+   if(lk){const sp=sprite(lk,o);g.imageSmoothingEnabled=false;g.translate(Math.round(q.sx)+sh,Math.round(q.sy)+sh*0.6);g.scale(PSC,PSC);g.drawImage(sp,-24*u,-34*u);}
    else{const b=boxes[Q.indexOf(q)];g.fillRect(b.x0+sh,b.y0+sh*0.6,b.x1-b.x0,b.y1-b.y0);}}catch(e){}
   g.restore();g.imageSmoothingEnabled=true;};
  for(let i=0;i<Q.length;i++){if(i>0)cutOut(Q[i]);const q=Q[i],o=q.o||{},lk=q.lk;if(!lk||lk.teamId==null||lk.nohelm||(lk.spr&&SKINS.img[lk.spr]))continue;/* custom skins: no team logo */if(L&&(custOf(lk.teamId)||{}).helmLogo===false)continue;
@@ -8688,10 +8691,12 @@ function glitchNow(st){if(!st.lk||!st.lk.spr||!st.o.run||Math.hypot(st.vx,st.vy)
 function glitchSelf(st,sx,sy){const o=st.o,u=o.u||2,spr=sprite(st.lk,o),x=sx-24*u,y=sy-st.jy-34*u;cx.save();
  cx.globalAlpha=0.75;cx.drawImage(trailTint(spr,GLITCH[0]),x-3,y);cx.drawImage(trailTint(spr,GLITCH[1]),x+3,y);   /* colour split */
  cx.globalAlpha=1;glitchSlices(spr,x,y,12*u);cx.restore();}
+const PSC=0.78;
 function drawPS(st){const sx=wx(st.x),sy=wy(st.y);if(sx<-30||sx>CW+30)return;
  if(st.jy){cx.fillStyle='rgba(0,0,0,.3)';cx.fillRect(sx-10,sy-2,20,4);}
  if(st.lk&&st.lk.spr&&st.o.run)skinTrail(st,sx,sy);
- const blk=boovLook(st);if(glitchNow(st))glitchSelf(st,sx,sy);else if(blk&&blk.spr&&SKINS.img[blk.spr]&&HIK>1)drawSkinHi(sx,sy-st.jy,blk,st.o);else drawSpr(cx,sx,sy-st.jy,blk,st.o);LOGO_Q.push({sx,sy:sy-st.jy,lk:st.lk,o:st.o});
+ const blk=boovLook(st),py=Math.round(sy-st.jy);cx.save();cx.translate(Math.round(sx),py);cx.scale(PSC,PSC);cx.translate(-Math.round(sx),-py);   /* 22 men on the field: players are drawn a bit smaller so the line doesn't read as one pile */
+ if(glitchNow(st))glitchSelf(st,sx,sy);else if(blk&&blk.spr&&SKINS.img[blk.spr]&&HIK>1)drawSkinHi(sx,sy-st.jy,blk,st.o);else drawSpr(cx,sx,sy-st.jy,blk,st.o);cx.restore();LOGO_Q.push({sx,sy:sy-st.jy,lk:st.lk,o:st.o});
  if(st.star&&!st.dn&&M.phase!=='kick')miniStar(sx,sy-40-st.jy);if(st.xf&&!st.dn&&M.phase!=='kick')miniFlame(sx+(st.star?8:0),sy-40-st.jy);}
 /* ---------- SIDELINES (Retro Bowl style) ----------
    Both teams stand on the far sideline at full size in this game's uniforms: a loose two-row crowd behind the
@@ -8980,7 +8985,9 @@ function callPlay(name){
  snapRun(P0.v,name);
 }
 function snapRun(v,name){if(M&&M.phase==='pre'&&M.fb&&['dive','power','toss'].includes(v||'dive')&&!M.custF)o11Swap('fb');   /* the fullback comes in to lead the way */snap('run');if(M.phase!=='live')return;M.runVar=v||'dive';M.called=name||'HB DIVE';
- if(v==='qb'){M.scramble=true;M.qbDraw=true;}}
+ if(v==='qb'){M.scramble=true;M.qbDraw=true;
+  /* QB SNEAK (or any QB keep with 2 or less to go): he's under center, takes it and goes straight behind the center while the line surges */
+  if(/SNEAK/.test(M.called)||(M.fdX-M.los<=2.5&&!/DRAW/.test(M.called))){const q=M.qb;M.sneak=0.5+Math.random()*0.9;M.scramble=false;q.x=M.los-1.1;q.vx=0;q.ty=q.y;M.handed=true;setCarrier(q);q.slow=0;}}}
 ACT.gPB=()=>{if(M&&M.phase==='pre')M.pb=!M.pb;};
 /* one trick play per drive (practice: as many as you like) */
 function trickOK(){return !!M&&(M.prac||M.tk!==0);}
@@ -9368,7 +9375,7 @@ const netRActive=()=>!!(M&&M.rjoy&&M.rjoy.m>0.05&&performance.now()-M.rjoy.rt<70
 function rctlMove(f,dt){M.rAt=M.pt;if(netRActive()){M.rTouch=M.plays;M.rTouchF=f;}const v=M.rjoy;
  if(f.eng){if(Math.random()<dt*hShed(f)){if(f.eng.blk===f)f.eng.blk=null;f.eng=null;f.shed=0.35;pop('SHED!',f.x,f.y,'#7fffd4');}else{upDef(f,dt);return;}}
  steer(f,clamp(f.x+v.x*5,-1,121),clamp(f.y+v.y*5,0,53.3),f.spd*Math.min(0.35+0.68*v.m,rushing(f)?1:9),f.acc+12,dt);}
-function rctlPre(dt){const v=M.rjoy,f=M.rctl;if(!f)return;const sp=6.5*v.m,nx=clamp(f.x+v.x*sp*dt,M.los+(f.role==='DL'?0.9:1.2),Math.min(119,M.los+30)),ny=clamp(f.y+v.y*sp*dt,1,52.3),dx=nx-f.x,dy=ny-f.y;
+function rctlPre(dt){const v=M.rjoy,f=M.rctl;if(!f)return;const sp=6.5*v.m,nx=clamp(f.x+v.x*sp*dt,M.los+(f.role==='DL'?1.6:1.2),Math.min(119,M.los+30)),ny=clamp(f.y+v.y*sp*dt,1,52.3),dx=nx-f.x,dy=ny-f.y;
  f.x=nx;f.y=ny;f.moved=true;/* zone stays put (like Madden): his line points to its centre */preAnim(f,dx,dy,dt);}
 function netSwitch(x,y){const t=x!=null?{x,y}:M.carrier||(M.ball&&M.ball.F?(M.primary||{x:M.ball.F.x1,y:M.ball.F.y1}):M.qb);if(!t)return;netEnsureKeys();
  let best=null,bd=1e9;for(const f of M.D){if(f===M.rctl||f.role==='DL'||f.eng||f.stun>0||(f.down>0&&!(f.dive>0)))continue;const d=Math.hypot(f.x-t.x,f.y-t.y);if(d<bd){bd=d;best=f;}}
