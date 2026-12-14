@@ -4544,9 +4544,8 @@ function luIssues(t){const out=[],lu=lineup(t),R=rosterOf(t).filter(p=>!isBk(p))
  return out;}
 function luView(t,side){const lu=lineup(t);let fill=false;
  const g=(pos,i,lab)=>{const p=(lu[pos]||[])[i],fi=p&&p.pos!==pos;if(fi)fill=true;return`<div class="lus">${p?pcard(p,t,{sm:true}):`<div class="pcard sm dis" style="cursor:default"><div class="ph"><span class="pos">${pos}</span></div><div class="nm">EMPTY</div><div class="st">&nbsp;</div><div class="cb"></div></div>`}<span class="lut ${side}${fi?' fi':''}${p?'':' em'}">${lab}</span></div>`;};
- const los='<div class="lulos"><span>LINE OF SCRIMMAGE</span></div>';
- const rows=side==='o'?[los,[g('WR',0,'WR1'),g('OL',0,'LT'),g('OL',1,'LG'),g('OL',2,'C'),g('OL',3,'RG'),g('OL',4,'RT'),g('TE',0,'TE'),g('WR',1,'WR2')],[g('WR',2,'WR3'),g('QB',0,'QB'),g('FB',0,'FB'),g('RB',0,'RB')]]
-  :[[g('S',0,'FS'),g('LB',0,'LOLB'),g('LB',2,'MLB'),g('LB',1,'ROLB'),g('S',1,'SS')],[g('DB',0,'CB1'),g('DL',2,'LE'),g('DL',0,'DT'),g('DL',1,'DT'),g('DL',3,'RE'),g('DB',1,'CB2')],los];
+ const rows=side==='o'?[[g('WR',0,'WR1'),g('OL',0,'LT'),g('OL',1,'LG'),g('OL',2,'C'),g('OL',3,'RG'),g('OL',4,'RT'),g('TE',0,'TE'),g('WR',1,'WR2')],[g('WR',2,'WR3'),g('QB',0,'QB'),g('FB',0,'FB'),g('RB',0,'RB')]]
+  :[[g('S',0,'FS'),g('LB',0,'LOLB'),g('LB',2,'MLB'),g('LB',1,'ROLB'),g('S',1,'SS')],[g('DB',0,'CB1'),g('DL',2,'LE'),g('DL',0,'DT'),g('DL',1,'DT'),g('DL',3,'RE'),g('DB',1,'CB2')]];
  return`<div class="grow lu">${rows.map(r=>typeof r==='string'?r:`<div class="lur">${r.join('')}</div>`).join('')}${(()=>{const W=luIssues(t).filter(w=>w.side===side);if(!W.length)return fill?'<div class="lunote"><i></i>FILLING IN FROM ANOTHER POSITION</div>':'<div class="lunote ok">NO LINEUP PROBLEMS</div>';
   return'<div class="luw">'+W.slice(0,4).map(w=>'<span class="'+w.lv+'"><i></i>'+esc(w.txt)+'</span>').join('')+(W.length>4?'<span class="dim">+'+(W.length-4)+' MORE</span>':'')+'</div>';})()}</div>`;}
 ACT.rnav=d=>{let t=UI.sub.t!=null?UI.sub.t:L.user;t=(t+ +d.d+32)%32;UI.sub.t=t;render();};
