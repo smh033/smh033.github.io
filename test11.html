@@ -7042,7 +7042,10 @@ ACT.gCatch=()=>ballAct('catch');ACT.gSwat=()=>ballAct('swat');
 const ballAir=()=>!!(M&&M.ball&&M.ball.F&&!M.ball.done);
 const defAct=d=>d&&d.act&&d.actPlay===M.plays&&userCtl(d)?d.act:null;
 /* the computer QB throws: you take over the defender closest to where the ball is going (not vs a friend online) */
-function autoCtlBall(x,y){let best=null,bd=1e9;for(const f of M.D){if(f.role==='DL'||f.stun>0||(f.down>0&&!(f.dive>0))||f.eng)continue;const d=Math.hypot(f.x-x,f.y-y);if(d<bd){bd=d;best=f;}}
+/* auto switch on a throw: the defender who can get to the RECEIVER first (not just the one nearest the empty spot the
+   QB threw to: that was often a deep safety 20 yards away). The man covering him wins ties. */
+function autoCtlBall(x,y,rc){let best=null,bd=1e9;for(const f of M.D){if(f.stun>0||(f.down>0&&!(f.dive>0))||f.eng)continue;if(f.role==='DL'&&!(rc&&Math.hypot(f.x-rc.x,f.y-rc.y)<4))continue;
+  const dl=Math.hypot(f.x-x,f.y-y),dr=rc?Math.hypot(f.x-rc.x,f.y-rc.y):dl,d=Math.min(dl,dr*1.1)+0.35*Math.max(dl,dr)-(rc&&f.man===rc?2:0)+(rc&&f.x<rc.x-1&&dl>6?2:0);if(d<bd){bd=d;best=f;}}
  if(best&&best!==M.ctl){M.ctl=best;M.ctlKey=best.key||M.ctlKey;}}
 function switchCtl(){if(!M||!M.def)return;const t=M.carrier||(M.ball&&M.ball.F?{x:M.ball.x1,y:M.ball.y1}:M.qb);if(!t)return;
  let best=null,bd=1e9;for(const f of M.D){if(f===M.ctl||f.stun>0||(f.down>0&&!(f.dive>0)))continue;const d=Math.hypot(f.x-t.x,f.y-t.y);if(d<bd){bd=d;best=f;}}
@@ -7240,7 +7243,7 @@ function aiThrow(q,tx,ty,open,away,r){
  M.passBullet=!away&&Math.hypot(tx-q.x,ty-q.y)<15&&open<3.2;
  const best=aiAimAt(q,tx,ty);
  if(!best)return tuck();
- M.aiQB=null;throwBall(best.ai);
+ M.aiQB=null;best.ai.rc=away?null:r||null;best.ai.away=!!away;throwBall(best.ai);
 }
 /* ---------- AI offense: ball carrier ---------- */
 function aiRun(c,dt){
@@ -7529,7 +7532,7 @@ function throwBall(ai){
  const d=Math.hypot(tx-ai.x0,ty-ai.y0),T=Math.max(0.12,d/ai.v);
  const F=makeFlight(ai.x0,ai.y0,PASS.REL_Z,tx,ty,PASS.CATCH_Z,T,ai.bullet?PASS.G:PASS.G_LOB);
  M.ball={F,t:0,T:F.T,Tg:F.Tg,x0:F.x0,y0:F.y0,x1:tx,y1:ty,bullet:ai.bullet};
- if(M.def&&!netHost()&&L.settings.autoSw!==false)autoCtlBall(tx,ty);else if(netHost()&&!M.def){M.netSwAt=M.pt+NET_SW_DELAY;M.netSwT={x:tx,y:ty};M.netSwPlay=M.plays;}   /* online: your friend on defense jumps to the defender nearest the throw */   /* setting: AUTO SWITCH ON THROWS */
+ if(M.def&&!netHost()&&L.settings.autoSw!==false&&!ai.away)M.swPend=1;else if(netHost()&&!M.def){M.netSwAt=M.pt+NET_SW_DELAY;M.netSwT={x:tx,y:ty};M.netSwPlay=M.plays;}   /* online: your friend on defense jumps to the defender nearest the throw */   /* setting: AUTO SWITCH ON THROWS */
  window.__pass.last={plan:ai.F,actual:F,err:ai.err};
  M.thrown=true;M.aim=null;if(!(M.def&&(M.input==='joy'||M.input==='dctl')))M.input=null;q.throwT=0.3;sfx('kick');
  // Who the throw was probably meant for: only used so that receiver keeps
@@ -7540,9 +7543,10 @@ function throwBall(ai){
  for(const f of M.O){if(!SKILL.includes(f.role)||f.stun>0||f.down>0)continue;
   const tt=Math.hypot(f.x-tx,f.y-ty)/Math.max(4,f.spd);if(tt<bt){bt=tt;best=f;}}
  M.primary=best&&bt<=T+0.9?best:null;if(M.primary){M.primary.dove=false;M.primary.react=0.12+Math.random()*0.08;}
+ if(M.swPend){M.swPend=0;autoCtlBall(tx,ty,M.primary||ai.rc||null);}   /* auto switch: toward whoever can actually get to the ball (a throw that sails goes to a different man than the QB meant) */
  for(const f of[...M.O,...M.D]){f.tried=false;f.hawk=false;}
  // Coverage defenders read the throw and break on the ball: not on easy, late on normal, fast on hard.
- const lv=M.def?0.6-diffLvl():diffLvl();
+ const lv=M.def?Math.max(0.6-diffLvl(),0.6):diffLvl();   /* your own AI defenders always have at least the nearest man break on the ball (on hard/extreme they didn't, so receivers ran wide open) */
  if(lv>-0.5)M.D.filter(f=>f.role!=='DL'&&!f.eng&&!(f.stun>0)).sort((a,c)=>Math.hypot(a.x-tx,a.y-ty)-Math.hypot(c.x-tx,c.y-ty)).slice(0,xd()?4:lv>0.5?2:1)
   .forEach((f,i)=>{if(Math.hypot(f.x-tx,f.y-ty)<(xd()?21:13)){f.hawk=true;f.react=clamp(0.5-0.22*lv,xd()?0.06:0.2,0.75)+i*(xd()?0.08:0.15);}});
  // Deep shots: a safety (or anyone) already running stride-for-stride with the target reads it and
@@ -8003,13 +8007,13 @@ function upDef(f,dt){
  if(M.trick&&M.trick.fool>0&&!M.thrown&&f.man&&M.trick.bite.includes(f.man)){const q=trickBiteTarget();if(q){const sd=f.y<q.y?-1:1;steer(f,q.x+2.5,q.y+sd*3.2,f.spd*0.9,f.acc,dt);return;}}
  /* zone coverage (defense mode calls): sit in the area, shade the nearest receiver, break on the throw */
  if(f.zone&&!M.thrown&&M.play==='pass'&&!(M.def&&f===M.ctl)&&!(!M.def&&f===M.rctl&&netRActive())&&M.pt>0.6&&(f.zsw||0)<=M.pt){f.zsw=M.pt+0.12;   /* smart zone: a receiver running free with nobody near him gets picked up man-to-man by the closest zone defender who isn't busy */
-  let best=null,bo=5;for(const o of M.O){if(!SKILL.includes(o.role)||o===M.qb||o.pblk||!o.route||o.x<M.los+1)continue;let dm=99;for(const d of M.D){if(d.role==='DL'||d.blitz)continue;dm=Math.min(dm,Math.hypot(d.x-o.x,d.y-o.y));}if(dm>bo){bo=dm;best=o;}}
+  let best=null,bo=4;for(const o of M.O){if(!SKILL.includes(o.role)||o===M.qb||o.pblk||!o.route||o.x<M.los+1)continue;let dm=99;for(const d of M.D){if(d.role==='DL'||d.blitz)continue;dm=Math.min(dm,Math.hypot(d.x-o.x,d.y-o.y));}if(dm>bo){bo=dm;best=o;}}
   if(best){let near=null,nd=1e9;for(const d of M.D){if(!d.zone||d.blitz||(M.def&&d===M.ctl))continue;const dd=Math.hypot(d.x-best.x,d.y-best.y);if(dd<nd){nd=dd;near=d;}}
    const busy=M.O.some(o=>o!==best&&SKILL.includes(o.role)&&o.route&&!o.pblk&&Math.hypot(o.x-f.x,o.y-f.y)<4);
    if(near===f&&!busy){f.zone=null;f.man=best;f.zt=null;}}}
  if(f.zone){const z=f.zone;
   if(M.thrown&&M.ball&&M.ball.F){if(M.ball.t>(f.react||0.3))steer(f,M.ball.x1,M.ball.y1,f.spd,f.acc+4,dt);else steer(f,f.x,f.y,0,10,dt);return;}
-  const lbz=f.role==='LB',taken=o=>M.D.some(g=>g!==f&&(g.zt===o||g.man===o));let r=null,bd=8;
+  const lbz=f.role==='LB',taken=o=>M.D.some(g=>g!==f&&(g.zt===o||g.man===o));let r=null,bd=10;
   if(lbz){/* linebackers own the TE and the back (corners and the safety have the wide receivers): they stick with the one they pick up instead of flipping between men */
    const ok=o=>o&&(o.role==='TE'||o.role==='RB')&&o.route&&o!==M.qb&&!taken(o);
    if(ok(f.zt)&&Math.hypot(f.zt.x-f.x,f.zt.y-f.y)<14)r=f.zt;
@@ -8019,7 +8023,7 @@ function upDef(f,dt){
    f.zt=r;}
   else for(const o of M.O){if(!SKILL.includes(o.role)||o===M.qb)continue;const dd=Math.hypot(o.x-z.x,o.y-z.y);if(dd<bd){bd=dd;r=o;}}
   if(lbz&&r&&(r.role==='TE'||r.role==='RB')){const sp=Math.max(f.spd,r.spd*1.05),ld=clamp(Math.hypot(f.x-r.x,f.y-r.y)/sp,0.1,0.8);steer(f,Math.min(r.x+r.vx*ld+0.4,119.5),r.y+r.vy*ld,sp*0.97,Math.max(f.acc,21),dt);return;}   /* carrying the TE or back: stay on him like man coverage */
-  const k=lbz?0.85:0.7,tx=r?lerp(z.x,r.x+1,k):z.x,ty=r?lerp(z.y,r.y,k):z.y;steer(f,Math.min(tx,119.5),ty,f.spd*0.95*(M.custF?1.06:1)*(xd()?1.13:1),f.acc*(xd()?1.25:1),dt);return;}
+  const k=lbz?0.85:0.8,tx=r?lerp(z.x,r.x+1,k):z.x,ty=r?lerp(z.y,r.y,k):z.y;steer(f,Math.min(tx,119.5),ty,f.spd*0.95*(M.custF?1.06:1)*(xd()?1.13:1),f.acc*(xd()?1.25:1),dt);return;}
  if(f.man){const m=f.man,cush=clamp(1.5-M.pt*0.6,0.6,1.5)*(1-0.3*clamp(diffLvl(),-1,2.2));
   if(f.beat>0){f.beat-=dt;if(f.overrun)steer(f,f.x+f.vx*0.4,f.y+f.vy*0.4,f.spd*0.6,f.acc*0.6,dt);else steer(f,f.x+f.vx*0.2,f.y+f.vy*0.2,f.spd*0.45,f.acc*0.5,dt);return;}
   const parked=m.route&&m.route.length&&m.route[m.route.length-1].stop&&m.ri>=m.route.length-1&&(m.ri>=m.route.length||Math.hypot(m.route[m.route.length-1].x-m.x,m.route[m.route.length-1].y-m.y)<2.5);   /* hitch / curl: drive on him as he settles */
@@ -8027,7 +8031,7 @@ function upDef(f,dt){
   if(parked){steer(f,Math.min(m.x+0.6,119.5),m.y+(M.qb?(M.qb.y-m.y)*0.04:0),f.spd*0.95,f.acc*1.2,dt);return;}
   /* your defenders (defense mode) close back on a receiver who has gotten behind them */
   const trail=hDef()&&m.x>f.x-0.3&&d2(f,m)<5?1.09:1;
-  const te=m.role==='TE'&&f.role!=='DL',rb=m.role==='RB'&&f.role==='LB',sp=te||rb?Math.max(f.spd,m.spd*(te?1.1:m.x<M.los+1?1.2:1.05)):f.spd,ac=te||rb?Math.max(f.acc,21):f.acc,gap=Math.hypot(f.x-m.x,f.y-m.y),ld=te?(gap>1.5?clamp(gap/sp,0.1,0.8):0.04):rb?clamp(gap/sp,0.2,1.2):0.1;   /* whoever has the TE (the safety on a blitz too) cuts him off once he's behind instead of chasing his back on crossers */   /* the linebacker on the tight end stays on his hip and keeps pace (TEs were running free); on the back he takes an angle to where he's going (screens and swings) */
+  const te=m.role==='TE'&&f.role!=='DL',rb=m.role==='RB'&&f.role==='LB',sp=te||rb?Math.max(f.spd,m.spd*(te?1.1:m.x<M.los+1?1.2:1.05)):hDef()?Math.max(f.spd,m.spd*0.96):f.spd,ac=te||rb?Math.max(f.acc,21):f.acc,gap=Math.hypot(f.x-m.x,f.y-m.y),ld=te?(gap>1.5?clamp(gap/sp,0.1,0.8):0.04):rb?clamp(gap/sp,0.2,1.2):0.1;   /* whoever has the TE (the safety on a blitz too) cuts him off once he's behind instead of chasing his back on crossers */   /* the linebacker on the tight end stays on his hip and keeps pace (TEs were running free); on the back he takes an angle to where he's going (screens and swings) */
   steer(f,Math.min(m.x+m.vx*ld+(hDef()?cush*0.6:cush)*(te?0.25:rb?0:1)*(M.custF?0.6:1)*(xd()?0.35:1),119.5),m.y+m.vy*ld+(te||rb?0:(m.y<26.67?1:-1)*0.85*(aiSide(f.side)?clamp(1-0.3*Math.max(0,diffLvl()),0.35,1):1)),sp*0.97*trail*(M.custF?1.06:1)*(xd()?1.13:1),ac*(xd()?1.3:1),dt);return;}   /* custom plays: cover men play a step tighter and quicker */
  steer(f,f.x,f.y,0,10,dt);
 }
@@ -9468,7 +9472,8 @@ function rctlMove(f,dt){M.rAt=M.pt;if(netRActive()){M.rTouch=M.plays;M.rTouchF=f
 function rctlPre(dt){const v=M.rjoy,f=M.rctl;if(!f)return;const sp=6.5*v.m,nx=clamp(f.x+v.x*sp*dt,M.los+(f.role==='DL'?1.6:1.2),Math.min(119,M.los+30)),ny=clamp(f.y+v.y*sp*dt,1,52.3),dx=nx-f.x,dy=ny-f.y;
  f.x=nx;f.y=ny;f.moved=true;/* zone stays put (like Madden): his line points to its centre */preAnim(f,dx,dy,dt);}
 function netSwitch(x,y){const t=x!=null?{x,y}:M.carrier||(M.ball&&M.ball.F?(M.primary||{x:M.ball.F.x1,y:M.ball.F.y1}):M.qb);if(!t)return;netEnsureKeys();
- let best=null,bd=1e9;for(const f of M.D){if(f===M.rctl||f.role==='DL'||f.eng||f.stun>0||(f.down>0&&!(f.dive>0)))continue;const d=Math.hypot(f.x-t.x,f.y-t.y);if(d<bd){bd=d;best=f;}}
+ const rc=x!=null&&M.primary&&!M.carrier?M.primary:null;
+ let best=null,bd=1e9;for(const f of M.D){if((x==null&&f===M.rctl)||f.role==='DL'||f.eng||f.stun>0||(f.down>0&&!(f.dive>0)))continue;const dl=Math.hypot(f.x-t.x,f.y-t.y),dr=rc?Math.hypot(f.x-rc.x,f.y-rc.y):dl,d=rc?Math.min(dl,dr*1.1)+0.35*Math.max(dl,dr)-(f.man===rc?2:0):dl;if(d<bd){bd=d;best=f;}}
  if(best){M.rctl=best;M.rkey=best.key;}}   /* the defender nearest the ball (or the receiver it's thrown to); if that's already you, you stay on him */
 function netThrow(tx,ty,bu){const q=M.qb;if(!q)return;M.passBullet=!!bu;let best=null;const gx0=wx(tx)-wx(q.x),gy0=wy(ty)-wy(q.y),l0=Math.hypot(gx0,gy0)||1;
  for(let pull=PASS.PULL_MIN;pull<=PASS.PULL_MAX+10;pull+=3){const a={sx:320,sy:200,cx:320-gx0/l0*pull,cy:200-gy0/l0*pull};const ai=aimInfo(a);if(ai.run)continue;const e=Math.hypot(ai.tx-tx,ai.ty-ty);if(!best||e<best.e)best={e,ai};}
