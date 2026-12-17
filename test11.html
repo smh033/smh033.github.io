@@ -11718,7 +11718,8 @@ function mzSh(h,k){h=String(h||'#888888').replace('#','');if(h.length===3)h=h.sp
  return'#'+[r,gg,b].map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');}
 function mzLum(h){h=String(h||'#888').replace('#','');const n=parseInt(h.padEnd(6,'0').slice(0,6),16);return((n>>16&255)*0.299+(n>>8&255)*0.587+(n&255)*0.114)/255;}
 const mzE=(g,x,y,rx,ry,r)=>{g.beginPath();g.ellipse(x,y,Math.max(0.1,rx),Math.max(0.1,ry),r||0,0,MZ_PI*2);};
-function mzInk(g,w){g.lineWidth=w||3;g.strokeStyle=MZK;g.lineJoin='round';g.lineCap='round';g.stroke();}
+let MZ_LWK=1,MZ_PXM=0;
+function mzInk(g,w){g.lineWidth=(w||3)*MZ_LWK;g.strokeStyle=MZK;g.lineJoin='round';g.lineCap='round';g.stroke();}
 /* a cel-shaded part: dark base, the lit colour shifted up-left on top (so a rim of shade stays on the lower right),
    an optional soft highlight, then the ink outline */
 function mzP(g,path,col,o){o=o||{};const dx=o.dx==null?-2.4:o.dx,dy=o.dy==null?-2.8:o.dy;g.save();path();g.fillStyle=o.sh||mzSh(col,0.72);g.fill();
@@ -12082,7 +12083,7 @@ function mzFoot(g,S,C,s,lift){const x=s*12,y=-4-lift,t=S.foot,f=S.limb||S.fur||'
  if(t==='frog'){mzP(g,()=>{g.beginPath();g.moveTo(x-10,y+4);g.quadraticCurveTo(x-6,y-6,x,y-6);g.quadraticCurveTo(x+6,y-6,x+10,y+4);g.quadraticCurveTo(x,y+1,x-10,y+4);g.closePath();},mzSh(S.fur,0.95),{lw:2.4});return;}
  if(t==='cookie'){mzP(g,()=>mzE(g,x,y,9,6),S.fur,{lw:2.6});g.strokeStyle='#ffffff';g.lineWidth=1.6;g.beginPath();for(let k=0;k<=6;k++)g.lineTo(x-6+k*2,y+2+(k%2?-1.4:1));g.stroke();return;}
  /* paw */mzP(g,()=>{g.beginPath();g.moveTo(x-9,y+4);g.quadraticCurveTo(x-10,y-7,x,y-7);g.quadraticCurveTo(x+10,y-7,x+9,y+4);g.closePath();},f,{lw:2.6});g.beginPath();g.moveTo(x-3,y);g.lineTo(x-3,y+4);g.moveTo(x+3,y);g.lineTo(x+3,y+4);mzInk(g,1.5);}
-function mzTail(g,S,C,T,p){const t=S.tail,sw=Math.sin(T*3.2)*(p.wag||1),f=S.fur||'#888';if(!t||t==='none')return;g.save();g.translate(14,-32);
+function mzTail(g,S,C,T,p){const t=S.tail,sw=Math.sin(T*2.7925)*(p.wag||1),f=S.fur||'#888';if(!t||t==='none')return;g.save();g.translate(14,-32);
  const curve=(col,w,len,up)=>{const pt=()=>{g.beginPath();g.moveTo(0,0);g.bezierCurveTo(14,4,22+sw*3,-6,20+sw*6,-len);};pt();g.lineWidth=w+5.5;g.strokeStyle=MZK;g.lineCap='round';g.stroke();pt();g.lineWidth=w;g.strokeStyle=col;g.stroke();return[20+sw*6,-len];};
  if(t==='cat'||t==='tiger'||t==='lion'){const e=curve(f,6,t==='lion'?22:30);if(t==='tiger'){g.strokeStyle=S.stripes||MZK;g.lineWidth=2.4;for(const q of[0.4,0.6,0.8]){const x=q*20+sw*6*q,y=-q*30+(1-q)*4;g.beginPath();g.moveTo(x-4,y);g.lineTo(x+4,y);g.stroke();}}
   if(t==='lion')mzP(g,()=>mzE(g,e[0],e[1]-3,5.5,7),S.mane||'#9a5420',{lw:2.4});}
@@ -12106,7 +12107,7 @@ function mzFlag(g,x,y,C,T){const L2=44,ty=y-L2;
  path();g.fillStyle=C.c1;g.fill();g.save();path();g.clip();
  g.fillStyle=C.c2;for(let i=0;i<top.length-1;i++){const q=top[i];g.fillRect(q[0],q[1]+H-5,W/8+0.6,3);}
  g.globalAlpha=0.18;g.fillStyle='#000';for(let i=0;i<top.length-1;i++){if(Math.sin(T*9-i/8*4)>0.3)g.fillRect(top[i][0],top[i][1],W/8+0.6,H);}g.globalAlpha=1;
- const mid=top[4];g.save();g.translate(mid[0],mid[1]+H*0.45);g.rotate(Math.cos(T*9-2)*0.08);g.font='bold 11px "Russo One",Impact,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=3;g.strokeStyle=MZK;g.strokeText(C.abbr||'',0,0);g.fillStyle=C.c2;g.fillText(C.abbr||'',0,0);g.restore();
+ const mid=top[4];if(MZ_PXM){g.fillStyle=C.c2;g.beginPath();g.arc(mid[0],mid[1]+H*0.42,5,0,7);g.fill();}else{g.save();g.translate(mid[0],mid[1]+H*0.45);g.rotate(Math.cos(T*9-2)*0.08);g.font='bold 11px "Russo One",Impact,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=3;g.strokeStyle=MZK;g.strokeText(C.abbr||'',0,0);g.fillStyle=C.c2;g.fillText(C.abbr||'',0,0);g.restore();}
  g.restore();path();mzInk(g,2.6);}
 function mzTorso(g,S,C){
  if(S.body==='snow'){mzP(g,()=>mzE(g,0,-30,30,27),'#f8fbff',{sh:'#c8d8ee',hl:[-12,-42,10,6,-0.4]});mzP(g,()=>mzE(g,0,-66,22,19),'#f8fbff',{sh:'#c8d8ee',hl:[-8,-74,7,4,-0.4]});
@@ -12127,7 +12128,7 @@ function mzTorso(g,S,C){
  const pc=C.pants||'#eeeeee';mzP(g,()=>mzRR(g,-21,-40,42,16,7),pc,{lw:2.8,fx:()=>{g.fillStyle=C.c1;g.fillRect(-21,-40,3.2,16);g.fillRect(17.8,-40,3.2,16);}});
  const tor=()=>{g.beginPath();g.moveTo(-18,-78);g.bezierCurveTo(-28,-72,-28,-44,-24,-32);g.quadraticCurveTo(0,-26,24,-32);g.bezierCurveTo(28,-44,28,-72,18,-78);g.quadraticCurveTo(0,-84,-18,-78);g.closePath();};
  mzP(g,tor,C.c1,{hl:[-12,-64,6,12,0.2],fx:()=>{g.fillStyle=C.c2;g.fillRect(-30,-38,60,3);
-  g.font='bold 19px "Russo One",Impact,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=3.4;g.strokeStyle=mzLum(C.c2)>0.55?mzSh(C.c1,0.6):'#ffffff';g.lineJoin='round';const n=String(C.num==null?'':C.num);g.strokeText(n,0,-53);g.fillStyle=C.c2;g.fillText(n,0,-53);}});
+  g.font='bold 19px "Russo One",Impact,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=3.4;g.strokeStyle=mzLum(C.c2)>0.55?mzSh(C.c1,0.6):'#ffffff';g.lineJoin='round';const n=String(C.num==null?'':C.num);if(!MZ_PXM){g.strokeText(n,0,-53);g.fillStyle=C.c2;g.fillText(n,0,-53);}}});
  mzP(g,()=>{g.beginPath();g.moveTo(-10,-80);g.lineTo(0,-70);g.lineTo(10,-80);g.lineTo(6,-81);g.lineTo(0,-75);g.lineTo(-6,-81);g.closePath();},C.c2,{lw:2});}
 function mzWings(g,S,T,p){const f=S.frill||mzSh(S.fur,0.8),fl=Math.sin(T*(p.hop>2?14:3))*0.18;for(const s of[-1,1]){g.save();g.translate(s*14,-70);g.rotate(s*(-0.3+fl));
  mzP(g,()=>{g.beginPath();g.moveTo(0,0);g.lineTo(s*30,-24);g.lineTo(s*36,-6);g.quadraticCurveTo(s*30,-4,s*28,4);g.quadraticCurveTo(s*22,0,s*18,8);g.quadraticCurveTo(s*12,4,s*6,12);g.closePath();},f,{lw:2.4});g.restore();}}
@@ -12158,15 +12159,15 @@ function mzDraw(g,S,C,p,T){if(!S)return;g.save();const H=MZH[S.head]||MZH.bear;
    dance (after a touchdown), sad (the other team scored), hype (pumping the crowd up before a big snap) */
 function mzPose(m,T){const u=T-(m.at||0),ph=m.ph||0;
  const p={hop:0,lean:0,aL:0.22,aR:0.22,eL:0.25,eR:0.25,hd:0,head:0,kL:0,kR:0,flag:0,sq:1,wag:1,E:{blink:0,mouth:'smile',look:[m.lx||0,0],brow:0,joy:0,happy:1}};
- p.E.blink=((T+ph*3.1)%3.7)<0.11?1:0;
+ p.E.blink=((T+ph*3.1)%4.5)<0.12?1:0;
  const st=m.st||'idle';
  if(st==='cheer'){const j=Math.abs(Math.sin(u*6.5));p.hop=j*15;p.sq=j<0.12?0.93:1.02;p.aL=2.45+Math.sin(u*13)*0.18;p.eL=0.35;p.aR=2.75;p.eR=0.12;p.kL=p.kR=j*5;p.flag=1;p.wag=3;Object.assign(p.E,{mouth:'open',brow:1,joy:1,blink:0,look:[0,-0.6],fire:1});}
  else if(st==='dance'){const b=u*4.4,s=Math.sin(b*MZ_PI),k=Math.floor(b)%4;p.lean=s*0.13;p.hop=Math.abs(s)*4;p.wag=3;
   if(k<2){p.aR=2.55;p.eR=0.25;p.aL=0.55;p.eL=-1.75;}else{p.aL=2.55;p.eL=0.25;p.aR=0.55;p.eR=-1.75;}
   p.kL=s>0?s*7:0;p.kR=s<0?-s*7:0;p.head=-s*0.12;Object.assign(p.E,{mouth:'open',brow:1,joy:k%2,look:[k<2?0.8:-0.8,-0.4]});}
  else if(st==='sad'){p.hd=3;p.head=Math.sin(T*0.8)*0.05;p.aL=p.aR=0.06;p.eL=p.eR=0.05;p.sq=0.975;p.wag=0.2;p.lean=Math.sin(T*0.9)*0.03;if(u<1.4)p.kR=Math.max(0,Math.sin(u*9))*5;Object.assign(p.E,{mouth:'frown',brow:-1,look:[0,1],happy:0});}
- else if(st==='hype'){const w=Math.sin(u*9);p.aL=p.aR=1.95+w*0.7;p.eL=p.eR=0.55-w*0.35;p.hop=Math.max(0,w)*3;p.wag=2;Object.assign(p.E,{mouth:'open',brow:1,joy:0});}
- else{const br=Math.sin(T*2.3+ph);p.sq=1+br*0.012;p.aL=0.22+br*0.04;p.aR=0.22-br*0.04;p.head=Math.sin(T*0.7+ph)*0.05;
+ else if(st==='hype'){const w=Math.sin(u*9.4248);p.aL=p.aR=1.95+w*0.7;p.eL=p.eR=0.55-w*0.35;p.hop=Math.max(0,w)*3;p.wag=2;Object.assign(p.E,{mouth:'open',brow:1,joy:0});}
+ else{const br=Math.sin(T*2.0944+ph);p.sq=1+br*0.012;p.aL=0.22+br*0.04;p.aR=0.22-br*0.04;p.head=Math.sin(T*0.6981+ph)*0.05;
   const w=(T+ph*10)%9;if(w<1.5){p.aR=2.5;p.eR=0.55+Math.sin(w*15)*0.5;Object.assign(p.E,{mouth:'open',brow:1});}}
  return p;}
 
@@ -12184,16 +12185,16 @@ function mzResolve(id){return MZ_DEF[id==='team'?mzTeamId(L&&L.user!=null?L.user
 /* a still picture of a mascot (shop and locker tiles: head and chest; full: the whole body) */
 const MZI={};
 function mzIcon(id,sz,full){const key=id+'|'+sz+'|'+(full?1:0)+'|'+(L?L.user:'-');if(MZI[key])return MZI[key];const c=document.createElement('canvas');c.width=c.height=sz;const g=c.getContext('2d');
- try{const S=mzResolve(id),C=mzMyColors(),p=mzPose({st:'idle',at:0,ph:0},0.35);p.E.look=[0.2,0];p.aR=0.6;p.eR=-1.75;
-  if(full){const k=sz/172;g.translate(sz/2,sz-6*k);g.scale(k,k);g.fillStyle='rgba(0,0,0,.22)';g.beginPath();g.ellipse(0,0,32,6,0,0,7);g.fill();}else{const k=sz/118;g.translate(sz/2,sz+(S.body==='taco'?14:30)*k);g.scale(k,k);}
-  mzDraw(g,S,C,p,0.35);}catch(e){}
+ try{const S=mzResolve(id),C=mzMyColors(),p=mzPose({st:'idle',at:0,ph:0},3);p.aR=0.6;p.eR=-1.75;const f=mzPixel(S,C,p,3);g.imageSmoothingEnabled=false;
+  if(full){const s=Math.max(1,Math.floor(sz/48));g.drawImage(f.cv,Math.round(sz/2-f.ox*s),Math.round(sz-4-f.oy*s),f.cv.width*s,f.cv.height*s);}
+  else{const s=Math.max(1,Math.floor(sz/30));g.drawImage(f.cv,Math.round(sz/2-f.ox*s),Math.round(sz+(S.body==='taco'?3:8)*s-f.oy*s),f.cv.width*s,f.cv.height*s);}}catch(e){}
  return MZI[key]=c.toDataURL();}
 /* in a game: two mascots on the sidelines, one at the end of each bench */
 function mzField(b,sx,sy){const t=b.t,id=mzIdFor(t);let m=b.m;
  if(!m||m.id!==id){let lk=null;try{lk=lookFor(null,t,t===L.user?M.uU:M.uO);}catch(e){}m=b.m={id,S:MZ_DEF[id]||MZ_DEF.CHI,C:mzColors(t,lk),st:'idle',at:0,until:0,ph:(t*1.37)%6};}
- const T2=M.tt||0;mzTick(m,t,b,T2);const p=mzPose(m,T2),k=0.29;
- cx.save();cx.translate(Math.round(sx),Math.round(sy));cx.fillStyle='rgba(0,0,0,.28)';cx.beginPath();cx.ellipse(0,0,8.5*(1-Math.min(0.4,p.hop/40)),2.2,0,0,MZ_PI*2);cx.fill();
- cx.scale(k,k);try{mzDraw(cx,m.S,m.C,p,T2);}catch(e){}cx.restore();}
+ const T2=M.tt||0;mzTick(m,t,b,T2);let fr;try{fr=mzFrame(id,m.S,m.C,m,T2);}catch(e){return;}
+ const X=Math.round(sx),Y=Math.round(sy),sh=Math.min(3,fr.hop>>2);cx.fillStyle='rgba(0,0,0,.28)';cx.fillRect(X-8+sh,Y-1,16-2*sh,2);
+ const sm=cx.imageSmoothingEnabled;cx.imageSmoothingEnabled=false;cx.drawImage(fr.f.cv,X-fr.f.ox,Y-fr.f.oy-fr.hop);cx.imageSmoothingEnabled=sm;}
 function mzSet(m,st,T2,dur,next){m.st=st;m.at=T2;m.until=dur?T2+dur:0;m.next=next||null;}
 function mzTick(m,t,b,T2){const mine=t===L.user,sc=M.sc||[0,0],s=mine?sc[0]:sc[1],o=mine?sc[1]:sc[0];
  if(m.s0==null){m.s0=s;m.o0=o;}
@@ -12208,11 +12209,45 @@ function mzTick(m,t,b,T2){const mine=t===L.user,sc=M.sc||[0,0],s=mine?sc[0]:sc[1
  const tgt=M.carrier?M.carrier.x:(M.ball&&M.ball.x!=null?M.ball.x:(M.los!=null?M.los:60));m.lx=(m.lx||0)+(Math.max(-1,Math.min(1,(tgt-b.x)/30))-(m.lx||0))*0.08;}
 /* locker preview: idle, then a cheer with the flag, then the touchdown dance */
 function mzPrevDraw(g,id,W,H,T){const S=mzResolve(id),C=mzMyColors(),c=T%10,st=c<4?'idle':c<6.6?'cheer':'dance',at=st==='idle'?0:st==='cheer'?T-(c-4):T-(c-6.6);
- const p=mzPose({st,at,ph:0,lx:Math.sin(T*0.6)*0.6},T),k=0.9;g.save();g.imageSmoothingEnabled=true;g.translate(W/2,H-22);g.scale(k,k);mzDraw(g,S,C,p,T);g.restore();}
+ const fr=mzFrame(id==='team'?'t:'+mzTeamId(L&&L.user!=null?L.user:0):id,S,C,{st,at,ph:0,lx:0},T),s=3;g.save();g.imageSmoothingEnabled=false;g.drawImage(fr.f.cv,Math.round(W/2-fr.f.ox*s),Math.round(H-22-(fr.f.oy+fr.hop)*s),fr.f.cv.width*s,fr.f.cv.height*s);g.restore();}
 function mzShopHTML(){const L2=COS.mascot.filter(it=>it.p);if(!L2.length)return'';
  return`<div class="shsec">MASCOTS</div><div class="shgrid">${L2.map(it=>{const R=COS_RAR[it.r]||COS_RAR.rare,own=cosOwn('mascot',it.id);
-  return`<div class="shc sec" style="--c1:${R[0]};--c2:${R[1]}" data-a="cosShop" data-k="mascot" data-v="${it.id}"><div class="shimg" style="align-items:center;justify-content:center;padding:2px 0 0;height:58px;overflow:hidden"><img src="${mzIcon(it.id,112)}" width="56" height="56"></div>
+  return`<div class="shc sec" style="--c1:${R[0]};--c2:${R[1]}" data-a="cosShop" data-k="mascot" data-v="${it.id}"><div class="shimg" style="align-items:center;justify-content:center;padding:2px 0 0;height:58px;overflow:hidden"><img src="${mzIcon(it.id,112)}" width="56" height="56" style="image-rendering:pixelated"></div>
    <div class="shnm"><div style="font-size:7px;line-height:9px">${esc(it.n)}</div><div class="s7" style="color:${R[1]}">MASCOT</div></div><div class="shpr">${own?'<span class="grt">OWNED</span>':`${CUR(2)}<span class="cct">${it.p}</span>`}</div></div>`;}).join('')}</div>`;}
+
+/* ---------- pixel art: each pose is drawn big, then boiled down to game pixels ----------
+   Every game pixel takes the colour most of its area has (so shading and faces stay clean), ink lines win where
+   they cover enough of it, and the figure gets the same 1-pixel dark outline as the players.
+   Frames are made 12 a second, like a sprite sheet, and kept. */
+const MZ_K=0.32,MZ_SS=6,MZB={x0:-66,y0:-222,w:140,h:230},MZPX=new Map();let MZBUF=null;
+function mzPixel(S,C,p,T){const W=Math.round(MZB.w*MZ_K),H=Math.round(MZB.h*MZ_K),SS=MZ_SS,BW=W*SS,BH=H*SS;
+ if(!MZBUF)MZBUF=document.createElement('canvas');if(MZBUF.width!==BW||MZBUF.height!==BH){MZBUF.width=BW;MZBUF.height=BH;}
+ const g=MZBUF.getContext('2d',{willReadFrequently:true});g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,BW,BH);
+ const k=SS*MZ_K;g.setTransform(k,0,0,k,-MZB.x0*k,-MZB.y0*k);const hop=p.hop;p.hop=0;MZ_LWK=0.75;MZ_PXM=1;try{mzDraw(g,S,C,p,T);}finally{MZ_LWK=1;MZ_PXM=0;p.hop=hop;}
+ const src=g.getImageData(0,0,BW,BH).data,N=W*H,out=new Uint8ClampedArray(N*4),op=new Uint8Array(N),ink=new Uint8Array(N),n=SS*SS;
+ for(let cy=0;cy<H;cy++)for(let cxp=0;cxp<W;cxp++){let a=0,ki=0;const bins=new Map();
+  for(let yy=0;yy<SS;yy++){let i=((cy*SS+yy)*BW+cxp*SS)*4;for(let xx=0;xx<SS;xx++,i+=4){if(src[i+3]<128)continue;a++;const r=src[i],gg=src[i+1],b=src[i+2];
+   if(r<48&&gg<44&&b<52){ki++;continue;}const q=(r>>4)<<8|(gg>>4)<<4|(b>>4);let e=bins.get(q);if(!e){e=[0,0,0,0];bins.set(q,e);}e[0]++;e[1]+=r;e[2]+=gg;e[3]+=b;}}
+  const j=cy*W+cxp;if(a<n*0.45)continue;op[j]=1;
+  if(ki>=a*0.42||!bins.size){ink[j]=1;continue;}
+  let best=null;for(const e of bins.values())if(!best||e[0]>best[0])best=e;
+  out[j*4]=best[1]/best[0];out[j*4+1]=best[2]/best[0];out[j*4+2]=best[3]/best[0];out[j*4+3]=255;}
+ /* ink on the edge of the figure takes a neighbour's colour instead (the outline goes around it); inner ink stays */
+ const edge=j=>{const x=j%W,y=(j/W)|0;return x===0||y===0||x===W-1||y===H-1||!op[j-1]||!op[j+1]||!op[j-W]||!op[j+W];};
+ for(let j=0;j<N;j++){if(!op[j]||!ink[j])continue;if(edge(j)){let c=-1;for(const d of[-1,1,-W,W]){const q=j+d;if(q>=0&&q<N&&op[q]&&!ink[q]){c=q;break;}}
+   if(c>=0){out[j*4]=out[c*4];out[j*4+1]=out[c*4+1];out[j*4+2]=out[c*4+2];out[j*4+3]=255;continue;}}
+  out[j*4]=0x17;out[j*4+1]=0x13;out[j*4+2]=0x1c;out[j*4+3]=255;}
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const j=y*W+x;if(op[j])continue;if((x>0&&op[j-1])||(x<W-1&&op[j+1])||(y>0&&op[j-W])||(y<H-1&&op[j+W])){out[j*4]=0x0a;out[j*4+1]=0x0a;out[j*4+2]=0x12;out[j*4+3]=255;}}
+ const cv=document.createElement('canvas');cv.width=W;cv.height=H;cv.getContext('2d').putImageData(new ImageData(out,W,H),0,0);
+ return{cv,ox:Math.round(-MZB.x0*MZ_K),oy:Math.round(-MZB.y0*MZ_K)};}
+/* the frame for what a mascot is doing right now */
+function mzFrame(id,S,C,m,T){const st=m.st||'idle';let tl,mm;
+ if(st==='idle'){tl=Math.floor(((T+(m.ph||0))%9)*12)/12;mm={st:'idle',at:0,ph:0,lx:Math.round(m.lx||0)};}
+ else if(st==='hype'){tl=Math.floor(((T-(m.at||0))%0.6667)*12)/12;mm={st,at:0,ph:0,lx:0};}
+ else{tl=Math.min(8,Math.floor((T-(m.at||0))*12)/12);mm={st,at:0,ph:0,lx:0};}
+ const key=id+'|'+C.c1+C.c2+C.pants+C.abbr+'|'+st+'|'+mm.lx+'|'+tl.toFixed(3);let f=MZPX.get(key);
+ const p=mzPose(mm,tl);if(!f){f=mzPixel(S,C,p,tl);if(MZPX.size>900)MZPX.clear();MZPX.set(key,f);}
+ return{f,hop:Math.round((p.hop||0)*MZ_K)};}
 
 /* =================== COSMETICS: LOCKER, EMOTES, BALL TRAILS, VISORS, WRAPS, BANNERS, TITLES ===================
    All cosmetic (no gameplay changes). What you own and what you wear are kept in rf_cos on this device.
@@ -12429,7 +12464,7 @@ SCR.locker=()=>{if(!LK_TABS.some(t=>t[0]===UI.lkTab))UI.lkTab='skin';const tab=U
    <div class="col scroll" style="flex:1;gap:5px;min-height:0">
     ${own.length?`<div class="lkg">${own.map(tile).join('')}</div>`:`<div class="s7 dim" style="padding:30px 0;text-align:center">${tab==='skin'?'NO SKINS YET · GET THEM IN THE ITEM SHOP OR THE BATTLE PASS':'NOTHING HERE YET'}</div>`}
    </div></div>
-  <div class="col lkr"><canvas id="lkPrev" width="440" height="380"${tab==='mascot'?' style="image-rendering:auto"':''}></canvas>${act}</div>
+  <div class="col lkr"><canvas id="lkPrev" width="440" height="380"></canvas>${act}</div>
  </div></div>`;};
 const LKSW={};function lkWrapSwatch(id){if(LKSW[id])return LKSW[id];const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d');const gr=g.createRadialGradient(11,10,2,16,16,15);gr.addColorStop(0,'#ffffff');gr.addColorStop(1,'#a8b0bc');g.fillStyle=gr;g.beginPath();g.arc(16,16,14,0,Math.PI*2);g.fill();
  if(id!=='none'){const b=wrapBuf(32,32);b.g.drawImage(c,0,0);wrapApply(b,id,32,32,1);g.clearRect(0,0,32,32);g.drawImage(b.c,0,0);}g.strokeStyle='rgba(0,0,0,.7)';g.lineWidth=2;g.beginPath();g.arc(16,16,14,0,Math.PI*2);g.stroke();return LKSW[id]=c.toDataURL();}
@@ -12465,7 +12500,7 @@ function cosShopHTML(){if(!SHOP_ON)return'';const L2=[];for(const k of['wrap','t
   return`<div class="shc sec" style="--c1:${R[0]};--c2:${R[1]}" data-a="cosShop" data-k="${it.k}" data-v="${it.id}"><div class="shimg" style="align-items:center;justify-content:center;padding:4px 0 2px;height:58px;overflow:hidden"><img src="${it.k==='wrap'?lkWrapSwatch(it.id):ic}" width="${it.k==='wrap'?44:52}" height="${it.k==='wrap'?44:52}" style="image-rendering:pixelated"></div>
    <div class="shnm"><div style="font-size:7px;line-height:9px">${esc(it.n)}</div><div class="s7" style="color:${R[1]}">${COS_KIND[it.k]}</div></div><div class="shpr">${own?'<span class="grt">OWNED</span>':`${CUR(2)}<span class="cct">${it.p}</span>`}</div></div>`;}).join('')}</div>`;}
 ACT.cosShop=d=>{const it=cosItem(d.k,d.v);if(!it||!it.p)return;UI.keepScroll=true;const own=cosOwn(d.k,d.v),R=COS_RAR[it.r]||COS_RAR.rare,ic=d.k==='mascot'?mzIcon(d.v,192,1):lkIcon(Object.assign({own:true},it));
- modal(`<div class="mp" style="width:340px;align-items:center;text-align:center;gap:8px">${ttl(own?'OWNED':'BUY',true)}<img src="${ic}" width="96" height="96" style="image-rendering:${d.k==='mascot'?'auto':'pixelated'}"><div class="s10">${esc(it.n)}</div><div class="s7" style="color:${R[1]}">${R[2]} · ${COS_KIND[d.k]}</div>
+ modal(`<div class="mp" style="width:340px;align-items:center;text-align:center;gap:8px">${ttl(own?'OWNED':'BUY',true)}<img src="${ic}" width="96" height="96" style="image-rendering:pixelated"><div class="s10">${esc(it.n)}</div><div class="s7" style="color:${R[1]}">${R[2]} · ${COS_KIND[d.k]}</div>
   ${it.k==='mascot'?'<div class="s6 dim" style="line-height:1.6">CHEERS ON YOUR SIDELINE EVERY GAME, IN YOUR TEAM\'S JERSEY</div>':''}
   ${it.k==='wrap'?'<div class="s6 dim" style="line-height:1.6">A STYLE FOR YOUR SKINS · PICK IT UNDER A SKIN IN YOUR LOCKER</div>':''}
   ${own?'':`<div class="row" style="gap:6px;align-items:center;justify-content:center">${CUR(3)}<span class="s16 yl">${it.p}</span></div><div class="s7 ${bpTok()>=it.p?'dim':'rdt'}">${bpTok()>=it.p?'YOU HAVE '+bpTok():'YOU NEED '+(it.p-bpTok())+' MORE COINS'}</div>`}
