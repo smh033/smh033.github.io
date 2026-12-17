@@ -3617,7 +3617,7 @@ const SHOP_DEFAULTS={'ck':{price:400,rarity:'rare'},'zero-two':{price:800,rarity
    A skin joins one by having "shop": {..., "cat": "<cat>"} in the fitter; the ids here are in their section by default.
    Skins in a section don't show up in the daily rotation. */
 /* Christmas Part 2: the GAMING row is gone (its skins go back into the daily rotation) and CHRISTMAS BALLS takes its place */
-const SHOP_SECTIONS=XM2?[]:[{cat:'gaming',name:'GAMING',ids:['sonic','shadow','crashbandicoot','robloxnoob','dva','john','steve']}];
+const SHOP_SECTIONS=[{cat:'nfl',name:'NFL PLAYERS',ids:['nfl-brock-purdy','nfl-josh-allen','nfl-antonio-brown','nfl-randy-moss','nfl-jerry-rice']},...(XM2?[]:[{cat:'gaming',name:'GAMING',ids:['sonic','shadow','crashbandicoot','robloxnoob','dva','john','steve']}])];
 const SHOP_SECTION_OF={};for(const S of SHOP_SECTIONS)for(const id of S.ids)SHOP_SECTION_OF[id]=S.cat;
 const RARITY={uncommon:['#3f9a2e','#7ad04f','UNCOMMON'],rare:['#1d6fd0','#4fb4ff','RARE'],epic:['#7a2fc2','#c56bff','EPIC'],legendary:['#c8641a','#ffb347','LEGENDARY'],icon:['#0a7d86','#3ff0e6','ICON SERIES']};
 const dayKey=(d=new Date(NOW()))=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -3673,7 +3673,7 @@ function shopCard(k,big){const sec=big==='sec',R=RARITY[k.shop.rarity]||RARITY.r
  let src=SHOPC.get(k.id+'|'+u)||'';if(!src&&SKINS.img[k.id]){const lk={spr:k.id,jersey:'#c00',trim:'#fff',helm:'#00c',skin:'#c90',pants:'#fff',socks:'#fff',key:'shop'+k.id+u};const cc=document.createElement('canvas');cc.width=W*3;cc.height=H*3;const g=cc.getContext('2d');g.scale(3,3);drawMan(g,W/2,H-4,lk,{u,shadow:false,face:1});src=cc.toDataURL();SHOPC.set(k.id+'|'+u,src);}   /* 3x for sharp cards (ultra-HD skins keep their detail); drawn once, then reused */
  return`<div class="shc${sec?' sec':big?' big':''}" style="--c1:${R[0]};--c2:${R[1]}" ${own?'':`data-a="shopBuy" data-v="${esc(k.id)}"`}>
   <div class="shimg">${src?`<img src="${src}" width="${W}" height="${H}" style="image-rendering:pixelated">`:'<span class="s16">?</span>'}</div>
-  <div class="shnm"><div style="${(()=>{const nm=String(k.name||k.id),max=sec?8:big?10:7,w=sec?88:big?140:100,sz=Math.max(sec?4:5,Math.min(max,Math.floor(w/(nm.length*0.95))));return'font-size:'+sz+'px;line-height:'+(max+2)+'px;';})()}white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(String(k.name||k.id).toUpperCase())}</div><div class="s7" style="color:${R[1]}">${R[2]}${skinStyles(k.id).length?' · +'+skinStyles(k.id).length+' STYLE'+(skinStyles(k.id).length>1?'S':''):''}</div></div>
+  <div class="shnm"><div style="${(()=>{const nm=String(k.name||k.id),max=sec?8:big?10:7,w=sec?88:big?140:100,sz=Math.max(sec?4:5,Math.min(max,Math.floor(w/(nm.length*(sec?1.2:0.95)))));return'font-size:'+sz+'px;line-height:'+(max+2)+'px;';})()}white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(String(k.name||k.id).toUpperCase())}</div><div class="s7" style="color:${R[1]}">${R[2]}${skinStyles(k.id).length?' · +'+skinStyles(k.id).length+' STYLE'+(skinStyles(k.id).length>1?'S':''):''}</div></div>
   <div class="shpr">${own?'<span class="grt">OWNED</span>':`${CUR(2)}<span class="cct">${(+k.shop.price).toLocaleString()}</span>`}</div></div>`;}
 function shopRegister(){
 SCR.shop=()=>{const b=bpGet(),tier=bpTier(b),into=b.xp-tier*BPASS.xp,d=dailyGet(),items=shopToday(),cat=UI.shopCat||'',hw=[];   /* Halloween tab is over */if(cat&&!hw.length)UI.shopCat='';
@@ -6436,10 +6436,15 @@ function pdDown(e){const t=e.target.closest&&e.target.closest('[data-k]');
  if(key!==PD.drawK)PD.drawK=null;PD.sel=key;PD.drag={k:key,zone};pdDraw();
  const mv=ev=>{if(!PD.drag)return;const{dx,dy}=pdPt(ev),C=PD.cur;
   if(PD.drag.zone){C.a[key]={t:'zone',x:Math.round(clamp(dx,3,22)*10)/10,y:Math.round(clamp(dy,-24,24)*10)/10};}
-  else if(PD.side==='o'){const ff={};for(const q of cpK(C))ff[q]=C.f[q];C.f[key]=cpSpotO(key,dx,dy,ff);}
-  else C.p[key]=cpSpotD(key,dx,dy,C.p);
+  /* while dragging he stays under your finger (only kept inside his own area); the spacing rules snap him into a legal spot when you let go */
+  else if(PD.side==='o'){const L0=CPO_LIM[key];C.f[key]=[Math.round(clamp(dx,L0.x[0],L0.x[1])*10)/10,Math.round(clamp(dy,-L0.y[1],L0.y[1])*10)/10];}
+  else{const R=CPD_LIM[cpRole(key)];C.p[key]=[Math.round(clamp(dx,R.x[0],R.x[1])*10)/10,Math.round(clamp(dy,-R.y,R.y)*10)/10];}
   const sv=$('#pdF');if(sv)sv.innerHTML=pdSVG();};
- const up=()=>{PD.drag=null;window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);pdDraw();};
+ const up=()=>{const D=PD.drag,C=PD.cur;
+  if(D&&!D.zone){if(PD.side==='o'&&C.f[key]){const raw=C.f[key],ff={};for(const q of cpK(C))if(q!==key)ff[q]=C.f[q];const fin=cpSpotO(key,raw[0],raw[1],ff);
+    if((raw[1]<0)!==(fin[1]<0)&&Math.abs(raw[1])>=CPO_LIM[key].y[0])toast('MAX 2 RECEIVERS ON ONE SIDE');C.f[key]=fin;}
+   else if(PD.side!=='o'&&C.p[key])C.p[key]=cpSpotD(key,C.p[key][0],C.p[key][1],C.p);}
+  PD.drag=null;window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);pdDraw();};
  window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);}
 /* NFL coverages as starting points for a custom defense (same jobs and spots the designer allows, so a preset is never
    stronger than something you could build by hand). Each leaves something open: COVER 0 no deep help, COVER 1 the

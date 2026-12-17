@@ -34,6 +34,11 @@
     { "id": "xmas-guff", "name": "CHRISTMAS GUFF", "file": "xmas-guff.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true },
     { "id": "xmas-dill", "name": "HOLIDAY DILL", "file": "xmas-dill.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true },
     { "id": "xmas-jonny", "name": "JONNY BLUE", "file": "xmas-jonny.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true },
-    { "id": "taco-troy", "name": "TACO TROY", "file": "taco-troy.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true, "code": "TACOTROY" }
+    { "id": "taco-troy", "name": "TACO TROY", "file": "taco-troy.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true, "code": "TACOTROY" },
+    { "id": "nfl-brock-purdy", "name": "BROCK PURDY", "file": "nfl-brock-purdy.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true, "shop": { "price": 600, "rarity": "epic", "cat": "nfl" } },
+    { "id": "nfl-josh-allen", "name": "JOSH ALLEN", "file": "nfl-josh-allen.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true, "shop": { "price": 600, "rarity": "epic", "cat": "nfl" } },
+    { "id": "nfl-antonio-brown", "name": "ANTONIO BROWN", "file": "nfl-antonio-brown.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true, "shop": { "price": 600, "rarity": "epic", "cat": "nfl" } },
+    { "id": "nfl-randy-moss", "name": "RANDY MOSS", "file": "nfl-randy-moss.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true, "shop": { "price": 800, "rarity": "legendary", "cat": "nfl" } },
+    { "id": "nfl-jerry-rice", "name": "JERRY RICE", "file": "nfl-jerry-rice.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true, "shop": { "price": 800, "rarity": "legendary", "cat": "nfl" } }
   ]
 }
