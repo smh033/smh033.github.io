@@ -148,23 +148,60 @@ export class League {
     }
     return new Response('method not allowed', { status: 405, headers: h() });
   }
-  /* league chat: channels of short messages kept with the league (the last 400). GET ?cv=N answers 204 while
-     nothing changed (cheap polling), else the latest 200 and the new cv. POST {t,n,ch,x} adds a message,
-     POST {t,re,e} toggles an emoji reaction. A coach can send at most one message per 0.6s and 20 a minute. */
+  /* league chat: channels of short messages kept with the league (the last 400), plus each coach's profile
+     (picture, banner, banner colour, bio). GET ?cv=N&pv=M answers 204 while neither changed (cheap polling);
+     otherwise the latest 200 messages, and the profiles too when M is out of date.
+     POST {t,n,ch,x,k} adds a message, {t,re,e} toggles an emoji reaction, {t,del,k} deletes your own message,
+     {t,k,p:{pfp,ban,bc,bio}} saves your profile. k is a secret kept on the coach's device: only its hash is
+     stored, and deleting or re-saving needs the same k. One message per 0.6s and 20 a minute per coach. */
   async chat(req, url, st) {
-    const J = (o, status) => new Response(JSON.stringify(o), { status: status || 200, headers: Object.assign({ 'content-type': 'application/json', 'cache-control': 'no-store', 'x-on': this.online(url.searchParams.get('me')) }, CORS) });
+    const on = () => this.online(url.searchParams.get('me'));
+    const J = (o, status) => new Response(JSON.stringify(o), { status: status || 200, headers: Object.assign({ 'content-type': 'application/json', 'cache-control': 'no-store', 'x-on': on() }, CORS) });
     const meta = (await st.get('meta')) || { v: 0 };
     if (!meta.v) return J({ err: 'NO SUCH LEAGUE' }, 404);
     if (!this.ch) this.ch = (await st.get('chat')) || { cv: 0, id: 0, m: [] };
-    const C = this.ch;
+    if (!this.pf) this.pf = (await st.get('prof')) || { pv: 0, p: {} };
+    const C = this.ch, P = this.pf;
+    const out = (pv) => { const o = { cv: C.cv, pv: P.pv, m: C.m.slice(-200).map(({ o, ...m }) => m) };
+      if (pv !== String(P.pv)) { o.p = {}; for (const t in P.p) { const { o: _, ...q } = P.p[t]; o.p[t] = q; } } return o; };
     if (req.method === 'GET') {
-      if (url.searchParams.get('cv') === String(C.cv)) return new Response(null, { status: 204, headers: Object.assign({ 'cache-control': 'no-store', 'x-on': this.online(url.searchParams.get('me')) }, CORS) });
-      return J({ cv: C.cv, m: C.m.slice(-200) });
+      const pv = url.searchParams.get('pv');
+      if (url.searchParams.get('cv') === String(C.cv) && (pv == null || pv === String(P.pv))) return new Response(null, { status: 204, headers: Object.assign({ 'cache-control': 'no-store', 'x-on': on() }, CORS) });
+      return J(out(pv));
     }
     if (req.method !== 'POST') return J({ err: 'BAD REQUEST' }, 405);
     const b = await req.json().catch(() => null), now = Date.now();
     if (!b || !Number.isInteger(b.t) || b.t < 0 || b.t > 99) return J({ err: 'BAD REQUEST' }, 400);
-    if (b.re != null) {
+    const hk = typeof b.k === 'string' && b.k.length >= 16 && b.k.length <= 64 ? (await sha('chat:' + b.k)).slice(0, 24) : '';
+    /* a coach's device key is tied to their team the first time it's used (message, profile or clear) */
+    C.ko = C.ko || {}; const bind = () => { if (hk && !C.ko[b.t]) C.ko[b.t] = hk; return !!hk && C.ko[b.t] === hk; };
+    if (b.clr != null) {   /* ,c N (or ,c all): the league's host clears the last N messages of a channel */
+      const host = await this.leagueHost(st);
+      if (host == null || b.t !== host || !bind()) return J({ err: 'ONLY THE LEAGUE HOST CAN CLEAR THE CHAT' }, 403);
+      const ch = ['gen', 'trade', 'talk'].includes(b.ch) ? b.ch : 'gen', n = b.clr === 'all' ? 1e9 : Math.max(1, Math.min(400, b.clr | 0));
+      let left = n; for (let i = C.m.length - 1; i >= 0 && left > 0; i--) if (C.m[i].ch === ch) { C.m.splice(i, 1); left--; }
+      C.cv++; await st.put('chat', C);
+      return J(Object.assign(out(url.searchParams.get('pv')), { cleared: n - left }));
+    }
+    if (b.p) {
+      const q = b.p, img = (s, max) => s === '' || (typeof s === 'string' && s.length <= max && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(s));
+      if (!hk) return J({ err: 'BAD REQUEST' }, 400);
+      const cur = P.p[b.t];
+      if (cur && cur.o && cur.o !== hk) return J({ err: 'ONLY THE COACH WHO MADE THIS PROFILE CAN EDIT IT' }, 403);
+      if (!img(q.pfp || '', 24000) || !img(q.ban || '', 48000)) return J({ err: 'PICTURE TOO BIG' }, 413);
+      const bc = typeof q.bc === 'string' && /^#[0-9a-fA-F]{6}$/.test(q.bc) ? q.bc : '';
+      const bio = typeof q.bio === 'string' ? q.bio.replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').slice(0, 190) : '';
+      P.p[b.t] = { pfp: q.pfp || '', ban: q.ban || '', bc, bio, o: hk, at: now }; P.pv++; if (bind()) await st.put('chat', C);
+      await st.put('prof', P);
+      return J(out(''));
+    }
+    if (b.del != null) {
+      const i = C.m.findIndex(x => x.id === b.del);
+      if (i < 0) return J(out(url.searchParams.get('pv')));
+      const m = C.m[i];
+      if (m.t !== b.t || !m.o || !hk || m.o !== hk) return J({ err: 'YOU CAN ONLY DELETE YOUR OWN MESSAGES' }, 403);
+      C.m.splice(i, 1);
+    } else if (b.re != null) {
       const EM = ['🔥', '😂', '👍', '💀', '🏈', '😤', '👀', '🎄'];
       const m = C.m.find(x => x.id === b.re);
       if (!m || !EM.includes(b.e)) return J({ err: 'BAD REQUEST' }, 400);
@@ -178,11 +215,24 @@ export class League {
       this.rate = this.rate || {}; const rr = (this.rate[b.t] || []).filter(t => now - t < 60000);
       if (rr.length >= 20 || (rr.length && now - rr[rr.length - 1] < 600)) return J({ err: 'SLOW DOWN' }, 429);
       rr.push(now); this.rate[b.t] = rr;
-      C.m.push({ id: ++C.id, t: b.t, n, ch, x, at: now });
+      bind(); C.m.push({ id: ++C.id, t: b.t, n, ch, x, at: now, o: hk });
       if (C.m.length > 400) C.m.splice(0, C.m.length - 400);
     }
     C.cv++; await st.put('chat', C);
-    return J({ cv: C.cv, m: C.m.slice(-200) });
+    return J(out(url.searchParams.get('pv')));
+  }
+  /* the league's host (the commissioner), read from the stored league file and remembered per version */
+  async leagueHost(st) {
+    const meta = (await st.get('meta')) || { v: 0, n: 0 };
+    if (!meta.v) return null;
+    if (this.hostV === meta.v) return this.host;
+    const keys = []; for (let i = 0; i < meta.n; i++) keys.push('c' + i);
+    const got = await st.get(keys), parts = keys.map(k => new Uint8Array(got.get(k)));
+    let txt;
+    if (meta.enc === 'gz') txt = await new Response(new Blob(parts).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+    else txt = new TextDecoder().decode(await new Blob(parts).arrayBuffer());
+    let host = null; try { const d = JSON.parse(txt); host = d && d.online && Number.isInteger(d.online.host) ? d.online.host : null; } catch (e) {}
+    this.hostV = meta.v; this.host = host; return host;
   }
   /* one account: who owns the name, and their saves. ops: exists, create, login, reset, logout; GET/PUT = saves (token needed) */
   async account(req, url, st) {
