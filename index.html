@@ -8559,13 +8559,13 @@ const NL_TOW=[-2,26,60,94,122];
 function nightLight(dome){const N=nightCanvases(dome);if(!N.lm){const c=document.createElement('canvas');c.width=CW/2;c.height=(CH-ST)/2;N.lm=c;N.lg=c.getContext('2d');
   const p=document.createElement('canvas');p.width=p.height=64;const q=p.getContext('2d'),r=q.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,246,220,1)');r.addColorStop(0.45,'rgba(255,244,215,.55)');r.addColorStop(1,'rgba(255,240,210,0)');q.fillStyle=r;q.fillRect(0,0,64,64);N.pool=p;}
  const g=N.lg,h=0.5,e0=wx(0),e1=wx(120),lo=Math.min(e0,e1),hi=Math.max(e0,e1),T=(FT-ST)*h,B=(FB-ST)*h;
- g.globalCompositeOperation='source-over';g.fillStyle=dome?'#4c5584':'#161a3e';g.fillRect(0,0,N.lm.width,N.lm.height);   // the stadium after dark
- g.fillStyle=dome?'#b4bce0':'#3a4480';g.fillRect(lo*h,T-1,(hi-lo)*h,B-T+2);                                            // the turf catches some spill
+ g.globalCompositeOperation='source-over';g.fillStyle=dome?'#4c5584':'#232850';g.fillRect(0,0,N.lm.width,N.lm.height);   // the stadium after dark
+ g.fillStyle=dome?'#b4bce0':'#56609a';g.fillRect(lo*h,T-1,(hi-lo)*h,B-T+2);                                            // the turf catches some spill
  g.globalCompositeOperation='lighter';
  for(const tx of NL_TOW){const x=wx(tx)*h;if(x<-140||x>CW*h+140)continue;
-  g.globalAlpha=dome?0.32:0.74;g.drawImage(N.pool,x-100,T-66,200,160);                                                  // far-side towers light the top half
-  g.globalAlpha=dome?0.32:0.78;g.drawImage(N.pool,x-104,B-86,208,160);                                                  // near-side towers the bottom half
-  g.globalAlpha=dome?0.1:0.22;g.drawImage(N.pool,x-60,-20,120,T+30);}                                                   // and spill onto the lower stands
+  g.globalAlpha=dome?0.32:0.8;g.drawImage(N.pool,x-100,T-66,200,160);                                                  // far-side towers light the top half
+  g.globalAlpha=dome?0.32:0.84;g.drawImage(N.pool,x-104,B-86,208,160);                                                  // near-side towers the bottom half
+  g.globalAlpha=dome?0.1:0.28;g.drawImage(N.pool,x-60,-20,120,T+30);}                                                   // and spill onto the lower stands
  g.globalAlpha=1;g.globalCompositeOperation='source-over';return N.lm;}
 function nightFX(){
  const dome=M.wx==='dome',N=nightCanvases(dome);
