@@ -8551,6 +8551,9 @@ function nightCanvases(dome){
  {const[c,g]=mk(80,40);const r=g.createRadialGradient(40,8,2,40,8,34);r.addColorStop(0,'rgba(255,244,205,.32)');r.addColorStop(0.35,'rgba(255,240,195,.10)');r.addColorStop(1,'rgba(255,240,195,0)');g.fillStyle=r;g.fillRect(0,0,80,40);C.halo=c;}
  {const H=FB,[c,g]=mk(200,H);const gb=g.createLinearGradient(0,6,0,H);gb.addColorStop(0,'rgba(255,245,215,.16)');gb.addColorStop(0.35,'rgba(255,245,215,.06)');gb.addColorStop(1,'rgba(255,245,215,0)');g.fillStyle=gb;
    g.beginPath();g.moveTo(88,6);g.lineTo(112,6);g.lineTo(190,H);g.lineTo(10,H);g.closePath();g.fill();C.beam=c;}
+ /* lens flare: a soft horizontal streak through each gantry */
+ {const[c,g]=mk(120,12);const r=g.createRadialGradient(60,6,0,60,6,60);r.addColorStop(0,'rgba(255,246,220,.5)');r.addColorStop(0.25,'rgba(255,240,210,.14)');r.addColorStop(1,'rgba(255,240,210,0)');g.fillStyle=r;g.setTransform(1,0,0,0.1,0,5.4);g.fillRect(0,-60,120,120);C.flare=c;}
+ {const[c,g]=mk(CW,CH);const r=g.createRadialGradient(CW/2,CH/2,CH*0.45,CW/2,CH/2,CW*0.62);r.addColorStop(0,'rgba(4,6,20,0)');r.addColorStop(1,dome?'rgba(4,6,20,.18)':'rgba(4,6,20,.34)');g.fillStyle=r;g.fillRect(0,0,CW,CH);C.cvig=c;}
  return NIGHTC=C;}
 /* the light map: a small (half-size) picture of how much light falls where, multiplied over the scene.
    Dark navy everywhere, the turf a little brighter, and warm-white pools under the light towers. The pools are
@@ -8570,11 +8573,17 @@ function nightLight(dome){const N=nightCanvases(dome);if(!N.lm){const c=document
 function nightFX(){
  const dome=M.wx==='dome',N=nightCanvases(dome);
  const g=cx;g.save();g.globalCompositeOperation='multiply';g.imageSmoothingEnabled=true;
- g.drawImage(nightLight(dome),0,ST,CW,CH-ST);
+ g.imageSmoothingQuality='high';g.drawImage(nightLight(dome),0,ST,CW,CH-ST);
  /* four gantries per stand-width, scrolling with the crowd so they belong to the stadium */
  const sox=-((((viewDir()<0?120-viewCam():viewCam())*PXY*0.6)%640+640)%640),banks=[];for(const bx of[80,240,400,560])for(const k of[0,640]){const x=Math.round(bx+sox+k);if(x>-60&&x<CW+60)banks.push(x);}
  g.globalCompositeOperation='lighter';for(const x of banks){const tilt=(CW/2-x)*0.25;g.save();g.translate(x,0);g.transform(1,0,tilt/FB,1,0,0);g.drawImage(N.beam,-100,0);g.restore();}
- g.restore();g.save();g.globalCompositeOperation='lighter';for(const x of banks)g.drawImage(N.halo,x-40,-2);g.restore();for(const x of banks)g.drawImage(N.bank,x-15,-2);
+ g.restore();g.save();g.globalCompositeOperation='lighter';for(const x of banks){g.drawImage(N.halo,x-40,-2);if(!dome)g.drawImage(N.flare,x-60,0);}
+ /* dust and bugs drifting through the light beams */
+ if(!dome){for(let i=0;i<28;i++){let q=(i*2246822519)>>>0;q^=q>>>13;q=Math.imul(q,3266489917)>>>0;const bk=banks[i%Math.max(1,banks.length)];if(bk==null)break;
+  const t=M.tt*(0.04+(q%5)*0.01)+(q%1000)/1000,f=t%1,y=10+f*(FT+70),x=bk+(CW/2-bk)*0.25*(y/FB)+((q>>>8)%60-30)*(0.3+f)+Math.sin(M.tt*(0.8+(q%3)*0.4)+i)*4,a=Math.sin(f*Math.PI)*0.55;
+  g.fillStyle='rgba(255,248,225,'+a.toFixed(2)+')';g.fillRect(Math.round(x),Math.round(y),1,1);}}
+ g.restore();for(const x of banks)g.drawImage(N.bank,x-15,-2);
+ g.drawImage(N.cvig,0,0);   /* a soft cinematic darkening in the corners */
  if(XMAS&&!dome)xmLights();
  /* phone flashlights in the crowd: steady little lights that scroll with the stands and slowly twinkle, plus camera flashes */
  if(!dome){const ox=-((((viewDir()<0?120-viewCam():viewCam())*PXY*0.6)%640+640)%640),HH=FT-16-ST;g.save();g.globalCompositeOperation='lighter';
@@ -8859,8 +8868,13 @@ function glitchSelf(st,sx,sy){const o=st.o,u=o.u||2,spr=sprite(st.lk,o),x=sx-24*
  cx.globalAlpha=1;glitchSlices(spr,x,y,12*u);cx.restore();}
 const PSC=0.88;
 /* under the lights every player throws four soft shadows, one away from each corner tower: the classic night-game look */
-function nightShadows(sx,sy){const g=cx;g.fillStyle='rgba(6,8,26,.26)';const L=Math.round(15*PSC),W=Math.round(3*PSC)||2;
- for(const[dx,dy]of[[-1,-0.42],[1,-0.42],[-1,0.32],[1,0.32]]){g.beginPath();g.moveTo(sx-W*0.6,sy);g.lineTo(sx+W*0.6,sy);g.lineTo(sx+dx*L+W*0.6,sy+dy*L);g.lineTo(sx+dx*L-W*0.6,sy+dy*L);g.closePath();g.fill();}}
+let NSH=null;
+function nightShadows(sx,sy){
+ /* a soft tapered shadow (dark at the feet, fading and widening toward the tip), baked once and laid down 4 ways */
+ if(!NSH){const c=document.createElement('canvas');c.width=64;c.height=16;const q=c.getContext('2d'),gr=q.createLinearGradient(0,0,64,0);gr.addColorStop(0,'rgba(6,8,26,.42)');gr.addColorStop(0.55,'rgba(6,8,26,.2)');gr.addColorStop(1,'rgba(6,8,26,0)');
+  q.fillStyle=gr;q.beginPath();q.moveTo(0,5.5);q.quadraticCurveTo(40,1,64,3);q.lineTo(64,13);q.quadraticCurveTo(40,15,0,10.5);q.closePath();q.fill();NSH=c;}
+ const g=cx,L=15*PSC,W=4.2*PSC;
+ for(const[a,l]of[[Math.PI+0.4,1],[-0.4,1],[Math.PI-0.31,0.85],[0.31,0.85]]){g.save();g.translate(sx,sy);g.rotate(a);g.scale(1,0.62);g.drawImage(NSH,0,-W/2,L*l,W);g.restore();}}
 function drawPS(st){const sx=wx(st.x),sy=wy(st.y);if(sx<-30||sx>CW+30)return;
  if(st.jy){cx.fillStyle='rgba(0,0,0,.3)';cx.fillRect(sx-10,sy-2,20,4);}
  else if(M.night&&M.wx!=='dome'&&!st.dn)nightShadows(sx,sy);
