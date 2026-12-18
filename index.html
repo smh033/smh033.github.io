@@ -8553,7 +8553,7 @@ function nightCanvases(dome){
    g.beginPath();g.moveTo(88,6);g.lineTo(112,6);g.lineTo(190,H);g.lineTo(10,H);g.closePath();g.fill();C.beam=c;}
  /* lens flare: a soft horizontal streak through each gantry */
  {const[c,g]=mk(120,12);const r=g.createRadialGradient(60,6,0,60,6,60);r.addColorStop(0,'rgba(255,246,220,.5)');r.addColorStop(0.25,'rgba(255,240,210,.14)');r.addColorStop(1,'rgba(255,240,210,0)');g.fillStyle=r;g.setTransform(1,0,0,0.1,0,5.4);g.fillRect(0,-60,120,120);C.flare=c;}
- {const[c,g]=mk(CW,CH);const r=g.createRadialGradient(CW/2,CH/2,CH*0.45,CW/2,CH/2,CW*0.62);r.addColorStop(0,'rgba(4,6,20,0)');r.addColorStop(1,dome?'rgba(4,6,20,.18)':'rgba(4,6,20,.34)');g.fillStyle=r;g.fillRect(0,0,CW,CH);C.cvig=c;}
+ {const[c,g]=mk(CW,CH);const r=g.createRadialGradient(CW/2,CH/2,CH*0.45,CW/2,CH/2,CW*0.62);r.addColorStop(0,'rgba(4,6,20,0)');r.addColorStop(1,dome?'rgba(4,6,20,.22)':'rgba(4,6,20,.4)');g.fillStyle=r;g.fillRect(0,0,CW,CH);C.cvig=c;}
  return NIGHTC=C;}
 /* the light map: a small (half-size) picture of how much light falls where, multiplied over the scene.
    Dark navy everywhere, the turf a little brighter, and warm-white pools under the light towers. The pools are
@@ -8569,11 +8569,11 @@ function nightLight(dome){const N=nightCanvases(dome);if(!N.lm){const c=document
   g.globalAlpha=dome?0.32:0.8;g.drawImage(N.pool,x-100,T-66,200,160);                                                  // far-side towers light the top half
   g.globalAlpha=dome?0.32:0.84;g.drawImage(N.pool,x-104,B-86,208,160);                                                  // near-side towers the bottom half
   g.globalAlpha=dome?0.1:0.28;g.drawImage(N.pool,x-60,-20,120,T+30);}                                                   // and spill onto the lower stands
- g.globalAlpha=1;g.globalCompositeOperation='source-over';return N.lm;}
+ g.globalAlpha=1;g.globalCompositeOperation='source-over';g.drawImage(N.cvig,0,ST,CW,CH-ST,0,0,N.lm.width,N.lm.height);return N.lm;}   /* the corner vignette rides in the light map: no extra full-screen pass */
 function nightFX(){
  const dome=M.wx==='dome',N=nightCanvases(dome);
  const g=cx;g.save();g.globalCompositeOperation='multiply';g.imageSmoothingEnabled=true;
- g.imageSmoothingQuality='high';g.drawImage(nightLight(dome),0,ST,CW,CH-ST);
+ g.drawImage(nightLight(dome),0,ST,CW,CH-ST);
  /* four gantries per stand-width, scrolling with the crowd so they belong to the stadium */
  const sox=-((((viewDir()<0?120-viewCam():viewCam())*PXY*0.6)%640+640)%640),banks=[];for(const bx of[80,240,400,560])for(const k of[0,640]){const x=Math.round(bx+sox+k);if(x>-60&&x<CW+60)banks.push(x);}
  g.globalCompositeOperation='lighter';for(const x of banks){const tilt=(CW/2-x)*0.25;g.save();g.translate(x,0);g.transform(1,0,tilt/FB,1,0,0);g.drawImage(N.beam,-100,0);g.restore();}
@@ -8583,7 +8583,6 @@ function nightFX(){
   const t=M.tt*(0.04+(q%5)*0.01)+(q%1000)/1000,f=t%1,y=10+f*(FT+70),x=bk+(CW/2-bk)*0.25*(y/FB)+((q>>>8)%60-30)*(0.3+f)+Math.sin(M.tt*(0.8+(q%3)*0.4)+i)*4,a=Math.sin(f*Math.PI)*0.55;
   g.fillStyle='rgba(255,248,225,'+a.toFixed(2)+')';g.fillRect(Math.round(x),Math.round(y),1,1);}}
  g.restore();for(const x of banks)g.drawImage(N.bank,x-15,-2);
- g.drawImage(N.cvig,0,0);   /* a soft cinematic darkening in the corners */
  if(XMAS&&!dome)xmLights();
  /* phone flashlights in the crowd: steady little lights that scroll with the stands and slowly twinkle, plus camera flashes */
  if(!dome){const ox=-((((viewDir()<0?120-viewCam():viewCam())*PXY*0.6)%640+640)%640),HH=FT-16-ST;g.save();g.globalCompositeOperation='lighter';
