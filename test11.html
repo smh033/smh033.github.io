@@ -10211,6 +10211,14 @@ async function olPut(code,obj,v){
  return{ok:true,v:(await r.json()).v};}
 /* ---------- sync ---------- */
 const olLive=()=>!!(OL&&L&&L.online&&!L.exh&&L.online.code===OL.code);
+/* in-game check-in: only the reply's headers are read (who's on, the latest version). It asks with the newest version
+   it has SEEN, so after one changed reply the server answers 204 (empty) again, and any body is cut off unread.
+   (It used to re-download, unzip and parse the whole league every 5s once another coach saved: big freezes and
+   400-500ms "ping" in league games on phones.) */
+function olHere(){if(!OL)return;const o=OL,ac=typeof AbortController==='function'?new AbortController():null;
+ fetch(OL_URL+'/lg/'+o.code+'?have='+(o.pv&&o.pv>o.v?o.pv:o.v)+(o.me!=null?'&me='+o.me:''),{cache:'no-store',signal:ac?ac.signal:undefined}).then(r=>{
+  if(OL===o){try{o.on=JSON.parse(r.headers.get('x-on')||'[]');}catch(e){}const v=+r.headers.get('x-v');if(v>0)o.pv=v;}
+  if(r.status!==204){if(ac)ac.abort();else r.body&&r.body.cancel&&r.body.cancel().catch(()=>{});}}).catch(()=>{});}
 function olDirty(){if(!OL)return;OL.gen++;clearTimeout(OL.dt);OL.dt=setTimeout(()=>olSync(),700);}
 /* one at a time. fn (optional) runs on the freshest league before it's sent: use it for anything
    that must not be based on an old copy (moving the week on, draft picks, readying up). */
@@ -10261,7 +10269,7 @@ function olAfter(changed){
 function olKicked(){const c=OL&&OL.code;olForget(c);OL=null;L=null;OLG=null;OL_ERR='YOU ARE NO LONGER A COACH IN LEAGUE '+c+'.';go('olmenu');}
 setInterval(()=>{
  if(!olLive()||OL.lock||document.visibilityState==='hidden')return;
- if(M){olGet(OL.code,OL.v,OL.me).catch(()=>{});return;}   /* in a game: just say we're here */
+ if(M){olHere();return;}   /* in a game: just say we're here (never download the league mid-game) */
  olSync();},OL_POLL);
 /* ---------- gates: things that wait for every coach ---------- */
 function olStepOf(t){const s=seatOf(t),o=s&&s.off;return o?OL_STEPS.indexOf(o.step):-1;}
