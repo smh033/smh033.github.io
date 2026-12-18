@@ -6456,8 +6456,9 @@ function pdSegD(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy;let u=l?((p
 function pdRdp(pts,eps){if(pts.length<3)return pts.slice();const a=pts[0],b=pts[pts.length-1];let mi=0,md=0;for(let i=1;i<pts.length-1;i++){const d=pdSegD(pts[i],a,b);if(d>md){md=d;mi=i;}}
  if(md>eps){const l=pdRdp(pts.slice(0,mi+1),eps),r=pdRdp(pts.slice(mi),eps);return l.slice(0,-1).concat(r);}return[a,b];}
 function pdStroke(e){const k=PD.drawK,C=PD.cur,st=pdStart(C,k),p0=pdPt(e),raw=[[p0.dx-st[0],p0.dy-st[1]]];PD.stroke=raw;
- const mv=ev=>{const p=pdPt(ev);raw.push([p.dx-st[0],p.dy-st[1]]);const sv=$('#pdF');if(sv)sv.innerHTML=pdSVG();};
- const up=()=>{window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);PD.stroke=null;
+ let raf=0;{const sv=$('#pdF');try{sv&&sv.setPointerCapture&&sv.setPointerCapture(e.pointerId);}catch(er){}}
+ const mv=ev=>{const p=pdPt(ev);raw.push([p.dx-st[0],p.dy-st[1]]);if(!raf)raf=requestAnimationFrame(()=>{raf=0;const sv=$('#pdF');if(sv&&PD.stroke)sv.innerHTML=pdSVG();});};
+ const up=()=>{if(raf)cancelAnimationFrame(raf);window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);PD.stroke=null;
   let moved=0;for(const q of raw)moved=Math.max(moved,Math.hypot(q[0]-raw[0][0],q[1]-raw[0][1]));
   C.d=C.d||{};let path=(C.d[k]||[]).slice();
   if(moved<1.2){if(path.length>=CP_PMAX)toast('MAX '+CP_PMAX+' CUTS · UNDO OR CLEAR');else path.push(raw[0]);}   /* a tap adds a cut */
@@ -6466,19 +6467,30 @@ function pdStroke(e){const k=PD.drawK,C=PD.cur,st=pdStart(C,k),p0=pdPt(e),raw=[[
    path=base.concat(sm.slice(1));}
   C.d[k]=cpSanPath(k,st,path)||[];pdDraw();};
  window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);}
-function pdDown(e){const t=e.target.closest&&e.target.closest('[data-k]');
+/* who you grabbed: the closest player (or zone handle) to your finger, not whichever tap circle happens to be drawn on top */
+function pdPick(e){const C=PD.cur,S=PD.side,{dx,dy}=pdPt(e),c=[];
+ if(S==='o'){for(const k of cpK(C))c.push([k,C.f[k]]);for(const k of CPL_KEYS)c.push([k,CPL_DEF[k],0.75]);}
+ else if(S==='t'){for(const k of cpK({fb:0}))c.push([k,CPO_DEF[k]]);}
+ else{for(const k of CPD_KEYS){c.push([k,C.p[k]]);const j=C.a[k];if(j&&j.t==='zone')c.push(['z:'+k,[j.x,j.y],1.1]);}}
+ let best=null,bd=1e9;for(const[k,q,w]of c){if(!q)continue;const d=Math.hypot(q[0]-dx,q[1]-dy)*(w||1);if(d<bd){bd=d;best=k;}}
+ return bd<2.8?best:null;}
+function pdDown(e){const t0=e.target.closest&&e.target.closest('[data-k]'),pk=pdPick(e),t=pk?{getAttribute:()=>pk}:t0;
  if(PD.side==='o'&&PD.drawK&&(!t||t.getAttribute('data-k')===PD.drawK)){e.preventDefault();return pdStroke(e);}
  if(!t)return;e.preventDefault();const k=t.getAttribute('data-k'),zone=k.startsWith('z:'),key=zone?k.slice(2):k;
  if(PD.side==='t'){if(cptInv(PD.cur).includes(key)){toast(CPO_LAB[key]+' IS IN THE TRICK');return;}PD.sel=key;pdDraw();return;}
- if(PD.side==='o'&&cpIsOL(key))return;   /* linemen always block */
- if(key!==PD.drawK)PD.drawK=null;PD.sel=key;PD.drag={k:key,zone};pdDraw();
- const mv=ev=>{if(!PD.drag)return;const{dx,dy}=pdPt(ev),C=PD.cur;
+ if(PD.side==='o'&&cpIsOL(key)){if(key!==PD.drawK)PD.drawK=null;PD.sel=key;pdDraw();return;}   /* linemen don't move, but a tap picks him (to send him out on a route) */
+ if(key!==PD.drawK)PD.drawK=null;PD.sel=key;
+ /* grab offset: he doesn't jump to the middle of your finger, he moves with it */
+ {const p0=pdPt(e),C=PD.cur,q=zone?[C.a[key].x,C.a[key].y]:PD.side==='o'?C.f[key]:C.p[key];PD.drag={k:key,zone,ox:q?q[0]-p0.dx:0,oy:q?q[1]-p0.dy:0,raf:0};}
+ {const sv=$('#pdF');try{sv&&sv.setPointerCapture&&sv.setPointerCapture(e.pointerId);}catch(er){}}   /* keep the finger's events on the field even though its dots are redrawn under it (iPhone dropped the drag) */
+ pdDraw();
+ const mv=ev=>{if(!PD.drag)return;ev.preventDefault&&ev.preventDefault();const p1=pdPt(ev),dx=p1.dx+PD.drag.ox,dy=p1.dy+PD.drag.oy,C=PD.cur;
   if(PD.drag.zone){C.a[key]={t:'zone',x:Math.round(clamp(dx,3,22)*10)/10,y:Math.round(clamp(dy,-24,24)*10)/10};}
   /* while dragging he stays under your finger (only kept inside his own area); the spacing rules snap him into a legal spot when you let go */
   else if(PD.side==='o'){const L0=CPO_LIM[key];C.f[key]=[Math.round(clamp(dx,L0.x[0],L0.x[1])*10)/10,Math.round(clamp(dy,-L0.y[1],L0.y[1])*10)/10];}
   else{const R=CPD_LIM[cpRole(key)];C.p[key]=[Math.round(clamp(dx,R.x[0],R.x[1])*10)/10,Math.round(clamp(dy,-R.y,R.y)*10)/10];}
-  const sv=$('#pdF');if(sv)sv.innerHTML=pdSVG();};
- const up=()=>{const D=PD.drag,C=PD.cur;
+  if(!PD.drag.raf)PD.drag.raf=requestAnimationFrame(()=>{if(PD.drag)PD.drag.raf=0;const sv=$('#pdF');if(sv)sv.innerHTML=pdSVG();});};   /* one redraw per frame, not per touch event */
+ const up=()=>{const D=PD.drag,C=PD.cur;if(D&&D.raf)cancelAnimationFrame(D.raf);
   if(D&&!D.zone){if(PD.side==='o'&&C.f[key]){const raw=C.f[key],ff={};for(const q of cpK(C))if(q!==key)ff[q]=C.f[q];const fin=cpSpotO(key,raw[0],raw[1],ff);
     if((raw[1]<0)!==(fin[1]<0)&&Math.abs(raw[1])>=CPO_LIM[key].y[0])toast('MAX 2 RECEIVERS ON ONE SIDE');C.f[key]=fin;}
    else if(PD.side!=='o'&&C.p[key])C.p[key]=cpSpotD(key,C.p[key][0],C.p[key][1],C.p);}
@@ -8072,8 +8084,8 @@ function upDef(f,dt){
   // receiver sitting down in a curl: defender recovers to a spot behind him, he doesn't teleport onto his hip
   if(parked){steer(f,Math.min(m.x+0.6,119.5),m.y+(M.qb?(M.qb.y-m.y)*0.04:0),f.spd*0.95,f.acc*1.2,dt);return;}
   /* your defenders (defense mode) close back on a receiver who has gotten behind them */
-  const trail=hDef()&&m.x>f.x-0.3&&d2(f,m)<5?1.09:1;
-  const te=m.role==='TE'&&f.role!=='DL',rb=m.role==='RB'&&f.role==='LB',sp=te||rb?Math.max(f.spd,m.spd*(te?1.1:m.x<M.los+1?1.2:1.05)):hDef()?Math.max(f.spd,m.spd*0.96):f.spd,ac=te||rb?Math.max(f.acc,21):f.acc,gap=Math.hypot(f.x-m.x,f.y-m.y),ld=te?(gap>1.5?clamp(gap/sp,0.1,0.8):0.04):rb?clamp(gap/sp,0.2,1.2):0.1;   /* whoever has the TE (the safety on a blitz too) cuts him off once he's behind instead of chasing his back on crossers */   /* the linebacker on the tight end stays on his hip and keeps pace (TEs were running free); on the back he takes an angle to where he's going (screens and swings) */
+  const trail=hDef()&&m.x>f.x-0.3&&d2(f,m)<5?1.02+0.015*lk:1;   /* a beaten defender closes a little, more with a LOCKDOWN coordinator */
+  const te=m.role==='TE'&&f.role!=='DL',rb=m.role==='RB'&&f.role==='LB',sp=te||rb?Math.max(f.spd,m.spd*(te?1.1:m.x<M.los+1?1.2:1.05)):f.spd+Math.max(0,m.spd-f.spd)*clamp((hDef()?0.3:0)+0.1*lk,0,0.75),ac=te||rb?Math.max(f.acc,21):f.acc,gap=Math.hypot(f.x-m.x,f.y-m.y),ld=te?(gap>1.5?clamp(gap/sp,0.1,0.8):0.04):rb?clamp(gap/sp,0.2,1.2):0.1;   /* whoever has the TE (the safety on a blitz too) cuts him off once he's behind instead of chasing his back on crossers */   /* the linebacker on the tight end stays on his hip and keeps pace (TEs were running free); on the back he takes an angle to where he's going (screens and swings) */
   steer(f,Math.min(m.x+m.vx*ld+(hDef()?cush*0.6:cush)*(te?0.25:rb?0:1)*(M.custF?0.6:1)*(xd()?0.35:1),119.5),m.y+m.vy*ld+(te||rb?0:(m.y<26.67?1:-1)*0.85*(aiSide(f.side)?clamp(1-0.3*Math.max(0,diffLvl()),0.35,1):1)),sp*0.97*trail*(1+0.015*lk)*(M.custF?1.06:1)*(xd()?1.13:1),ac*(xd()?1.3:1),dt);return;}   /* custom plays: cover men play a step tighter and quicker */
  steer(f,f.x,f.y,0,10,dt);
 }
