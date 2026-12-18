@@ -41,7 +41,7 @@ export default {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
       return env.LEAGUES.get(env.LEAGUES.idFromName('acct:' + ac[1])).fetch(req);
     }
-    const lg = url.pathname.match(/^\/lg\/([A-Z]{6})$/);
+    const lg = url.pathname.match(/^\/lg\/([A-Z]{6})(?:\/chat)?$/);
     if (lg) {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
       return env.LEAGUES.get(env.LEAGUES.idFromName(lg[1])).fetch(req);
@@ -115,6 +115,7 @@ export class League {
   async fetch(req) {
     const url = new URL(req.url), st = this.state.storage;
     if (url.pathname.startsWith('/acct/')) return this.account(req, url, st);
+    if (url.pathname.endsWith('/chat')) return this.chat(req, url, st);
     const meta = (await st.get('meta')) || { v: 0, n: 0, enc: 'raw' };
     return this.store(req, url, st, meta, this.online(url.searchParams.get('me')), MAX);
   }
@@ -146,6 +147,42 @@ export class League {
       return new Response(JSON.stringify({ v: next.v }), { headers: h({ 'content-type': 'application/json' }) });
     }
     return new Response('method not allowed', { status: 405, headers: h() });
+  }
+  /* league chat: channels of short messages kept with the league (the last 400). GET ?cv=N answers 204 while
+     nothing changed (cheap polling), else the latest 200 and the new cv. POST {t,n,ch,x} adds a message,
+     POST {t,re,e} toggles an emoji reaction. A coach can send at most one message per 0.6s and 20 a minute. */
+  async chat(req, url, st) {
+    const J = (o, status) => new Response(JSON.stringify(o), { status: status || 200, headers: Object.assign({ 'content-type': 'application/json', 'cache-control': 'no-store', 'x-on': this.online(url.searchParams.get('me')) }, CORS) });
+    const meta = (await st.get('meta')) || { v: 0 };
+    if (!meta.v) return J({ err: 'NO SUCH LEAGUE' }, 404);
+    if (!this.ch) this.ch = (await st.get('chat')) || { cv: 0, id: 0, m: [] };
+    const C = this.ch;
+    if (req.method === 'GET') {
+      if (url.searchParams.get('cv') === String(C.cv)) return new Response(null, { status: 204, headers: Object.assign({ 'cache-control': 'no-store', 'x-on': this.online(url.searchParams.get('me')) }, CORS) });
+      return J({ cv: C.cv, m: C.m.slice(-200) });
+    }
+    if (req.method !== 'POST') return J({ err: 'BAD REQUEST' }, 405);
+    const b = await req.json().catch(() => null), now = Date.now();
+    if (!b || !Number.isInteger(b.t) || b.t < 0 || b.t > 99) return J({ err: 'BAD REQUEST' }, 400);
+    if (b.re != null) {
+      const EM = ['🔥', '😂', '👍', '💀', '🏈', '😤', '👀', '🎄'];
+      const m = C.m.find(x => x.id === b.re);
+      if (!m || !EM.includes(b.e)) return J({ err: 'BAD REQUEST' }, 400);
+      m.r = m.r || {}; const a = m.r[b.e] || (m.r[b.e] = []), i = a.indexOf(b.t);
+      if (i >= 0) a.splice(i, 1); else a.push(b.t);
+      if (!a.length) delete m.r[b.e];
+    } else {
+      const x = typeof b.x === 'string' ? b.x.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 300) : '';
+      const ch = ['gen', 'trade', 'talk'].includes(b.ch) ? b.ch : 'gen', n = typeof b.n === 'string' ? b.n.slice(0, 24) : '';
+      if (!x) return J({ err: 'EMPTY' }, 400);
+      this.rate = this.rate || {}; const rr = (this.rate[b.t] || []).filter(t => now - t < 60000);
+      if (rr.length >= 20 || (rr.length && now - rr[rr.length - 1] < 600)) return J({ err: 'SLOW DOWN' }, 429);
+      rr.push(now); this.rate[b.t] = rr;
+      C.m.push({ id: ++C.id, t: b.t, n, ch, x, at: now });
+      if (C.m.length > 400) C.m.splice(0, C.m.length - 400);
+    }
+    C.cv++; await st.put('chat', C);
+    return J({ cv: C.cv, m: C.m.slice(-200) });
   }
   /* one account: who owns the name, and their saves. ops: exists, create, login, reset, logout; GET/PUT = saves (token needed) */
   async account(req, url, st) {

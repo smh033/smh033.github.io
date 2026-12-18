@@ -913,6 +913,23 @@ body{font-family:"Press Start 2P",ui-monospace,Menlo,Consolas,monospace;color:va
 .row{display:flex;gap:6px;align-items:center}.col{display:flex;flex-direction:column;gap:6px}
 .grow{flex:1;min-width:0;min-height:0}.sp{flex:1}.ctr{justify-content:center}.end{justify-content:flex-end}.stretch{align-items:stretch}
 .s16{font-size:16px}.s12{font-size:12px}.s10{font-size:10px}.s7{font-size:7px}.s6{font-size:6px}
+/* league chat */
+.chbt{padding:3px 6px 2px;font-size:7px;position:relative;white-space:nowrap}.chbt i,.chc i{font-style:normal;background:#e8423a;color:#fff;border-radius:7px;padding:1px 4px 0;margin-left:4px;font-size:6px}
+.chside{width:122px;flex:0 0 122px;background:rgba(0,0,0,.28);border:2px solid rgba(255,255,255,.14);padding:5px;overflow-y:auto;min-height:0}
+.chc{font-size:7px;padding:5px 5px 4px;margin-bottom:2px;cursor:pointer;color:#aab4d8;display:flex;justify-content:space-between;align-items:center;border-radius:3px}
+.chc:hover{background:rgba(255,255,255,.07);color:#fff}.chc.on{background:rgba(255,255,255,.14);color:#fff}
+.chu{display:flex;align-items:center;gap:4px;font-size:6px;margin:3px 0;white-space:nowrap;overflow:hidden}.chu.off{opacity:.45}.chu .chav{width:12px;height:12px;font-size:4px;border-width:1px}
+.chtop{padding:4px 6px 3px;border-bottom:2px solid rgba(255,255,255,.14);color:#fff}
+.chmsgs{flex:1;min-height:0;overflow-y:auto;background:rgba(0,0,0,.22);border:2px solid rgba(255,255,255,.1);padding:4px 2px}
+.chm{display:flex;gap:6px;padding:4px 22px 3px 5px;position:relative;border-left:2px solid transparent}.chm.g{padding-top:1px}
+.chm:hover{background:rgba(255,255,255,.04)}.chm.men{background:rgba(255,210,63,.09);border-left-color:#ffd23f}
+.chav{flex:0 0 22px;width:22px;height:22px;border-radius:50%;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:5px;color:#fff;text-shadow:1px 1px 0 #000;overflow:hidden}.chav0{flex:0 0 22px}
+.chb{min-width:0;flex:1}.chh{display:flex;gap:5px;align-items:baseline;font-size:7px;margin-bottom:3px;flex-wrap:wrap}.chh .dim{font-size:5px}
+.chtag{font-size:5px;background:rgba(255,255,255,.14);padding:1px 3px 0;border-radius:2px}.chtag.h{background:#ffd23f;color:#000}
+.chx{font-size:7px;line-height:1.75;overflow-wrap:anywhere;color:#e8ecff;-webkit-user-select:text;user-select:text}.chx .chat{color:#ffd23f;font-weight:normal;background:rgba(255,210,63,.14);padding:0 2px}
+.chrs{display:flex;gap:3px;flex-wrap:wrap;margin-top:3px}.chre{font-size:7px;padding:2px 5px 1px;border-radius:8px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);cursor:pointer}.chre.on{border-color:#7fb4ff;background:rgba(80,130,255,.25)}
+.chadd{position:absolute;right:3px;top:3px;font-size:7px;opacity:.35;cursor:pointer;padding:2px}.chm:hover .chadd{opacity:.9}
+.chpk{display:flex;gap:2px;margin-top:3px;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.2);border-radius:4px;padding:2px;width:max-content}.chpk span{cursor:pointer;font-size:10px;padding:1px 2px}.chpk span:hover{background:rgba(255,255,255,.15);border-radius:3px}
 .dim{color:var(--dim)}.yl{color:var(--yl2)}.rdt{color:#ff7a70}.grt{color:#7dff8a}.cyt{color:var(--cy)}
 .ttl{display:flex;align-items:center;justify-content:center;gap:10px;font-size:16px;line-height:1;text-shadow:2px 2px 0 var(--nv);white-space:nowrap}
 .ttl.sm{font-size:12px}
@@ -10542,7 +10559,70 @@ ACT.olKick2=d=>{UI.modal=null;const t=+d.t;olTx(()=>{if(L.online.host!==L.user||
 function olHubBar(){const W=olWaiting(),me=W.find(x=>x.t===L.user),mine=!!me&&!me.blocked,others=W.filter(x=>x.t!==L.user).length,n=(OL.on||[]).filter(t=>t!==L.user&&isHuman(t)).length;
  const st=OL.err?`<span class="rdt">${OL.err==='OFFLINE'?'OFFLINE · RETRYING':'SYNCING'}</span>`:mine?'<span class="yl">YOUR MOVE</span>':me?`<span>${esc(me.what)}</span>`:others?`<span>WAITING ON ${others}</span>`:'<span class="grt">ALL DONE</span>';
  const inc=olOffers().filter(x=>x.st==='open'&&x.to===L.user).length;
- return`<div class="row ctr" style="gap:8px;cursor:pointer" data-a="go" data-s="olcoaches"><span class="s10 yl" style="letter-spacing:3px">${esc(L.online.code)}</span><span class="s7">${st}</span>${inc?`<span class="s7 yl blink" data-a="go" data-s="oltrades">TRADE OFFER${inc>1?'S':''} (${inc})</span>`:''}<span class="s7 grt">● ${n} ON</span><span class="s7 dim">COACHES &gt;</span></div>`;}
+ return`<div class="row ctr" style="gap:8px;cursor:pointer" data-a="go" data-s="olcoaches"><span class="s10 yl" style="letter-spacing:3px">${esc(L.online.code)}</span><span class="s7">${st}</span>${inc?`<span class="s7 yl blink" data-a="go" data-s="oltrades">TRADE OFFER${inc>1?'S':''} (${inc})</span>`:''}<span class="s7 grt">● ${n} ON</span><span class="s7 dim">COACHES &gt;</span><span class="bt chbt" data-a="olChat" id="chB">💬 CHAT${chUnread()?'<i>'+chUnread()+'</i>':''}</span></div>`;}
+/* ---------- league chat (Discord style): channels, coach avatars in team colours, grouped messages, emoji
+   reactions, @mentions, unread badges. Stored on the relay with the league (/lg/CODE/chat, last 400 messages).
+   Polls every 1.5s while the chat is open, every 6s elsewhere in the league, never during a game. ---------- */
+const CH_CH=[['gen','GENERAL'],['trade','TRADES'],['talk','TRASH TALK']],CH_EM=['🔥','😂','👍','💀','🏈','😤','👀','🎄'];
+const LCH={cv:-1,m:[],code:null,busy:false,err:'',at:0,ch:'gen',pick:null,draft:''};
+const chKey=()=>'rf_chseen_'+(OL&&OL.code);
+function chSeen(){try{return JSON.parse(localStorage.getItem(chKey())||'null');}catch(e){return null;}}
+function chSeenPut(o){try{localStorage.setItem(chKey(),JSON.stringify(o));}catch(e){}}
+function chUnread(ch){if(!L||!OL||LCH.code!==OL.code)return 0;const s=chSeen()||{};return LCH.m.filter(m=>(!ch||m.ch===ch)&&m.id>(s[m.ch]||0)&&m.t!==L.user).length;}
+function chMarkRead(){if(!LCH.m.length)return;const s=chSeen()||{};for(const m of LCH.m)if(m.ch===LCH.ch)s[m.ch]=Math.max(s[m.ch]||0,m.id);chSeenPut(s);}
+const chMine=t=>!!L&&!!OL&&t===L.user;
+function chMe(){const s=seatOf(L.user)||L;return String(s.coach||abbr(L.user)).slice(0,24);}
+function chMention(x){if(!L)return false;const me=[abbr(L.user),chMe()].filter(Boolean).map(v=>'@'+String(v).toLowerCase().replace(/\s+/g,''));const t=x.toLowerCase().replace(/\s+/g,'');return me.some(v=>t.includes(v))||/@everyone/i.test(x);}
+async function chPoll(){if(!olLive()||LCH.busy||M)return;if(LCH.code!==OL.code){LCH.code=OL.code;LCH.cv=-1;LCH.m=[];}
+ const o=OL;LCH.busy=true;LCH.at=performance.now();
+ try{const r=await fetch(OL_URL+'/lg/'+o.code+'/chat?cv='+LCH.cv+(o.me!=null?'&me='+o.me:''),{cache:'no-store',signal:olTimeout()});
+  if(OL!==o)return;try{o.on=JSON.parse(r.headers.get('x-on')||'[]');}catch(e){}
+  if(r.status===204){LCH.err='';return;}
+  const j=await r.json().catch(()=>({}));if(!r.ok||j.err){LCH.err=r.status===404&&!r.headers.get('x-on')?'CHAT NEEDS THE NEW RELAY':j.err||'CHAT OFFLINE';return chPaint();}
+  chGot(j);}catch(e){LCH.err='CHAT OFFLINE · RETRYING';chPaint();}finally{LCH.busy=false;}}
+function chGot(j){const first=LCH.cv<0,last=LCH.m.length?LCH.m[LCH.m.length-1].id:0;LCH.cv=j.cv;LCH.m=j.m||[];LCH.err='';
+ if(first&&!chSeen()){const s={};for(const m of LCH.m)s[m.ch]=Math.max(s[m.ch]||0,m.id);chSeenPut(s);}   /* joining: old messages aren't "new" */
+ if(!first&&UI.scr!=='olchat'&&!M){const nw=LCH.m.filter(m=>m.id>last&&m.t!==L.user);if(nw.length){const m=nw[nw.length-1];toast((chMention(m.x)?'@ ':'💬 ')+(m.n||abbr(m.t))+': '+m.x.slice(0,42)+(m.x.length>42?'...':''));try{sfx('coin');}catch(e){}}}
+ if(UI.scr==='olchat')chMarkRead();chPaint();}
+function chTime(at){const d=new Date(at),n=new Date(),hm=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});return d.toDateString()===n.toDateString()?'TODAY '+hm:(d.getMonth()+1)+'/'+d.getDate()+' '+hm;}
+function chAv(t){const c=teamCol(t);return`<div class="chav" style="background:${c.c1};border-color:${c.c2}">${esc(abbr(t)).slice(0,3)}</div>`;}
+function chText(x){let h=esc(x);h=h.replace(/(@[A-Za-z0-9_]+)/g,'<b class="chat">$1</b>');return h;}
+function chMsgsHTML(){const list=LCH.m.filter(m=>m.ch===LCH.ch);if(!list.length)return`<div class="s7 dim" style="text-align:center;line-height:2;padding:30px 10px">${LCH.err?esc(LCH.err):'NO MESSAGES IN #'+(CH_CH.find(c=>c[0]===LCH.ch)||['',''])[1]+' YET.<br>SAY SOMETHING!'}</div>`;
+ let h='',prev=null;for(const m of list){const grp=prev&&prev.t===m.t&&m.at-prev.at<5*60000,c=teamCol(m.t),men=m.t!==L.user&&chMention(m.x);
+  const re=m.r?Object.entries(m.r).map(([e,a])=>`<span class="chre${a.includes(L.user)?' on':''}" data-a="chRe" data-i="${m.id}" data-e="${e}">${e} ${a.length}</span>`).join(''):'';
+  const pick=LCH.pick===m.id?`<div class="chpk">${CH_EM.map(e=>`<span data-a="chRe" data-i="${m.id}" data-e="${e}">${e}</span>`).join('')}</div>`:'';
+  h+=`<div class="chm${grp?' g':''}${men?' men':''}">${grp?'<div class="chav0"></div>':chAv(m.t)}<div class="chb">${grp?'':`<div class="chh"><span style="color:${lum(c.c1)<70?c.c2:c.c1}">${esc(m.n||abbr(m.t))}</span><span class="chtag">${esc(abbr(m.t))}</span>${m.t===L.online.host?'<span class="chtag h">HOST</span>':''}<span class="dim">${chTime(m.at)}</span></div>`}<div class="chx">${chText(m.x)}</div>${re?`<div class="chrs">${re}</div>`:''}${pick}</div><span class="chadd" data-a="chPick" data-i="${m.id}">☺+</span></div>`;prev=m;}
+ return h;}
+function chSideHTML(){const on=OL.on||[];
+ return`<div class="s6 dim" style="margin:2px 0 3px">CHANNELS</div>${CH_CH.map(([k,l])=>{const u=chUnread(k);return`<div class="chc${LCH.ch===k?' on':''}" data-a="chCh" data-v="${k}"><span># ${l}</span>${u&&LCH.ch!==k?`<i>${u}</i>`:''}</div>`;}).join('')}
+ <div class="s6 dim" style="margin:8px 0 3px">COACHES · ${humans().filter(t=>t===L.user||on.includes(t)).length} ON</div>
+ ${humans().slice().sort((a,b)=>((b===L.user||on.includes(b))-(a===L.user||on.includes(a)))||a-b).map(t=>{const o=t===L.user||on.includes(t);return`<div class="chu${o?'':' off'}"><span class="${o?'grt':'dim'}">●</span>${chAv(t)}<span>${esc((seatOf(t)||{}).coach||abbr(t))}</span></div>`;}).join('')}`;}
+function chPaint(){const b=document.getElementById('chB');if(b)b.innerHTML='💬 CHAT'+(chUnread()?'<i>'+chUnread()+'</i>':'');
+ if(UI.scr!=='olchat')return;const m=document.getElementById('chM'),sd=document.getElementById('chS');
+ if(m){const atBot=m.scrollHeight-m.scrollTop-m.clientHeight<40;m.innerHTML=chMsgsHTML();if(atBot||LCH.stick){m.scrollTop=m.scrollHeight;LCH.stick=false;}}
+ if(sd)sd.innerHTML=chSideHTML();}
+SCR.olchat=()=>{if(!olLive())return SCR.olmenu();LCH.stick=true;setTimeout(()=>{chPaint();const i=document.getElementById('chIn');if(i&&!('ontouchstart' in window))i.focus();},0);
+ const cl=(CH_CH.find(c=>c[0]===LCH.ch)||['',''])[1];
+ return`<div class="screen" style="gap:6px">
+ <div class="row" style="gap:6px;width:100%;align-items:center"><button class="bt ico" data-a="olChatBack">${ICON.back}</button><div class="grow">${ttl('LEAGUE CHAT',true)}</div><span class="s7 yl" style="letter-spacing:2px">${esc(L.online.code)}</span></div>
+ <div class="row grow" style="gap:6px;width:100%;min-height:0;align-items:stretch">
+  <div id="chS" class="chside scroll">${chSideHTML()}</div>
+  <div class="col grow" style="min-width:0;gap:5px">
+   <div class="s7 chtop"># ${cl}${LCH.err?' · <span class="rdt">'+esc(LCH.err)+'</span>':''}</div>
+   <div id="chM" class="chmsgs scroll">${chMsgsHTML()}</div>
+   <div class="row" style="gap:5px;align-items:center"><input class="txt grow" id="chIn" maxlength="300" autocomplete="off" spellcheck="true" placeholder="MESSAGE #${cl}" value="${esc(LCH.draft)}" oninput="LCH.draft=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault();ACT.chSend();}" style="min-width:0"><button class="bt y" data-a="chSend">SEND</button></div>
+  </div></div></div>`;};
+ACT.olChat=()=>{if(!olLive())return;LCH.pick=null;go('olchat');chMarkRead();chPoll();};
+ACT.olChatBack=()=>{LCH.pick=null;olResume();};
+ACT.chCh=d=>{LCH.ch=d.v;LCH.pick=null;render();chMarkRead();chPaint();};
+ACT.chPick=d=>{const i=+d.i;LCH.pick=LCH.pick===i?null:i;chPaint();};
+async function chPost(body){const o=OL;try{const r=await fetch(OL_URL+'/lg/'+o.code+'/chat'+(o.me!=null?'?me='+o.me:''),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),signal:olTimeout()});
+  const j=await r.json().catch(()=>({}));if(OL!==o)return false;if(!r.ok||j.err){toast(r.status===429?'SLOW DOWN A SEC':j.err||'COULD NOT SEND');return false;}LCH.code=o.code;chGot(j);return true;}catch(e){toast('COULD NOT SEND · CHECK YOUR CONNECTION');return false;}}
+ACT.chSend=()=>{const i=document.getElementById('chIn'),x=(i?i.value:LCH.draft).trim();if(!x||!olLive())return;
+ if(i)i.value='';const keep=LCH.draft;LCH.draft='';LCH.stick=true;
+ chPost({t:L.user,n:chMe(),ch:LCH.ch,x}).then(ok=>{if(!ok){LCH.draft=keep;const j=document.getElementById('chIn');if(j&&!j.value)j.value=keep;}else chMarkRead();});};
+ACT.chRe=d=>{LCH.pick=null;chPost({t:L.user,re:+d.i,e:d.e});};
+setInterval(()=>{if(!olLive()||M||document.visibilityState==='hidden')return;const open=UI.scr==='olchat',gap=performance.now()-LCH.at;if(open?gap>=1400:gap>=6000)chPoll();},700);
 function olWaitHTML(title,sub){const W=olWaiting().filter(x=>x.t!==L.user);
  return`<div class="mp" style="width:400px;align-items:center;text-align:center">${ttl(title,true)}${sub?`<div class="s7 dim" style="line-height:1.8">${sub}</div>`:''}<div class="s7" style="line-height:1.9">${W.length?'WAITING ON:<br>'+W.map(x=>esc(abbr(x.t)+' ('+((seatOf(x.t)||{}).coach||'')+') · '+x.what)).join('<br>'):'EVERYONE IS DONE · THE LEAGUE MOVES ON...'}</div><div class="row"><button class="bt" data-a="close">OK</button><button class="bt" data-a="go" data-s="olcoaches">COACHES</button><button class="bt y" data-a="olRefresh">REFRESH</button></div></div>`;}
 ACT.olRefresh=()=>{UI.modal=null;olTx(olGates).then(()=>olResume());};
