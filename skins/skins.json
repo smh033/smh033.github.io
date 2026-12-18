@@ -39,6 +39,8 @@
     { "id": "nfl-josh-allen", "name": "JOSH ALLEN", "file": "nfl-josh-allen.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true, "shop": { "price": 600, "rarity": "epic", "cat": "nfl" } },
     { "id": "nfl-antonio-brown", "name": "ANTONIO BROWN", "file": "nfl-antonio-brown.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true, "shop": { "price": 600, "rarity": "epic", "cat": "nfl" } },
     { "id": "nfl-randy-moss", "name": "RANDY MOSS", "file": "nfl-randy-moss.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true, "shop": { "price": 800, "rarity": "legendary", "cat": "nfl" } },
-    { "id": "nfl-jerry-rice", "name": "JERRY RICE", "file": "nfl-jerry-rice.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true, "shop": { "price": 800, "rarity": "legendary", "cat": "nfl" } }
+    { "id": "nfl-jerry-rice", "name": "JERRY RICE", "file": "nfl-jerry-rice.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true, "shop": { "price": 800, "rarity": "legendary", "cat": "nfl" } },
+    { "id": "gta-jason", "name": "JASON", "file": "gta-jason.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true, "shop": { "price": 800, "rarity": "gta", "cat": "gta" } },
+    { "id": "gta-lucia", "name": "LUCIA", "file": "gta-lucia.png", "frame": [144, 192], "scale": 0.0833, "tint": false, "secret": true, "shop": { "price": 800, "rarity": "gta", "cat": "gta" } }
   ]
 }
