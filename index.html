@@ -8909,7 +8909,7 @@ function fxBlob(r,pal){const key='b'+r+pal.join();let c=FXG.get(key);if(c)return
 function fxBolt(x0,y0,x1,y1,dis,depth,out){if(depth<=0){out.push([x1,y1]);return;}const mx=(x0+x1)/2+(Math.random()-.5)*dis,my=(y0+y1)/2+(Math.random()-.5)*dis;
  fxBolt(x0,y0,mx,my,dis*.55,depth-1,out);fxBolt(mx,my,x1,y1,dis*.55,depth-1,out);}
 function fxState(st){if(FXS.m!==M){FXS.clear();FXS.m=M;}const key=st.f||(st.lk.spr+(st.side||''));let S=FXS.get(key);if(!S){S={t:performance.now()/1000,p:[],h:[],arcs:[],acc:{},nx:0};FXS.set(key,S);}return S;}
-const FX_PAL={smoke:['#0e1712','#1f2d24','#34463a'],smokeG:['#0f2416','#1d4a2a','#2f7a44'],ash:['#1a1412','#2c2422','#433a36'],fire0:['#ffb020','#ffe27a','#fffbe0'],fire1:['#e0400e','#ff8a14','#ffc21e'],fire2:['#6a1a0a','#b8300c','#ff6a12'],gold:['#b07a10','#ffc81e','#fff4c0']};
+const FX_PAL={smoke:['#0e1712','#1f2d24','#34463a'],smokeG:['#0f2416','#1d4a2a','#2f7a44'],ash:['#1a1412','#2c2422','#433a36'],gf0:['#ffe27a','#fff6c8','#ffffff'],gf1:['#d8960e','#ffd23f','#fff0a0'],gf2:['#7a4e06','#c88a0a','#ffc81e'],fire0:['#ffb020','#ffe27a','#fffbe0'],fire1:['#e0400e','#ff8a14','#ffc21e'],fire2:['#6a1a0a','#b8300c','#ff6a12'],gold:['#b07a10','#ffc81e','#fff4c0']};
 const FIRE=[[255,250,220],[255,226,120],[255,170,40],[245,96,18],[196,40,10],[90,40,30]];
 function fireCol(a){const t=Math.min(.999,a)*(FIRE.length-1),i=t|0,f=t-i,A=FIRE[i],B=FIRE[i+1];return`rgb(${A[0]+(B[0]-A[0])*f|0},${A[1]+(B[1]-A[1])*f|0},${A[2]+(B[2]-A[2])*f|0})`;}
 function fxTrail(st,sx,sy,kind){
@@ -8921,7 +8921,7 @@ function fxTrail(st,sx,sy,kind){
  const emit=(name,rate,fn)=>{if(!on)return;S.acc[name]=(S.acc[name]||0)+rate*dt*(.35+.65*k);while(S.acc[name]>=1){S.acc[name]--;if(P.length<220)P.push(fn());}};
  const at=(h,spread,v,vh,life,o)=>Object.assign({x:st.x+(R()-.5)*spread/ppy,y:st.y+(R()-.5)*spread*.4/ppy,h:h+jy,vx:bx*v+(R()-.5)*.6,vy:by*v*.6+(R()-.5)*.5,vh,age:0,life,sd:R()},o);
  /* path history for ribbons */
- if(on){S.h.push({x:st.x,y:st.y,jy,t:now});}while(S.h.length&&(now-S.h[0].t>.26||!on&&now-S.h[0].t>.1))S.h.shift();
+ if(on){S.h.push({x:st.x,y:st.y,jy,t:now});}while(S.h.length&&(now-S.h[0].t>(kind==='doomgold'?.42:.26)||!on&&now-S.h[0].t>.1))S.h.shift();
  if(kind==='doomsmoke'){
   emit('smoke',46,()=>at(2+R()*BH*.85,8,.6+R()*1.2,6+R()*10,.7+R()*.5,{t:'smoke',r0:1+R()*1.5,r1:4+R()*4}));
   emit('wisp',22,()=>at(4+R()*BH*.8,10,.8+R()*1.4,8+R()*14,.45+R()*.35,{t:'wisp'}));
@@ -8933,7 +8933,8 @@ function fxTrail(st,sx,sy,kind){
    const arc={pts,age:0,life:.11+R()*.07,br:null};if(R()<.6){const i=2+(R()*(pts.length-4)|0),[qx,qy]=pts[i],b=[[qx,qy]];fxBolt(qx,qy,qx+(R()-.5)*22,qy+(R()-.3)*18,8,3,b);arc.br=b;}
    S.arcs.push(arc);if(R()<.5){const a2={pts:[],age:0,life:.08,br:null,front:1},x0=(R()-.5)*10,y0=-(R()*BH*.9);a2.pts.push([x0,y0]);fxBolt(x0,y0,x0+(R()-.5)*14,y0+(R()-.5)*16,7,3,a2.pts);S.arcs.push(a2);}}
  }else if(kind==='doomgold'){
-  emit('mote',38,()=>at(2+R()*BH,12,.3+R()*.8,10+R()*16,.7+R()*.6,{t:'mote'}));
+  emit('gfire',120,()=>at(1+R()*BH*.95,7,.5+R()*1.1,16+R()*24,.28+R()*.3,{t:'gfire',r0:1.4+R()*1.9}));
+  emit('mote',30,()=>at(2+R()*BH,12,.3+R()*.8,10+R()*16,.7+R()*.6,{t:'mote'}));
   emit('star',7,()=>at(4+R()*BH,14,.4+R()*.6,6+R()*8,.5+R()*.3,{t:'star'}));
   emit('ray',9,()=>at(0,10,.2,26+R()*20,.45+R()*.2,{t:'ray',len:6+R()*10}));
  }else if(kind==='torch'){
@@ -8953,10 +8954,11 @@ function fxTrail(st,sx,sy,kind){
   if(kind==='doomsmoke')ground('40,255,110',16,.45*k*pul);
   if(kind==='doomgold'){ground('255,205,60',18,.55*k*pul);cx.globalAlpha=.28*k*pul;const G=fxGlow('255,215,90',22);cx.drawImage(G,sx-22,sy-jy-BH*.55-22);}
   if(kind==='torch'){ground('255,120,20',18,.55*k*pul);cx.globalAlpha=.3*k;const G=fxGlow('255,150,40',20);cx.drawImage(G,sx-20,sy-jy-BH*.5-20);}}
+ if(kind==='doomgold')goldBack(st,S,sx,sy,BH,now);
  /* ribbons of light behind God Emperor Doom */
  if(kind==='doomgold'&&S.h.length>2){const H=S.h,n=H.length;
-  for(const[hh,wmax]of[[BH*.72,5],[BH*.38,4]]){const pts=H.map(q=>[wx(q.x),wy(q.y)-q.jy-hh]);pts.push([sx,sy-jy-hh]);
-   for(const[wm,col,al]of[[1,'255,200,40',.38],[.45,'255,248,215',.9]]){for(let i=1;i<pts.length;i++){const a=i/pts.length,[x0,y0]=pts[i-1],[x1,y1]=pts[i],w=wmax*wm*a;
+  for(const[hh,wmax]of[[BH*.74,7],[BH*.4,5.5]]){const pts=H.map(q=>[wx(q.x),wy(q.y)-q.jy-hh]);pts.push([sx,sy-jy-hh]);
+   for(const[wm,col,al]of[[2.2,'255,190,40',.16],[1,'255,205,50',.5],[.4,'255,252,230',.95]]){for(let i=1;i<pts.length;i++){const a=i/pts.length,[x0,y0]=pts[i-1],[x1,y1]=pts[i],w=wmax*wm*a;
      cx.globalAlpha=al*a*S.k;cx.strokeStyle=`rgb(${col})`;cx.lineWidth=Math.max(.6,w);cx.lineCap='round';cx.beginPath();cx.moveTo(x0,y0);cx.lineTo(x1,y1);cx.stroke();}}}}
  for(const p of P){const a=p.age/p.life,X=wx(p.x),Y=wy(p.y)-p.h;
   if(p.t==='smoke'||p.t==='soot'){const r=Math.max(1,Math.round(p.r0+(p.r1-p.r0)*Math.sqrt(a)));
@@ -8964,6 +8966,9 @@ function fxTrail(st,sx,sy,kind){
    cx.globalAlpha=(p.t==='soot'?.32:.78)*(1-a)*(a<.08?a/.08:1);cx.drawImage(fxBlob(r,p.t==='soot'?FX_PAL.ash:(a<.3?FX_PAL.smokeG:FX_PAL.smoke)),Math.round(X-r),Math.round(Y-r));}
   else if(p.t==='wisp'){const wob=Math.sin(now*10+p.sd*20)*2;cx.globalAlpha=.85*(1-a);const G=fxGlow('60,255,120',4);cx.drawImage(G,X+wob-4,Y-4);cx.fillStyle=a<.5?'#eaffef':'#7aff9a';cx.fillRect(Math.round(X+wob),Math.round(Y),1,1);}
   else if(p.t==='mote'){const tw=.6+.4*Math.sin(now*14+p.sd*30),r=3;cx.globalAlpha=(1-a)*.9*tw;const G=fxGlow('255,210,70',r+2);cx.drawImage(G,X-r-2,Y-r-2);cx.fillStyle=a<.4?'#ffffff':'#ffe27a';cx.fillRect(Math.round(X),Math.round(Y),1+(p.sd<.3),1+(p.sd<.3));}
+  else if(p.t==='gfire'){const r=Math.max(.6,p.r0*(1-a*.8)),rr=Math.max(1,Math.round(r)),wob=Math.sin(now*16+p.sd*40)*1.2*a,pal=a<.3?FX_PAL.gf0:a<.65?FX_PAL.gf1:FX_PAL.gf2;
+   if(a<.4){cx.globalAlpha=.3*(1-a);const G=fxGlow('255,215,80',rr*2+3);cx.drawImage(G,X-G.width/2,Y-G.height/2);}
+   cx.globalAlpha=Math.min(1,1.3*(1-a));cx.drawImage(fxBlob(rr,pal),Math.round(X+wob-rr),Math.round(Y-rr-a*4));}
   else if(p.t==='ray'){cx.globalAlpha=(1-a)*.55;cx.fillStyle='#ffe9a0';cx.fillRect(Math.round(X),Math.round(Y-p.len),1,Math.round(p.len));}
   else if(p.t==='fire'){const r=Math.max(.6,p.r0*(1-a*.85));
    if(a<.45){cx.globalAlpha=.32*(1-a);const G=fxGlow('255,140,30',Math.round(r*2.4+2));cx.drawImage(G,X-G.width/2,Y-G.height/2);}
@@ -8976,6 +8981,25 @@ function fxArc(ar,sx,sy){const f=1-ar.age/ar.life,dr=(pts,w)=>{cx.beginPath();pt
  cx.lineJoin='miter';cx.lineCap='square';
  for(const[w,col,al]of[[5,'#12ff58',.22],[2.4,'#3aff6a',.75],[1,'#f2fff4',1]]){cx.globalAlpha=al*f;cx.strokeStyle=col;dr(ar.pts,w);if(ar.br)dr(ar.br,Math.max(1,w*.6));}
  const[x,y]=ar.pts[ar.pts.length-1];cx.globalAlpha=.7*f;const G=fxGlow('80,255,140',6);cx.drawImage(G,sx+x-6,sy+y-6);}
+
+/* God Emperor Doom extras: gold afterimages along his path, a halo behind his head, light orbs circling him */
+function goldOrbs(st,S,sx,sy,BH,now,front){if(!S.on)return;const jy=st.jy||0,k=S.k;
+ for(let i=0;i<3;i++){for(let j=6;j>=0;j--){const an=(now-j*.018)*4.2+i*2.094,sn=Math.sin(an);if((sn>0)!==front)continue;
+   const x=sx+Math.cos(an)*12,y=sy-jy-BH*.5+sn*3.5+Math.sin(now*1.7+i*2)*BH*.28,al=k*(j?(1-j/7)*.45:1);
+   if(j){cx.globalAlpha=al;cx.fillStyle='#ffd23f';cx.fillRect(Math.round(x),Math.round(y),1,1);continue;}
+   cx.globalAlpha=al*.8;const G=fxGlow('255,220,90',6);cx.drawImage(G,x-6,y-6);cx.globalAlpha=al;cx.fillStyle='#fff8dc';cx.fillRect(Math.round(x)-1,Math.round(y),3,1);cx.fillRect(Math.round(x),Math.round(y)-1,1,3);}}}
+function goldBack(st,S,sx,sy,BH,now){if(!S.on)return;const k=S.k,o=st.o,u=o.u||2,H=S.h,n=H.length;
+ /* afterimages */
+ for(const[back,al,col]of[[.3,.26,'#ffb81e'],[.2,.4,'#ffd84a'],[.1,.55,'#fff0a0']]){let q=null;for(let i=n-1;i>=0;i--)if(now-H[i].t>=back){q=H[i];break;}if(!q)continue;
+  const gx=Math.round(wx(q.x)),gy=Math.round(wy(q.y)-q.jy),spr=sprite(st.lk,Object.assign({},o,{t:(o.t||0)-back}));
+  cx.save();cx.translate(gx,gy);cx.scale(PSC,PSC);cx.translate(-gx,-gy);cx.globalAlpha=al*k;cx.drawImage(trailTint(spr,col),gx-24*u,gy-34*u);cx.restore();}
+ /* halo: a thin glowing ring behind the head */
+ const jy=st.jy||0,hx=sx+Math.round(ttHeadDX(o||{})),hy=sy-jy-Math.round(36*PSC),pul=.75+.25*Math.sin(now*5);
+ cx.globalAlpha=.7*k*pul;const G=fxGlow('255,225,110',16);cx.drawImage(G,hx-16,hy-16);
+ cx.globalAlpha=k*pul;cx.strokeStyle='#ffc81e';cx.lineWidth=2.2;cx.beginPath();cx.ellipse(hx,hy,8,3,0,0,7);cx.stroke();
+ cx.strokeStyle='#fff6c8';cx.lineWidth=1;cx.beginPath();cx.ellipse(hx,hy,8,3,0,0,7);cx.stroke();
+ for(let i=0;i<4;i++){const an=now*3+i*Math.PI/2;cx.fillStyle='#ffffff';cx.fillRect(Math.round(hx+Math.cos(an)*8),Math.round(hy+Math.sin(an)*3),1,1);}
+ goldOrbs(st,S,sx,sy,BH,now,false);}
 /* rim light on the sprite itself, drawn just under it inside drawPS's transform */
 function fxRim(st,sx,py,blk){const kind=fxKindOf(st);if(!kind||st.hot===false)return;const S=FXS.get(st.f||(st.lk.spr+(st.side||'')));if(!S||!S.on)return;
  const o=st.o,u=o.u||2,spr=sprite(blk||st.lk,o),now=performance.now()/1000,x=Math.round(sx)-24*u,y=py-34*u,k=S.k;
@@ -8986,7 +9010,7 @@ function fxRim(st,sx,py,blk){const kind=fxKindOf(st);if(!kind||st.hot===false)re
  cx.restore();}
 /* front layer: arcs crossing his body, embers and sparks in front */
 function fxFront(st,sx,sy){const kind=fxKindOf(st);if(!kind)return;const S=FXS.get(st.f||(st.lk.spr+(st.side||'')));if(!S)return;const jy=st.jy||0;cx.save();
- for(const ar of S.arcs)if(ar.front)fxArc(ar,sx,sy-jy);
+ for(const ar of S.arcs)if(ar.front)fxArc(ar,sx,sy-jy);if(kind==='doomgold')goldOrbs(st,S,sx,sy,30*PSC,performance.now()/1000,true);
  for(const p of S.p){const a=p.age/p.life,X=wx(p.x),Y=wy(p.y)-p.h;
   if(p.t==='gspark'){cx.globalAlpha=1-a;cx.strokeStyle=a<.4?'#eaffef':'#3aff6a';cx.lineWidth=1;cx.beginPath();cx.moveTo(Math.round(X),Math.round(Y));cx.lineTo(Math.round(X-p.vx*ppyOf(st)*.03),Math.round(Y+p.vh*.03));cx.stroke();}
   else if(p.t==='ember'){const fl=Math.sin(now2()*30+p.sd*50)>-.3;if(!fl)continue;cx.globalAlpha=1-a;const G=fxGlow('255,140,30',3);cx.drawImage(G,X-3,Y-3);cx.fillStyle=a<.5?'#fff2b0':'#ff8a1a';cx.fillRect(Math.round(X),Math.round(Y),1,1);}
