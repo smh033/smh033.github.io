@@ -8993,12 +8993,6 @@ function goldBack(st,S,sx,sy,BH,now){if(!S.on)return;const k=S.k,o=st.o,u=o.u||2
  for(const[back,al,col]of[[.3,.26,'#ffb81e'],[.2,.4,'#ffd84a'],[.1,.55,'#fff0a0']]){let q=null;for(let i=n-1;i>=0;i--)if(now-H[i].t>=back){q=H[i];break;}if(!q)continue;
   const gx=Math.round(wx(q.x)),gy=Math.round(wy(q.y)-q.jy),spr=sprite(st.lk,Object.assign({},o,{t:(o.t||0)-back}));
   cx.save();cx.translate(gx,gy);cx.scale(PSC,PSC);cx.translate(-gx,-gy);cx.globalAlpha=al*k;cx.drawImage(trailTint(spr,col),gx-24*u,gy-34*u);cx.restore();}
- /* halo: a thin glowing ring behind the head */
- const jy=st.jy||0,hx=sx+Math.round(ttHeadDX(o||{})),hy=sy-jy-Math.round(36*PSC),pul=.75+.25*Math.sin(now*5);
- cx.globalAlpha=.7*k*pul;const G=fxGlow('255,225,110',16);cx.drawImage(G,hx-16,hy-16);
- cx.globalAlpha=k*pul;cx.strokeStyle='#ffc81e';cx.lineWidth=2.2;cx.beginPath();cx.ellipse(hx,hy,8,3,0,0,7);cx.stroke();
- cx.strokeStyle='#fff6c8';cx.lineWidth=1;cx.beginPath();cx.ellipse(hx,hy,8,3,0,0,7);cx.stroke();
- for(let i=0;i<4;i++){const an=now*3+i*Math.PI/2;cx.fillStyle='#ffffff';cx.fillRect(Math.round(hx+Math.cos(an)*8),Math.round(hy+Math.sin(an)*3),1,1);}
  goldOrbs(st,S,sx,sy,BH,now,false);}
 /* rim light on the sprite itself, drawn just under it inside drawPS's transform */
 function fxRim(st,sx,py,blk){const kind=fxKindOf(st);if(!kind||st.hot===false)return;const S=FXS.get(st.f||(st.lk.spr+(st.side||'')));if(!S||!S.on)return;
