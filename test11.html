@@ -5282,32 +5282,38 @@ function abMini(p){if(!ABP[p.pos])return'';const by={};abLoad(p).forEach(e=>by[A
 SCR.abil=()=>{
  const p=P(UI.sub.id);if(!p||!ABP[p.pos])return SCR.roster();
  const mine=p.team===L.user,A_=ARCH[p.pos]||[],ai=archOf(p),best=archBest(p),pool=ABP[p.pos],l=abLoad(p),bud=abBudget(p),used=abUsed(l),el=abElite(p),mx=el?3:2;
- if(!AB_SLOT[ABU.slot])ABU.slot='C';const sl=ABU.slot,fc=AB_FC[ABU.f],on=l.find(e=>AB_BY[e[0]].s===sl);
- const arch=A_.map((a,i)=>{const o=ovrV(archOvr(p,i));return`<button class="bt ${i===ai?'y':''}" style="display:flex;align-items:center;max-width:none;width:100%;padding:5px 6px 4px;gap:4px" ${mine?`data-a="abArch" data-i="${i}"`:'disabled'}>${i===best?'<span style="position:absolute;top:-6px;right:3px;background:#ffd84a;color:#000;font-size:5px;padding:1px 3px;text-shadow:none;border:1px solid #000">BEST</span>':''}<span style="flex:1;text-align:left">${a[0]}</span><span style="color:${i===ai?'#fff':ovrTier(o)[0]}">${o}</span></button>`;}).join('');
- let pts='';for(let i=0;i<bud;i++)pts+=`<i style="display:block;flex:1;height:5px;background:${i<used?'#5ef08a':'rgba(255,255,255,.15)'};${i<used?'box-shadow:inset 0 -1px 0 #14703a':''}"></i>`;
- const slots=AB_SL.map(s=>{const e=l.find(x=>AB_BY[x[0]].s===s);
-  return`<button class="bt ${s===sl?'y':''}" style="display:flex;align-items:center;gap:5px;max-width:none;width:100%;padding:5px 5px 4px;text-align:left" data-a="abSlot" data-v="${s}">${abIcon(s,e?e[1]:null,16)}<span style="display:flex;flex-direction:column;gap:3px;min-width:0;flex:1"><span style="font-size:5px;opacity:.8">${AB_SLOT[s]}</span><span style="font-size:7px;white-space:nowrap;overflow:hidden">${e?e[0]:'EMPTY'}</span>${e?abPips(e[1],mx):''}</span></button>`;}).join('');
- const list=pool.filter(a=>a.s===sl&&(!on||a.n!==on[0])&&(!fc||fc.includes(a.c)));
- const row=a=>`<button class="bt" style="display:flex;align-items:center;gap:6px;max-width:none;width:100%;padding:5px 6px 4px;text-align:left;flex:none" ${mine?`data-a="abPick" data-n="${esc(a.n)}"`:'disabled'}>${abIcon(a.s,null,14)}<span style="display:flex;flex-direction:column;gap:3px;min-width:0"><span class="s7">${a.n}</span><span class="dim" style="white-space:normal;line-height:1.4">${a.d}</span></span></button>`;
- const cur=on?AB_BY[on[0]]:null,canUp=on&&on[1]<mx&&used+1<=bud;
+ if(!AB_SLOT[ABU.slot])ABU.slot='C';const sl=ABU.slot,fc=AB_FC[ABU.f],on=l.find(e=>AB_BY[e[0]].s===sl),tab=ABU.tab==='arch'?'arch':'ab';
+ let pts='';for(let i=0;i<bud;i++)pts+=`<i style="display:block;width:10px;height:6px;background:${i<used?'#5ef08a':'rgba(255,255,255,.15)'};${i<used?'box-shadow:inset 0 -1px 0 #14703a':''}"></i>`;
+ const head=`<div class="row" style="gap:8px;flex:none;align-items:center"><button class="bt ${tab==='ab'?'y':''}" style="flex:none" data-a="abTab" data-v="ab">LOADOUT</button><button class="bt ${tab==='arch'?'y':''}" style="flex:none" data-a="abTab" data-v="arch">ARCHETYPE · ${A_[ai]?A_[ai][0]:''}</button><div class="sp"></div><span class="s7">SKILL PTS</span><div style="display:flex;gap:2px">${pts}</div><span class="s7" style="color:#5ef08a">${bud-used} LEFT</span></div>`;
+ let body;
+ if(tab==='arch'){
+  body=`<div class="box col grow" style="gap:10px;padding:14px 12px 10px;min-height:0"><span class="lbl">PICK HOW HE PLAYS</span>
+   <div class="row grow stretch" style="gap:10px;min-height:0">${A_.map((a,i)=>{const o=ovrV(archOvr(p,i));
+    return`<button class="bt ${i===ai?'y':''}" style="flex:1;max-width:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:10px 6px" ${mine?`data-a="abArch" data-i="${i}"`:'disabled'}>
+     ${i===best?'<span style="position:absolute;top:-7px;left:50%;transform:translateX(-50%);background:#ffd84a;color:#000;font-size:5px;padding:2px 4px;text-shadow:none;border:1px solid #000;white-space:nowrap">BEST FIT</span>':''}
+     <span>${a[0]}</span><span style="font-size:22px;color:${i===ai?'#fff':ovrTier(o)[0]}">${o}</span><span class="dim" style="white-space:normal;line-height:1.6;${i===ai?'color:#fff':''}">${a[4]}</span></button>`;}).join('')}</div>
+   <div class="dim" style="text-align:center">EACH ARCHETYPE RATES HIM DIFFERENTLY AND GIVES A SMALL BUILT-IN BONUS</div></div>`;
+ }else{
+  const slots=AB_SL.map(s=>{const e=l.find(x=>AB_BY[x[0]].s===s);
+   return`<button class="bt ${s===sl?'y':''}" style="display:flex;align-items:center;gap:7px;max-width:none;width:100%;padding:6px 7px 5px;text-align:left;flex:1" data-a="abSlot" data-v="${s}">${abIcon(s,e?e[1]:null,18)}<span style="display:flex;flex-direction:column;gap:4px;min-width:0;flex:1"><span style="font-size:5px;opacity:.8">${AB_SLOT[s]}</span><span style="font-size:7px;white-space:nowrap;overflow:hidden">${e?e[0]:'EMPTY'}</span>${e?abPips(e[1],mx):''}</span></button>`;}).join('');
+  const list=pool.filter(a=>a.s===sl&&(!on||a.n!==on[0])&&(!fc||fc.includes(a.c)));
+  const row=a=>`<button class="bt" style="display:flex;align-items:center;gap:8px;max-width:none;width:100%;padding:7px 8px 6px;text-align:left;flex:none" ${mine?`data-a="abPick" data-n="${esc(a.n)}"`:'disabled'}>${abIcon(a.s,null,14)}<span style="display:flex;flex-direction:column;gap:4px;min-width:0"><span class="s7">${a.n}</span><span class="dim" style="white-space:normal;line-height:1.4">${a.d}</span></span></button>`;
+  const cur=on?AB_BY[on[0]]:null,canUp=on&&on[1]<mx&&used+1<=bud;
+  body=`<div class="row grow stretch" style="gap:10px;min-height:0">
+  <div class="box col" style="width:170px;flex:none;gap:7px;padding:14px 9px 9px;min-height:0"><span class="lbl">SLOTS</span>${slots}</div>
+  <div class="box col" style="flex:1;gap:7px;padding:14px 10px 9px;min-height:0;min-width:0"><span class="lbl">${AB_SLOT[sl]}</span>
+   ${cur?`<div class="row" style="gap:8px;align-items:center;flex:none;padding-bottom:7px;border-bottom:2px solid rgba(255,255,255,.25)">${abIcon(sl,on[1],20)}<div class="col" style="gap:4px;flex:1;min-width:0"><span class="s7" style="color:${AB_TC[on[1]]};white-space:nowrap">${cur.n} · ${AB_TIER[on[1]]}</span><span class="dim">${cur.d}</span>${abPips(on[1],mx)}</div>
+    ${mine?`<button class="bt" style="flex:none" data-a="abUp" ${canUp?'':'disabled'}>UPGRADE</button><button class="bt" style="flex:none" data-a="abRm">✕</button>`:''}</div>`:''}
+   <div class="row" style="gap:4px;flex:none;align-items:center">${AB_FILT.map(([k,n])=>`<span class="chip ${ABU.f===k?'on':''}" data-a="abFilt" data-v="${k}">${n}</span>`).join('')}<div class="sp"></div><span class="dim">${list.length} SHOWN</span></div>
+   <div class="scroll col" style="gap:6px;flex:1;padding:2px 2px 4px">${list.map(row).join('')||'<div class="dim" style="text-align:center;padding-top:10px">NONE IN THIS FILTER</div>'}</div>
+  </div></div>`;
+ }
  return`<div class="screen">
- <div class="row">${coinBox()}<div class="grow">${ttl('ABILITIES - '+esc(fullname(p).toUpperCase()),true)}</div><div style="width:32px"></div></div>
- <div class="row grow stretch" style="gap:8px;margin-top:6px;min-height:0">
-  <div class="box col" style="width:150px;flex:none;gap:5px;padding:12px 8px 8px;min-height:0"><span class="lbl">ARCHETYPE</span>
-   ${arch}<div class="dim" style="line-height:1.5;text-align:center">${A_[ai]?A_[ai][4]:''}</div><div class="sp"></div>
-   <div class="row s7" style="justify-content:space-between"><span>SKILL PTS</span><span style="color:#5ef08a">${bud-used}/${bud}</span></div><div style="display:flex;gap:2px">${pts}</div>
-  </div>
-  <div class="box col" style="width:150px;flex:none;gap:5px;padding:12px 8px 8px;min-height:0"><span class="lbl">LOADOUT</span>${slots}<div class="sp"></div>
-   <div class="dim" style="line-height:1.6;text-align:center"><div style="white-space:nowrap"><span style="color:${AB_TC[0]}">1</span> · <span style="color:${AB_TC[1]}">2</span> · <span style="color:${AB_TC[2]}">3</span> · <span style="color:${AB_TC[3]}">4</span> PTS</div>${el?'':'<div>ELITE: 80 OVR OR STAR DEV</div>'}</div></div>
-  <div class="box col" style="flex:1;gap:5px;padding:12px 8px 8px;min-height:0;min-width:0"><span class="lbl">${AB_SLOT[sl]} · ${pool.filter(a=>a.s===sl).length}</span>
-   ${cur?`<div class="row" style="gap:6px;align-items:center;flex:none;padding-bottom:5px;border-bottom:2px solid rgba(255,255,255,.25)">${abIcon(sl,on[1],18)}<div class="col" style="gap:3px;flex:1;min-width:0"><span class="s7" style="color:${AB_TC[on[1]]};white-space:nowrap">${cur.n}</span><span class="dim" style="color:${AB_TC[on[1]]}">${AB_TIER[on[1]]}</span><span class="dim" style="line-height:1.4">${cur.d}</span>${abPips(on[1],mx)}</div>
-    ${mine?`<div class="col" style="gap:4px;flex:none"><button class="bt" style="padding:4px 6px 3px" data-a="abUp" ${canUp?'':'disabled'}>UPGRADE</button><button class="bt" style="padding:4px 6px 3px" data-a="abRm">REMOVE</button></div>`:''}</div>`:''}
-   <div class="row" style="gap:3px;flex-wrap:wrap;flex:none">${AB_FILT.map(([k,n])=>`<span class="chip ${ABU.f===k?'on':''}" data-a="abFilt" data-v="${k}">${n}</span>`).join('')}</div>
-   <div class="scroll col" style="gap:5px;flex:1;padding:2px 2px 4px">${list.map(row).join('')||'<div class="dim" style="text-align:center;padding-top:10px">NONE IN THIS FILTER</div>'}</div>
-  </div>
- </div>
- <div class="row" style="gap:8px;flex:none;margin-top:6px;align-items:flex-end"><button class="bt ico" data-a="abBack">${ICON.back}</button><div class="sp"></div>${mine?'<button class="bt" data-a="abReset">AUTO</button>':''}</div></div>`;
+ <div class="row"><div class="grow">${ttl('ABILITIES - '+esc(fullname(p).toUpperCase()),true)}</div></div>
+ ${head}${body}
+ <div class="row" style="gap:8px;flex:none;align-items:center"><button class="bt ico" data-a="abBack">${ICON.back}</button><span class="dim" style="flex:1;text-align:center">COST <span style="color:${AB_TC[0]}">1</span> · <span style="color:${AB_TC[1]}">2</span> · <span style="color:${AB_TC[2]}">3</span> · <span style="color:${AB_TC[3]}">4</span> PTS${el?'':' · ELITE NEEDS 80 OVR OR STAR DEV'}</span>${mine?'<button class="bt" data-a="abReset">AUTO</button>':''}</div></div>`;
 };
+ACT.abTab=d=>{ABU.tab=d.v;render();};
 ACT.abOpen=()=>{const p=P(UI.sub.id);if(!p||!ABP[p.pos])return;go('abil',{id:p.id,pb:Object.assign({},UI.sub)});};
 ACT.abBack=()=>go('player',UI.sub.pb||{id:UI.sub.id});
 ACT.abSlot=d=>{ABU.slot=d.v;render();};
