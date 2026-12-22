@@ -6739,7 +6739,203 @@ function startMatch(g,uAway){applyCustomTeam();try{joyApply();}catch(e){}
   ${M.night?'<div class="cyt">'+M.night+' · UNDER THE LIGHTS</div>':''}${(()=>{const o=coSch(L.oc),d=coSch(L.dc);return o||d?'<div class="s7">'+[o?'OC: '+o.n+' '+'★'.repeat(o.s):'',d?'DC: '+d.n+' '+'★'.repeat(d.s):''].filter(Boolean).join(' · ')+'</div>':'';})()}${M.rivalry?'<div class="rdt blink">🔥 '+rivLevel(M.rivalry.h)+' GAME · SERIES '+M.rivalry.wa+'-'+M.rivalry.wb+' · RIVALRY CROWD</div>':M.rival?'<div class="yl blink">'+(L.phase==='PO'?'PLAYOFFS':T(g.h).di===T(g.a).di?'DIVISION RIVALRY':'HOME CROWD')+' · STADIUM PULSE</div>':''}<div class="s7">${wxTxt}${M.wind?' · WIND '+Math.abs(M.wind)+' MPH':''} · ${esc(abbr(op))} PLAYBOOK: ${teamStyle(op)}</div>
   <div class="yl">COIN TOSS: ${weRecv?'YOU RECEIVE THE KICKOFF':esc(T(op).name.toUpperCase())+' RECEIVE'}</div>`,[['KICK OFF',()=>preTalk(()=>kickoffTo(M.firstRecv)),'y']]);
  crowd(M.rivalry?2.4:1.6,M.rivalry?.12:.08);
+ if(!M.prac&&!M.g.prac)pgiShow(g,home,lab,wxTxt);
 }
+/* ---------- PREGAME INTRO ----------
+   A broadcast-style matchup open before every game: both teams slide in on their colours, logos and records,
+   head coaches, a tale-of-the-tape (offense / defense / overall), each side's QB and best player, and a ticker
+   with the stakes, venue and weather. Tap to skip; it clears itself after a few seconds. */
+const PGI_CSS=`#pgi{position:absolute;inset:0;z-index:60;pointer-events:auto;overflow:hidden;font-family:'Russo One',sans-serif;color:#fff;background:#05070f;cursor:pointer;transition:opacity .45s}
+#pgi.out{opacity:0}
+#pgi .side{position:absolute;top:0;bottom:0;width:58%;overflow:hidden}
+#pgi .side.l{left:-8%;transform:skewX(-12deg);animation:pgiL .6s cubic-bezier(.2,.9,.25,1) both}
+#pgi .side.r{right:-8%;transform:skewX(-12deg);animation:pgiR .6s cubic-bezier(.2,.9,.25,1) both}
+#pgi .side .bg{position:absolute;inset:0;background:linear-gradient(160deg,var(--c1) 0%,var(--c1) 45%,color-mix(in srgb,var(--c1) 55%,#000) 100%)}
+#pgi .side .bg:after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 2px,transparent 2px 9px),radial-gradient(ellipse at 50% 30%,rgba(255,255,255,.22),transparent 60%)}
+#pgi .side .edge{position:absolute;top:0;bottom:0;width:5px;background:var(--c2);box-shadow:0 0 14px var(--c2)}
+#pgi .side.l .edge{right:0}#pgi .side.r .edge{left:0}
+@keyframes pgiL{from{transform:translateX(-105%) skewX(-12deg)}to{transform:translateX(0) skewX(-12deg)}}
+@keyframes pgiR{from{transform:translateX(105%) skewX(-12deg)}to{transform:translateX(0) skewX(-12deg)}}
+#pgi .tm{position:absolute;top:40px;width:250px;display:flex;flex-direction:column;align-items:center;text-align:center;animation:pgiUp .5s .35s both}
+#pgi .tm.l{left:22px}#pgi .tm.r{right:22px}
+#pgi .logo{width:88px;height:88px;object-fit:contain;filter:drop-shadow(0 4px 6px rgba(0,0,0,.55)) drop-shadow(0 0 1px #fff);image-rendering:auto}
+#pgi .logo.px{image-rendering:pixelated}
+#pgi .nm{font-size:20px;letter-spacing:.5px;line-height:1.05;margin-top:6px;text-shadow:0 2px 0 rgba(0,0,0,.55);max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pgi .rec{font-size:11px;margin-top:3px;opacity:.92;letter-spacing:1px;text-shadow:0 1px 0 rgba(0,0,0,.6)}
+#pgi .hc{font-size:8px;margin-top:2px;opacity:.75;letter-spacing:1.5px}
+#pgi .vs{position:absolute;left:50%;top:86px;width:58px;height:58px;margin-left:-29px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#2c3358,#0b0f22);border:2px solid #ffd23f;
+ display:flex;align-items:center;justify-content:center;font-size:20px;color:#ffd23f;box-shadow:0 0 0 4px rgba(0,0,0,.45),0 0 22px rgba(255,210,63,.55);animation:pgiPop .45s .55s both}
+@keyframes pgiPop{0%{transform:scale(0) rotate(-40deg)}70%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes pgiUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+#pgi .top{position:absolute;left:50%;top:10px;transform:translateX(-50%);display:flex;align-items:stretch;animation:pgiDrop .45s .15s both;white-space:nowrap}
+#pgi .top b{background:#ffd23f;color:#0b0f22;font-size:11px;padding:5px 10px;letter-spacing:1px;font-weight:normal;clip-path:polygon(8px 0,100% 0,100% 100%,0 100%)}
+#pgi .top span{background:rgba(6,9,24,.9);font-size:11px;padding:5px 12px 5px 9px;letter-spacing:1px;clip-path:polygon(0 0,100% 0,calc(100% - 8px) 100%,0 100%)}
+@keyframes pgiDrop{from{opacity:0;transform:translate(-50%,-20px)}to{opacity:1;transform:translateX(-50%)}}
+#pgi .tape{position:absolute;left:50%;top:196px;width:300px;margin-left:-150px;background:rgba(5,8,22,.86);border:1px solid rgba(255,255,255,.14);border-radius:3px;padding:6px 8px 4px;animation:pgiUp .5s .75s both;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+#pgi .row{display:grid;grid-template-columns:28px 1fr 54px 1fr 28px;align-items:center;gap:4px;height:15px}
+#pgi .row .v{font-size:11px;text-align:center}
+#pgi .row .k{font-size:8px;text-align:center;opacity:.7;letter-spacing:1.5px}
+#pgi .bar{height:6px;background:rgba(255,255,255,.08);border-radius:2px;overflow:hidden;display:flex}
+#pgi .bar.l{justify-content:flex-end}
+#pgi .bar i{display:block;height:100%;width:0;animation:pgiBar .9s 1s cubic-bezier(.2,.9,.25,1) forwards}
+#pgi .bar i.w{box-shadow:0 0 8px currentColor}
+@keyframes pgiBar{to{width:var(--w)}}
+#pgi .keys{position:absolute;top:262px;width:100%;display:flex;justify-content:space-between;padding:0 14px;animation:pgiUp .5s .95s both}
+#pgi .kp{display:flex;gap:6px;align-items:flex-end;width:200px}
+#pgi .kp.r{flex-direction:row-reverse;text-align:right}
+#pgi .kp .ava{image-rendering:pixelated;filter:drop-shadow(0 2px 0 rgba(0,0,0,.5))}
+#pgi .kp .t{display:flex;flex-direction:column;gap:2px;padding-bottom:3px}
+#pgi .kp .p{font-size:7px;letter-spacing:1.5px;opacity:.75}
+#pgi .kp .n{font-size:10px;text-shadow:0 1px 0 rgba(0,0,0,.6);white-space:nowrap}
+#pgi .kp .o{display:inline-block;background:#ffd23f;color:#0b0f22;font-size:9px;padding:1px 4px;border-radius:2px;margin-top:1px;align-self:flex-start}
+#pgi .kp.r .o{align-self:flex-end}
+#pgi .tick{position:absolute;left:0;right:0;bottom:0;height:20px;background:linear-gradient(#0d1330,#070a1c);border-top:2px solid #ffd23f;display:flex;align-items:center;overflow:hidden;animation:pgiUp .4s .4s both}
+#pgi .tick b{background:#c8202f;height:100%;display:flex;align-items:center;padding:0 9px;font-size:9px;letter-spacing:1px;font-weight:normal;flex:none;z-index:1}
+#pgi .tick .s{white-space:nowrap;font-size:9px;letter-spacing:1px;padding-left:100%;animation:pgiTick 14s linear infinite;opacity:.95}
+@keyframes pgiTick{to{transform:translateX(-100%)}}
+#pgi .skip{position:absolute;right:8px;bottom:26px;font-size:7px;letter-spacing:1.5px;opacity:.55;animation:pgiUp .4s 1.6s both}
+#pgi .flash{position:absolute;inset:0;background:#fff;opacity:0;animation:pgiFl .5s .5s}
+@keyframes pgiFl{0%{opacity:0}15%{opacity:.35}100%{opacity:0}}
+#pgi .prog{position:absolute;left:0;bottom:20px;height:2px;background:#ffd23f;width:0;animation:pgiProg var(--dur) linear forwards}
+@keyframes pgiProg{to{width:100%}}`;
+function pgiKey(t){const r=rosterOf(t).filter(p=>!p.ir&&!(p.inj>0)&&p.pos!=='K'),qb=(lineup(t).QB||[])[0]||r.filter(p=>p.pos==='QB').sort((a,b)=>ovr(b)-ovr(a))[0];
+ const star=r.filter(p=>p!==qb).sort((a,b)=>ovr(b)-ovr(a))[0];return[qb,star].filter(Boolean);}
+function pgiLogo(t){const im=NFL_FIELD_LOGOS[t];if(im&&im.complete&&im.naturalWidth)try{return`<img class="logo" src="${esc(im.src)}" alt="">`;}catch(e){}
+ const h=avatarT(t,6,false);return h.replace('<img class="ava"','<img class="logo px"');}
+function pgiShow(g,uHome,lab,wxTxt){try{
+ if(!document.getElementById('pgiCss')){const s=document.createElement('style');s.id='pgiCss';s.textContent=PGI_CSS+PGI_CSS2;document.head.appendChild(s);}
+ const st=document.getElementById('stage');if(!st||!M)return;const old=document.getElementById('pgi');if(old)old.remove();
+ const me=L.user,op=M.op,A=uHome?op:me,H=uHome?me:op;   /* away team on the left, home team on the right, like a broadcast */
+ const cA=teamCol(A),cH=teamCol(H),RA=teamRatings(A),RH=teamRatings(H),rec=t=>{try{return recStr(t);}catch(e){return'';}};
+ const nm=t=>t===op?T(op).name:teamName(t);
+ const row=(k,a,h,fmt)=>{const mx=Math.max(a,h,1),wa=a>=h,wh=h>=a;return`<div class="row"><span class="v">${fmt(a)}</span><span class="bar l"><i class="${wa?'w':''}" style="--w:${Math.round(a/mx*100)}%;background:${cA.c1};color:${cA.c1}"></i></span><span class="k">${k}</span><span class="bar"><i class="${wh?'w':''}" style="--w:${Math.round(h/mx*100)}%;background:${cH.c1};color:${cH.c1}"></i></span><span class="v">${fmt(h)}</span></div>`;};
+ const kp=(t,side)=>pgiKey(t).slice(0,2).map(p=>`<div class="kp ${side}">${avatar(p,t,3,t===A)}<div class="t"><span class="p">${esc(p.pos)} · #${p.num!=null?p.num:''}</span><span class="n">${esc(pname(p).toUpperCase())}</span><span class="o">${Math.round(ovr(p))} OVR</span></div></div>`).join('');
+ const tick=[lab,(M.rivalry?rivLevel(M.rivalry.h)+' · SERIES '+M.rivalry.wa+'-'+M.rivalry.wb:''),M.night?M.night+' · UNDER THE LIGHTS':'',wxTxt,M.wind?'WIND '+Math.abs(M.wind)+' MPH':'',esc(abbr(op))+' PLAYBOOK: '+teamStyle(op)].filter(Boolean).join('   ◆   ');
+ const d=document.createElement('div');d.id='pgi';
+ d.innerHTML=`<div class="side l" style="--c1:${cA.c1};--c2:${cA.c2||'#fff'}"><div class="bg"></div><div class="edge"></div></div><div class="side r" style="--c1:${cH.c1};--c2:${cH.c2||'#fff'}"><div class="bg"></div><div class="edge"></div></div>
+  <div class="flash"></div>
+  <div class="top"><b>${esc(lab)}</b><span>${esc(nm(A).toUpperCase())} AT ${esc(nm(H).toUpperCase())}</span></div>
+  <div class="tm l">${pgiLogo(A)}<div class="nm">${esc(nm(A).toUpperCase())}</div><div class="rec">${esc(rec(A))}${A===me?' · YOU':''}</div><div class="hc">HC ${esc(String(coachNm(A)).toUpperCase())}</div></div>
+  <div class="tm r">${pgiLogo(H)}<div class="nm">${esc(nm(H).toUpperCase())}</div><div class="rec">${esc(rec(H))}${H===me?' · YOU':''}</div><div class="hc">HC ${esc(String(coachNm(H)).toUpperCase())}</div></div>
+  <div class="vs">VS</div>
+  <div class="tape">${row('OFFENSE',RA.offT,RH.offT,v=>v.toFixed(1))}${row('DEFENSE',RA.defT,RH.defT,v=>v.toFixed(1))}${row('OVERALL',(RA.offT+RA.defT)/2,(RH.offT+RH.defT)/2,v=>v.toFixed(1))}</div>
+  <div class="keys"><div style="display:flex;gap:10px">${kp(A,'l')}</div><div style="display:flex;gap:10px;flex-direction:row-reverse">${kp(H,'r')}</div></div>
+  <div class="skip">TAP TO SKIP</div>
+  <div class="tick"><b>MATCHUP</b><div class="s">${tick}</div></div>`;
+ const close=()=>{if(!d.isConnected||d.classList.contains('out'))return;d.classList.add('out');setTimeout(()=>d.remove(),460);};
+ d.addEventListener('pointerdown',e=>{e.stopPropagation();close();});d.addEventListener('click',e=>e.stopPropagation());
+ st.appendChild(d);
+ setTimeout(()=>{if(!d.isConnected||d.classList.contains('out'))return;d.classList.add('talk');pgiBooth(d,A,H,me,lab,nm,close);},2700);   /* matchup first, then the booth takes over */
+ setTimeout(close,45000);
+ try{crowd(2.2,.09);}catch(e){}
+}catch(e){console.warn('pgi',e);}}
+/* ---------- the broadcast booth ----------
+   Two original announcers: CHIP DAWSON (play-by-play) and VIV RAMOS (colour). Drawn as pixel art on small canvases
+   every frame: idle bob, blinks, brows that pop on big words, and a mouth that opens with each syllable.
+   Their voices are "babble": one short filtered blip per letter at the speaker's own pitch (vowels a little higher,
+   a lift at the end of a question), so it sounds like talking without words. Subtitles type out in sync. */
+const PGI_CSS2=`#pgi .tape,#pgi .keys{transition:opacity .35s,transform .35s}
+#pgi.talk .tape,#pgi.talk .keys{animation:pgiOut .35s forwards;pointer-events:none}
+@keyframes pgiOut{from{opacity:1}to{opacity:0;transform:translateY(16px)}}
+#pgi .booth{position:absolute;left:0;right:0;top:198px;bottom:20px;opacity:0;transform:translateY(40px);transition:opacity .4s,transform .5s cubic-bezier(.2,.9,.25,1)}
+#pgi.talk .booth{opacity:1;transform:none}
+#pgi .booth .glass{position:absolute;left:10px;right:10px;top:6px;bottom:0;border-radius:6px 6px 0 0;background:linear-gradient(180deg,rgba(14,22,52,.92),rgba(6,10,26,.96));border:1px solid rgba(255,255,255,.14);border-bottom:none;box-shadow:0 -6px 24px rgba(0,0,0,.45);overflow:hidden}
+#pgi .booth .glass:before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 46px,rgba(255,255,255,.035) 46px 48px),radial-gradient(ellipse at 50% 0,rgba(90,140,255,.22),transparent 70%)}
+#pgi .booth .desk{position:absolute;left:10px;right:10px;bottom:0;height:16px;background:linear-gradient(#2a3150,#141a33);border-top:2px solid #ffd23f}
+#pgi .booth .desk:after{content:'PREGAME LIVE';position:absolute;left:50%;top:3px;transform:translateX(-50%);font-size:7px;letter-spacing:3px;color:#ffd23f;opacity:.9}
+#pgi .ann{position:absolute;bottom:10px;width:112px;height:104px;image-rendering:pixelated}
+#pgi .ann.a{left:22px}#pgi .ann.b{right:22px}
+#pgi .plate{position:absolute;bottom:17px;font-size:7px;letter-spacing:1px;background:#0b0f22;border:1px solid rgba(255,255,255,.25);padding:2px 5px;border-radius:2px;white-space:nowrap}
+#pgi .plate.a{left:42px}#pgi .plate.b{right:46px}
+#pgi .plate i{font-style:normal;color:#ffd23f}
+#pgi .ann.on{filter:drop-shadow(0 0 6px rgba(255,210,63,.35))}
+#pgi .sub{position:absolute;left:146px;right:146px;top:18px;min-height:58px;background:rgba(0,0,0,.72);border-radius:4px;padding:7px 9px 8px;border-left:3px solid var(--sc,#ffd23f)}
+#pgi .sub .who{font-size:7px;letter-spacing:2px;color:var(--sc,#ffd23f);margin-bottom:4px}
+#pgi .sub .txt{font-size:10px;line-height:1.45;color:#fff;text-shadow:0 1px 0 #000;white-space:normal;font-family:'Russo One',sans-serif}
+#pgi .sub .txt u{text-decoration:none;opacity:0}
+#pgi .sub .ccb{position:absolute;right:6px;top:5px;font-size:6px;border:1px solid rgba(255,255,255,.5);padding:0 2px;border-radius:2px;opacity:.6}`;
+const ANN=[{key:'a',name:'CHIP DAWSON',role:'PLAY-BY-PLAY',col:'#ffd23f',pitch:205,skin:'#f1c9a5',skinD:'#d6a47e',hair:'#5a3a22',hairD:'#3e2716',style:'part',suit:'#1d2a5a',suitD:'#141d40',tie:'#c8202f',glasses:false},
+ {key:'b',name:'VIV RAMOS',role:'ANALYST',col:'#5fd3ff',pitch:330,skin:'#a8703f',skinD:'#87552c',hair:'#1c1310',hairD:'#0e0907',style:'bun',suit:'#6a1f3a',suitD:'#4c1529',tie:null,glasses:true,ear:'#ffd23f'}];
+function annDraw(g,A,st,t){const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h);};g.clearRect(0,0,56,52);
+ const bob=st.talking?Math.round(Math.sin(t*9)*0.6):(Math.sin(t*1.6+A.pitch)>0.6?1:0),y0=bob;
+ /* shoulders + jacket */
+ R(5,40+y0,46,12,A.suit);R(3,43+y0,50,9,A.suit);R(5,40+y0,8,12,A.suitD);R(43,40+y0,8,12,A.suitD);
+ R(22,39+y0,12,13,'#f3f3f3');   /* shirt */
+ if(A.tie){R(27,40+y0,3,3,A.tie);R(26,43+y0,5,8,A.tie);R(27,43+y0,1,8,'rgba(255,255,255,.25)');}
+ else{R(24,39+y0,8,4,A.suitD);R(25,43+y0,6,9,'#efe6d6');}   /* blouse */
+ R(18,39+y0,4,12,A.suitD);R(34,39+y0,4,12,A.suitD);   /* lapels */
+ /* neck + head */
+ R(24,33+y0,8,6,A.skinD);
+ const hy=8+y0;R(17,hy+2,22,24,A.skin);R(18,hy,20,28,A.skin);R(17,hy+20,2,6,A.skinD);R(37,hy+2,2,20,A.skinD);R(19,hy+26,18,2,A.skinD);
+ R(15,hy+11,2,6,A.skin);R(39,hy+11,2,6,A.skin);   /* ears */
+ if(A.ear){R(15,hy+17,2,2,A.ear);R(39,hy+17,2,2,A.ear);}
+ /* hair */
+ if(A.style==='part'){R(17,hy-2,22,6,A.hair);R(16,hy,3,10,A.hair);R(37,hy,3,7,A.hair);R(21,hy-3,15,2,A.hair);R(25,hy-2,1,4,A.hairD);R(26,hy+3,12,2,A.hair);R(18,hy+3,6,3,A.hair);R(30,hy-2,6,1,'rgba(255,255,255,.18)');}
+ else{R(17,hy-2,22,7,A.hair);R(15,hy+1,4,12,A.hair);R(37,hy+1,4,12,A.hair);R(24,hy-9,8,1,A.hair);R(23,hy-8,10,5,A.hair);R(24,hy-3,8,1,A.hair);R(22,hy-7,1,3,A.hair);R(33,hy-7,1,3,A.hair);R(25,hy-8,3,1,'rgba(255,255,255,.18)');R(24,hy-4,8,1,A.hairD);R(19,hy+4,8,2,A.hair);R(29,hy+4,9,2,A.hair);R(23,hy-1,10,1,A.hairD);}
+ /* brows, eyes (blink), glasses */
+ const by=hy+10-(st.pop>0?1:0);R(21,by,6,1,A.hairD);R(30,by,6,1,A.hairD);
+ const ey=hy+13;if(st.blink>0){R(22,ey+1,4,1,'#2a1a12');R(31,ey+1,4,1,'#2a1a12');}
+ else{const lx=st.talking?0:Math.round(Math.sin(t*0.7)*0.6);R(22,ey,4,3,'#ffffff');R(31,ey,4,3,'#ffffff');R(23+lx,ey,2,3,'#1d1410');R(32+lx,ey,2,3,'#1d1410');R(23+lx,ey,1,1,'#ffffff');R(32+lx,ey,1,1,'#ffffff');}
+ if(A.glasses){g.strokeStyle='#1a1a1a';g.lineWidth=1;g.strokeRect(20.5,ey-1.5,7,5);g.strokeRect(29.5,ey-1.5,7,5);R(27,ey,3,1,'#1a1a1a');R(18,ey,3,1,'#1a1a1a');R(36,ey,2,1,'#1a1a1a');R(21,ey-1,2,1,'rgba(255,255,255,.5)');}
+ R(28,hy+17,2,3,A.skinD);R(27,hy+20,4,1,A.skinD);   /* nose */
+ /* mouth: 0 closed, 1 small, 2 wide */
+ const mx=25,my=hy+22,m=st.mouth;
+ if(m===0){R(mx,my+1,7,1,'#5a2a22');R(mx+1,my+2,5,1,'rgba(0,0,0,.12)');}
+ else if(m===1){R(mx,my,7,3,'#3a1010');R(mx+1,my+2,5,1,'#c8505a');R(mx+1,my,5,1,'#f4f4f4');}
+ else{R(mx-1,my-1,9,5,'#3a1010');R(mx,my-1,7,1,'#f4f4f4');R(mx+1,my+2,5,2,'#c8505a');}
+ /* headset: band, ear cup, boom mic */
+ R(17,hy-4,22,1,'#2b2f3a');R(16,hy-3,1,3,'#2b2f3a');R(39,hy-3,1,3,'#2b2f3a');R(14,hy+9,4,9,'#2b2f3a');R(15,hy+10,2,7,'#4a5064');
+ g.strokeStyle='#2b2f3a';g.lineWidth=1;g.beginPath();g.moveTo(16.5,hy+17);g.lineTo(20.5,hy+23);g.lineTo(23,hy+24);g.stroke();R(22,hy+23,3,3,'#1b1d24');R(22,hy+23,1,1,'#5a6078');
+ if(A.key==='a'){R(36,hy+10,4,9,'#2b2f3a');R(37,hy+11,2,7,'#4a5064');}}
+const BAB_V=new Set('AEIOUY');
+function babble(ann,ch,last){if(!sndOn())return;const ac=audio();if(!ac)return;const t=ac.currentTime,u=ch.toUpperCase(),vow=BAB_V.has(u),
+  base=ann.pitch*(vow?1.22:1)*(0.92+((u.charCodeAt(0)*37)%17)/100)*(last==='?'?1.25:1);
+ const o=ac.createOscillator(),o2=ac.createOscillator(),f=ac.createBiquadFilter(),g=ac.createGain();o.type='square';o2.type='triangle';
+ o.frequency.setValueAtTime(base,t);o.frequency.exponentialRampToValueAtTime(base*(vow?1.08:0.94),t+0.05);o2.frequency.setValueAtTime(base*2.01,t);
+ f.type='bandpass';f.frequency.value=vow?1500:2300;f.Q.value=1.4;
+ g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vow?0.11:0.07,t+0.008);g.gain.exponentialRampToValueAtTime(0.0005,t+0.065);
+ o.connect(f);o2.connect(f);f.connect(g).connect(ac.destination);o.start(t);o2.start(t);o.stop(t+0.08);o2.stop(t+0.08);}
+function pgiTitle(s){return String(s).toLowerCase().replace(/\b[a-z]/g,c=>c.toUpperCase());}
+function pgiLines(A,H,me,lab,nm){const L1=[],rec=t=>{try{return L.teams[t];}catch(e){return null;}},rA=rec(A),rH=rec(H),gp=r=>r?r.w+r.l+(r.t||0):0;
+ const nA=pgiTitle(nm(A)),nH=pgiTitle(nm(H)),W=M.wx,RA=teamRatings(A),RH=teamRatings(H);
+ L1.push([0,`Welcome in, everybody! ${pgiTitle(lab)}, and it's the ${nA} visiting the ${nH}${M.night?' under the lights':''}.`]);
+ if(M.rivalry)L1.push([1,`Throw the records out, Chip. This is a ${pgiTitle(rivLevel(M.rivalry.h))} game, and the series sits at ${M.rivalry.wa}-${M.rivalry.wb}!`]);
+ else if(gp(rA)+gp(rH)>0){const ba=rA.w-rA.l,bh=rH.w-rH.l;L1.push([1,`The ${nA} come in at ${recStr(A)}, the ${nH} at ${recStr(H)}. ${ba===bh?'Dead even on paper.':(ba>bh?nA:nH)+' have been the better team so far.'}`]);}
+ else L1.push([1,`First game of the year, so nobody's played a snap yet. Anything can happen today!`]);
+ const ks=[...pgiKey(A).map(p=>[p,A]),...pgiKey(H).map(p=>[p,H])].sort((a,b)=>ovr(b[0])-ovr(a[0]));
+ if(ks.length){const[p,t]=ks[0];L1.push([0,`Keep an eye on ${p.fn} ${p.ln}. That's a ${Math.round(ovr(p))} overall ${p.pos} for the ${pgiTitle(nm(t))}, a real game-changer.`]);}
+ if(W==='snow')L1.push([1,`And look at that snow coming down! Ball security is everything today.`]);
+ else if(W==='rain')L1.push([1,`It's wet out there, so expect a slippery football. Protect it!`]);
+ else if(Math.abs(M.wind||0)>=12)L1.push([1,`The wind is gusting at ${Math.abs(M.wind)} miles an hour. Kickers better aim into it!`]);
+ else{const dO=RA.offT-RH.offT,dD=RA.defT-RH.defT,big=Math.abs(dO)>=Math.abs(dD)?['offense',dO,RA.offT,RH.offT]:['defense',dD,RA.defT,RH.defT];
+  L1.push([1,Math.abs(big[1])<0.3?`These two are about as even as it gets. I think it comes down to who makes the big play.`:`On paper the ${big[1]>0?nA:nH} have the edge on ${big[0]}. But that's why they play the games!`]);}
+ L1.push([0,me===H?`The home crowd is on its feet. Kickoff is coming up next!`:`Hostile crowd here for the ${nA}. Kickoff is coming up next!`]);
+ return L1;}
+function pgiBooth(d,A,H,me,lab,nm,onDone){
+ const lines=pgiLines(A,H,me,lab,nm),b=document.createElement('div');b.className='booth';
+ b.innerHTML=`<div class="glass"></div><canvas class="ann a" width="56" height="52"></canvas><canvas class="ann b" width="56" height="52"></canvas><div class="desk"></div>
+  <div class="plate a"><i>${ANN[0].name}</i> · ${ANN[0].role}</div><div class="plate b"><i>${ANN[1].name}</i> · ${ANN[1].role}</div>
+  <div class="sub"><span class="ccb">CC</span><div class="who"></div><div class="txt"></div></div>`;
+ d.appendChild(b);
+ const cvs=[b.querySelector('.ann.a'),b.querySelector('.ann.b')],gs=cvs.map(c=>{const g=c.getContext('2d');g.imageSmoothingEnabled=false;return g;}),
+  st=[{mouth:0,blink:0,pop:0,talking:false,nb:1+Math.random()*2},{mouth:0,blink:0,pop:0,talking:false,nb:2+Math.random()*2}],
+  sub=b.querySelector('.sub'),who=b.querySelector('.who'),txt=b.querySelector('.txt');
+ const CPS=0.047;let li=-1,ci=0,next=0,hold=0,t0=performance.now(),last=t0,done=false,cur='';
+ const startLine=i=>{li=i;ci=0;const[w,s]=lines[i];cur=s;const A_=ANN[w];sub.style.setProperty('--sc',A_.col);who.textContent=A_.name;
+   txt.innerHTML=s.split('').map(c=>`<u>${esc(c)}</u>`).join('');cvs.forEach((c,k)=>c.classList.toggle('on',k===w));};
+ const step=now=>{if(!d.isConnected)return;requestAnimationFrame(step);const dt=Math.min(0.1,(now-last)/1000),t=(now-t0)/1000;last=now;
+  for(const s of st){s.blink-=dt;s.nb-=dt;if(s.nb<=0){s.blink=0.12;s.nb=2+Math.random()*3;}s.pop-=dt;}
+  if(!done){if(li<0)startLine(0);
+   const w=lines[li][0],s=st[w];s.talking=ci<cur.length;
+   if(ci<cur.length){next-=dt;while(next<=0&&ci<cur.length){const ch=cur[ci],u=txt.children[ci];if(u)u.style.opacity=1;ci++;
+      if(/[A-Za-z]/.test(ch)){babble(ANN[w],ch,cur[cur.length-1]);s.mouth=BAB_V.has(ch.toUpperCase())?2:1;next+=CPS;}
+      else if(/[.!?,]/.test(ch)){s.mouth=0;next+=ch===','?0.16:0.26;if(ch==='!')s.pop=0.35;}
+      else{s.mouth=0;next+=CPS*0.7;}}
+     if(next>CPS*0.55&&s.mouth)s.mouth=s.mouth===2?1:s.mouth;}
+   else{s.mouth=0;s.talking=false;hold+=dt;if(hold>0.95){hold=0;if(li+1<lines.length)startLine(li+1);else{done=true;cvs.forEach(c=>c.classList.remove('on'));setTimeout(onDone,700);}}}}
+  /* the other announcer nods along now and then */
+  ANN.forEach((A_,k)=>annDraw(gs[k],A_,st[k],t+k*1.3));};
+ requestAnimationFrame(step);}
 function setLayer(){
  $('#ui').innerHTML=`<div class="gl"><div class="gtop" id="gtop"></div><button class="bt gpause pe" data-a="gPause">II</button><button class="bt gemo pe" data-a="gEmo" title="EMOTES">${EMO_ICON}</button><div id="gemw">${(EMW=false,'')}</div><div class="gbot" id="gbot"></div><div class="ghint" id="ghint"></div><div class="gctrl" id="gctrl"></div><div class="gban" id="gban"></div><div id="gov"></div><div id="gpb"></div><div id="gpz"></div></div>`;
  M.hc={};
