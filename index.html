@@ -1827,67 +1827,353 @@ const ARCH={
  DB:[['SHADOW',{spd:.5,stm:.35,str:.15},'catchD',.03,'STICKY AT THE CATCH'],['CENTER FIELDER',{stm:.45,spd:.4,str:.15},'int',1.1,'MORE PICKS'],['PRESS BULLY',{str:.45,spd:.3,stm:.25},'hit',1.15,'BIGGER HITS']],
  S:[['DEEP ROAMER',{spd:.4,stm:.4,tkl:.2},'int',1.1,'MORE PICKS'],['BOX ENFORCER',{tkl:.55,spd:.25,stm:.2},'tkl',.03,'SURER TACKLER'],['HYBRID',{spd:.35,tkl:.35,stm:.3},'hit',1.15,'BIGGER HITS']],
  K:[['METRONOME',{kac:.7,str:.3},'kick',.93,'STRAIGHTER KICKS'],['BOOMER',{str:.7,kac:.3},'kickLong',.9,'45+ YD KICKS STAY ON LINE']]};
-/* abilities: [name, slot C/M/P, effect key, bronze/silver/gold values, what it does at each tier] */
-const ABS={
- QB:[['ON TARGET','C','err',[.94,.9,.85],'PASS ACCURACY +6/10/15%'],['DEEP DIME','C','errDeep',[.9,.84,.76],'20+ YD THROWS +10/16/24% ACCURACY'],
-     ['POCKET POISE','M','errPress',[.88,.8,.7],'UNDER PRESSURE +12/20/30% ACCURACY'],['COLD BLOODED','M','errQ4',[.9,.84,.76],'4TH QUARTER +10/16/24% ACCURACY'],
-     ['ESCAPE HATCH','P','spd',[1.02,1.035,1.05],'+2/3.5/5% SPEED'],['IRON BODY','P','brk',[1.15,1.3,1.5],'BREAKS 15/30/50% MORE TACKLES']],
- RB:[['BELL COW','C','brk',[1.15,1.3,1.5],'BREAKS 15/30/50% MORE TACKLES'],['SHIFTY','C','juke',[1.15,1.3,1.5],'JUKES WORK 15/30/50% MORE'],
-     ['TWO HANDS','M','secure',[.75,.55,.35],'FUMBLES 25/45/65% LESS'],['CLOSER','M','brkQ4',[1.25,1.5,1.8],'4TH QUARTER: 25/50/80% MORE BROKEN TACKLES'],
-     ['AFTERBURNER','P','spd',[1.015,1.03,1.045],'+1.5/3/4.5% SPEED'],['NIMBLE','P','juke',[1.1,1.2,1.35],'JUKES WORK 10/20/35% MORE']],
- WR:[['VELCRO','C','catch',[.03,.06,.1],'+3/6/10% CATCH CHANCE'],['BULLY BALL','C','brk',[1.15,1.3,1.5],'BREAKS 15/30/50% MORE TACKLES'],
-     ['TWO HANDS','M','secure',[.75,.55,.35],'FUMBLES 25/45/65% LESS'],['CLUTCH HANDS','M','catchQ4',[.05,.09,.14],'4TH QUARTER: +5/9/14% CATCH CHANCE'],
-     ['AFTERBURNER','P','spd',[1.015,1.03,1.045],'+1.5/3/4.5% SPEED'],['NIMBLE','P','juke',[1.1,1.2,1.35],'JUKES WORK 10/20/35% MORE']],
- OL:[['PASS WALL','C','holdP',[.92,.85,.75],'PASS PRO: HIS MAN SHEDS 8/15/25% SLOWER'],['MAULER','C','holdR',[.9,.82,.72],'RUN BLOCK: HIS MAN SHEDS 10/18/28% SLOWER'],
-     ['STEADY','M','hold',[.95,.9,.85],'EVERY BLOCK HOLDS 5/10/15% LONGER'],['NO FLAGS','M','holdQ4',[.9,.82,.72],'4TH QUARTER: BLOCKS HOLD 10/18/28% LONGER'],
-     ['IRON BASE','P','hold',[.95,.9,.85],'EVERY BLOCK HOLDS 5/10/15% LONGER'],['LONG ARMS','P','holdP',[.95,.9,.84],'PASS PRO: HIS MAN SHEDS 5/10/16% SLOWER']],
- DL:[['SWIM MOVE','C','shed',[1.12,1.25,1.4],'SHEDS BLOCKS 12/25/40% FASTER'],['BALL PUNCH','C','fum',[1.3,1.6,2],'FORCES 30/60/100% MORE FUMBLES'],
-     ['MOTOR','M','tkl',[.03,.06,.1],'+3/6/10% TACKLING'],['FINISHER','M','shedQ4',[1.15,1.3,1.5],'4TH QUARTER: SHEDS 15/30/50% FASTER'],
-     ['FIRST STEP','P','spd',[1.015,1.03,1.045],'+1.5/3/4.5% SPEED'],['HEAVY HANDS','P','shed',[1.08,1.16,1.25],'SHEDS BLOCKS 8/16/25% FASTER']],
- LB:[['SURE TACKLE','C','tkl',[.03,.06,.1],'+3/6/10% TACKLING'],['BALL PUNCH','C','fum',[1.3,1.6,2],'FORCES 30/60/100% MORE FUMBLES'],
-     ['READ & REACT','M','int',[1.15,1.3,1.5],'15/30/50% MORE INTERCEPTIONS'],['HAMMER','M','hit',[1.2,1.45,1.8],'20/45/80% MORE HIT STICKS'],
-     ['SIDELINE TO SIDELINE','P','spd',[1.015,1.03,1.045],'+1.5/3/4.5% SPEED'],['STACK & SHED','P','shed',[1.1,1.2,1.35],'SHEDS BLOCKS 10/20/35% FASTER']],
- DB:[['THIEF','C','int',[1.15,1.3,1.5],'15/30/50% MORE INTERCEPTIONS'],['BLANKET','C','catchD',[.03,.06,.1],'RECEIVERS -3/6/10% CATCH CHANCE ON HIM'],
-     ['HAMMER','M','hit',[1.2,1.45,1.8],'20/45/80% MORE HIT STICKS'],['SURE TACKLE','M','tkl',[.03,.06,.1],'+3/6/10% TACKLING'],
-     ['RECOVERY SPEED','P','spd',[1.015,1.03,1.045],'+1.5/3/4.5% SPEED'],['BALL PUNCH','P','fum',[1.2,1.4,1.7],'FORCES 20/40/70% MORE FUMBLES']],
- K:[['STEADY FOOT','C','kick',[.93,.87,.8],'KICK ACCURACY +7/13/20%'],['ICE COLD','M','kickQ4',[.88,.78,.68],'4TH QUARTER: ACCURACY +12/22/32%'],
-    ['LONG RANGE','P','kickLong',[.9,.82,.74],'45+ YDS: ACCURACY +10/18/26%']]};
-ABS.FB=ABS.RB;ABS.TE=ABS.WR;ABS.S=ABS.DB;
-const AB_SLOT={C:'CORE',M:'MENTAL',P:'PHYSICAL'},AB_TIER=['BRONZE','SILVER','GOLD'],AB_TC=['#d08a4c','#d9e0ec','#ffd84a'],AB_TD=['#6e3d17','#5c6680','#8a6400'];
-const AB_ADD={catch:1,catchQ4:1,catchD:1,tkl:1};
+/* ---------- ABILITY LIBRARY ----------
+   One big shared list. Each row: NAME | slot (C core, M mental, P physical, S specialty) | who can use it
+   (positions or groups) | what it boosts | when it works | how strong. Many are shared: a LB and a safety can both
+   run HAMMER TIME, every ball carrier can equip SECURE THE BAG. Situational ones (4th quarter, red zone, snow,
+   trailing...) are stronger than always-on ones, so there's a real trade-off. */
+const AB_GRP={ALL:'QB RB FB WR TE OL DL LB DB S K',CARRY:'QB RB FB WR TE',BACKS:'RB FB',REC:'RB FB WR TE',PASS:'WR TE',BLK:'OL TE FB',
+ DEF:'DL LB DB S',FRONT:'DL LB',BACK7:'LB DB S',SEC:'DB S',OFF:'QB RB FB WR TE OL'};
+const AB_SRC=`
+ON TARGET|C|QB|err|-|md
+SURGEON|C|QB|err|-|hi
+DEEP DIME|C|QB|errDeep|-|hi
+MOONBALL|C|QB|errDeep|-|md
+NEEDLE THREADER|C|QB|errShort|-|hi
+QUICK RELEASE|C|QB|errShort|-|md
+DART THROWER|C|QB|err|d3|hi
+RED ZONE ARTIST|C|QB|err|rz|xh
+GOAL LINE GUNNER|C|QB|err|goal|xh
+SIDEARM WIZARD|C|QB|errMove|-|hi
+ROLLOUT KING|C|QB|errMove|-|md
+POCKET POISE|M|QB|errPress|-|hi
+UNFAZED|M|QB|errPress|-|md
+COLD BLOODED|M|QB|err|q4|hi
+COMEBACK KID|M|QB|err|trail|hi
+FRONT RUNNER|M|QB|err|lead|md
+TWO MINUTE MAESTRO|M|QB|err|2min|xh
+FAST STARTER|M|QB|err|q1|xh
+FILM ROOM|M|QB|errShort|d3|xh
+MONEY DOWN|M|QB|errDeep|d3|xh
+PRIMETIME|M|ALL|err|night|hi
+HOSTILE TERRITORY|M|QB|err|away|hi
+HOME COOKING|M|QB|err|home|hi
+OVERTIME HERO|M|QB|err|ot|xh
+GRUDGE MATCH|M|QB|err|rival|xh
+BLIZZARD ARM|S|QB|err|snow|xh
+WET BALL|S|QB|err|wet|hi
+OFF PLATFORM|S|QB|errMove|press|xh
+ICEBERG|S|QB|errPress|q4|xh
+BACKYARD BALLER|S|QB|errMove|trail|xh
+ESCAPE HATCH|P|QB|spd|-|md
+SCRAMBLE DRILL|P|QB|spd|press|xh
+IRON BODY|P|QB|brk|-|md
+SLIPPERY|P|QB|juke|-|hi
+QB SNEAKY|P|QB|brk|short|xh
+BELL COW|C|BACKS|brk|-|md
+BULLDOZE|C|BACKS|brk|-|hi
+SHIFTY|C|BACKS|juke|-|md
+JUKE BOX|C|BACKS|juke|-|hi
+GOAL LINE BACK|C|BACKS|brk|goal|xh
+SHORT YARDAGE SPECIALIST|C|BACKS|brk|short|xh
+RED ZONE RUMBLER|C|BACKS|brk|rz|xh
+CHAIN MOVER|C|CARRY|brk|d3|hi
+OPEN FIELD|C|CARRY|juke|late|hi
+SPIN CYCLE|C|CARRY|juke|-|lo
+STIFF ARM|C|CARRY|brk|-|lo
+TRUCKER|C|BACKS|brk|late|xh
+CLOSER|M|CARRY|brk|q4|hi
+WORKHORSE|M|BACKS|brk|lead|hi
+GRINDER|M|BACKS|secure|q4|xh
+SECURE THE BAG|M|CARRY|secure|-|md
+TWO HANDS|M|CARRY|secure|-|hi
+HIGH AND TIGHT|M|CARRY|secure|rz|xh
+TRAFFIC COP|M|CARRY|secure|late|xh
+NO PANIC|M|CARRY|juke|trail|hi
+COLD WEATHER BACK|S|BACKS|brk|snow|xh
+MUDDER|S|CARRY|spd|wet|xh
+SNOW PLOW|S|CARRY|brk|snow|hi
+NIGHT RIDER|S|CARRY|spd|night|hi
+ROAD WARRIOR|S|CARRY|brk|away|hi
+HOME FIELD HERO|S|CARRY|juke|home|hi
+OT ASSASSIN|S|CARRY|spd|ot|xh
+BLOOD FEUD|S|ALL|spd|rival|hi
+FIRST STRIKE|S|CARRY|spd|q1|hi
+AFTERBURNER|P|CARRY|spd|-|md
+JET PACK|P|CARRY|spd|late|xh
+SECOND GEAR|P|CARRY|spd|-|lo
+NIMBLE|P|CARRY|juke|-|md
+TREE TRUNK LEGS|P|CARRY|brk|-|md
+FEATHER FEET|P|CARRY|juke|-|lo
+BREAKAWAY|P|CARRY|spd|own|xh
+VELCRO|C|REC|catch|-|md
+GLUE GUY|C|REC|catch|-|hi
+MOSSED|C|PASS|catch|rz|xh
+TOE TAPPER|C|PASS|catch|-|lo
+BACK SHOULDER|C|PASS|catch|d3|hi
+HIGH WIRE|C|PASS|catch|goal|xh
+SAFETY BLANKET|C|REC|catch|d3|xh
+YAC ATTACK|C|REC|brk|late|hi
+BULLY BALL|C|PASS|brk|-|md
+SLOT MACHINE|C|REC|juke|-|md
+CLUTCH HANDS|M|REC|catch|q4|xh
+COMEBACK CATCHER|M|REC|catch|trail|hi
+FRONT OFFICE|M|REC|catch|lead|md
+TWO MINUTE TARGET|M|REC|catch|2min|xh
+BIG STAGE|M|REC|catch|night|hi
+OPENING DRIVE|M|REC|catch|q1|xh
+TRUST FALL|M|REC|catch|press|hi
+SNOW GLOVES|S|REC|catch|snow|xh
+STICKY GLOVES|S|REC|catch|wet|hi
+ROAD DOG|S|REC|catch|away|hi
+CROWD PLEASER|S|REC|catch|home|hi
+RIVALRY RECEIVER|S|REC|catch|rival|xh
+OT CATCHER|S|REC|catch|ot|xh
+BACKED UP OUTLET|S|REC|catch|own|xh
+LONG STRIDER|P|PASS|spd|-|md
+SPRINTER|P|PASS|spd|-|hi
+SEAM SPLITTER|P|PASS|spd|late|xh
+QUICK FEET|P|REC|juke|-|md
+HANDS UP|P|REC|catch|-|lo
+PASS WALL|C|BLK|holdP|-|md
+FORTRESS|C|BLK|holdP|-|hi
+MAULER|C|BLK|holdR|-|md
+ROAD GRADER|C|BLK|holdR|-|hi
+GOAL LINE PUSH|C|BLK|holdR|goal|xh
+SHORT YARDAGE HOG|C|BLK|holdR|short|xh
+BLIND SIDE|C|OL|holdP|d3|xh
+PULLING GUARD|C|BLK|hold|-|lo
+STEADY|M|BLK|hold|-|md
+NO FLAGS|M|BLK|hold|q4|hi
+CLOCK KILLER|M|BLK|holdR|lead|xh
+BOUNCE BACK|M|BLK|holdP|trail|xh
+PROTECT THE QB|M|BLK|holdP|2min|xh
+UNION RULES|M|BLK|hold|q1|xh
+HOME TURF|M|BLK|hold|home|hi
+SILENT COUNT|M|BLK|holdP|away|xh
+FROZEN TUNDRA|S|BLK|hold|snow|xh
+SLOP SEASON|S|BLK|holdR|wet|xh
+LIGHTS OUT|S|BLK|hold|night|hi
+BAD BLOOD|S|BLK|hold|rival|xh
+OVERTIME ANCHOR|S|BLK|hold|ot|xh
+END ZONE WALL|S|BLK|holdP|own|xh
+IRON BASE|P|BLK|hold|-|md
+LONG ARMS|P|BLK|holdP|-|lo
+HEAVY FEET|P|BLK|holdR|-|lo
+BIG BUTT|P|BLK|hold|-|lo
+SWIM MOVE|C|FRONT|shed|-|md
+RIP MOVE|C|FRONT|shed|-|hi
+SPIN RUSH|C|DL|shed|press|xh
+BULL RUSHER|C|FRONT|shed|d3|xh
+PASS RUSH ACE|C|DL|shed|long|xh
+GAP SHOOTER|C|FRONT|shed|short|xh
+GOAL LINE GIANT|C|FRONT|shed|goal|xh
+TRENCH WARFARE|C|DL|shed|rz|hi
+HAND FIGHTER|C|FRONT|shed|-|lo
+MOTOR|M|DEF|tkl|-|md
+NEVER QUIT|M|DEF|tkl|late|xh
+FINISHER|M|FRONT|shed|q4|hi
+SACK MASTER|M|DL|shed|2min|xh
+HUNGRY|M|DEF|tkl|trail|hi
+SHUT THE DOOR|M|DEF|tkl|lead|hi
+EARLY PRESSURE|M|FRONT|shed|q1|xh
+FIRST STEP|P|FRONT|spd|-|md
+GET OFF|P|DL|spd|-|hi
+HEAVY HANDS|P|FRONT|shed|-|md
+POWER BASE|P|FRONT|shed|-|lo
+BALL PUNCH|C|DEF|fum|-|md
+PEANUT PUNCHER|C|DEF|fum|-|hi
+STRIP SACK|C|FRONT|fum|press|xh
+TAKEAWAY ARTIST|M|DEF|fum|trail|xh
+RAKE IT OUT|M|DEF|fum|late|xh
+SLIPPERY BALL|S|DEF|fum|wet|xh
+FROSTBITE|S|DEF|fum|snow|xh
+SURE TACKLE|C|DEF|tkl|-|hi
+WRAP UP|C|DEF|tkl|-|lo
+TACKLE MACHINE|C|BACK7|tkl|-|md
+GOAL LINE STAND|C|DEF|tkl|goal|xh
+SHORT STOP|C|DEF|tkl|short|xh
+RED ZONE WALL|C|DEF|tkl|rz|hi
+MONEY DOWN STOPPER|C|DEF|tkl|d3|hi
+HAMMER TIME|M|BACK7|hit|-|md
+HEAT CHECK|M|BACK7|hit|-|hi
+LIGHTS OUT HITTER|M|BACK7|hit|late|xh
+ENFORCER|M|BACK7|hit|q4|xh
+INTIMIDATOR|M|DEF|hit|home|xh
+RIVAL HATER|M|DEF|hit|rival|xh
+HEADHUNTER|P|BACK7|hit|-|lo
+READ AND REACT|M|BACK7|int|-|md
+FILM JUNKIE|M|BACK7|int|d3|hi
+BALL HAWK|C|SEC|int|-|hi
+THIEF|C|BACK7|int|-|md
+JUMP THE ROUTE|C|SEC|int|long|xh
+END ZONE THIEF|C|SEC|int|rz|xh
+GOAL LINE PICK|C|BACK7|int|goal|xh
+LATE GAME BANDIT|M|SEC|int|q4|xh
+TWO MINUTE THIEF|M|BACK7|int|2min|xh
+PRIMETIME PICK|M|SEC|int|night|hi
+SNOW ANGEL|S|SEC|int|snow|xh
+SLICK HANDS|S|SEC|int|wet|hi
+OT BALLHAWK|S|BACK7|int|ot|xh
+BLANKET|C|BACK7|catchD|-|md
+LOCKDOWN|C|SEC|catchD|-|hi
+ISLAND|C|SEC|catchD|d3|xh
+NO FLY ZONE|C|BACK7|catchD|rz|xh
+BAD DAY TO CATCH|M|BACK7|catchD|q4|xh
+SHADOW|M|SEC|catchD|lead|hi
+PEST|M|BACK7|catchD|trail|hi
+TOUCH OF FROST|S|SEC|catchD|snow|xh
+MIRROR|S|BACK7|catchD|away|hi
+HOME FORTRESS|S|BACK7|catchD|home|hi
+NIGHT WATCH|S|BACK7|catchD|night|hi
+RECOVERY SPEED|P|BACK7|spd|-|md
+CLOSING SPEED|P|DEF|spd|late|xh
+SIDELINE TO SIDELINE|P|BACK7|spd|-|hi
+SPEED DEMON|P|SEC|spd|-|hi
+LONG ARMS DB|P|SEC|catchD|-|lo
+BACKPEDAL|P|SEC|spd|-|lo
+BACKED UP DEFENDER|S|DEF|tkl|own|xh
+OT STONEWALL|S|DEF|tkl|ot|xh
+COLD BLOODED HITTER|S|BACK7|hit|snow|xh
+EARLY BIRD|S|DEF|tkl|q1|xh
+ROAD TRIP|S|DEF|tkl|away|hi
+STEADY FOOT|C|K|kick|-|md
+DEAD CENTER|C|K|kick|-|hi
+LONG RANGE|C|K|kickLong|-|hi
+BIG FOOT|C|K|kickLong|-|md
+ICE COLD|M|K|kick|q4|xh
+WALK OFF|M|K|kick|2min|xh
+OT DAGGER|M|K|kick|ot|xh
+FIRST QUARTER FOOT|M|K|kick|q1|hi
+HOSTILE KICKER|M|K|kick|away|hi
+HOME KICKER|M|K|kick|home|hi
+SNOW KICKER|S|K|kick|snow|xh
+RAIN MAKER|S|K|kick|wet|xh
+NIGHT KICKER|S|K|kick|night|hi
+GRUDGE KICKER|S|K|kick|rival|xh
+LEG DAY|P|K|kickLong|-|lo
+SMOOTH SWING|P|K|kick|-|lo
+GYM RAT|P|ALL|spd|-|lo
+IRONMAN|P|OFF|brk|q4|md
+LOCKER ROOM LEADER|M|ALL|spd|trail|md
+BRICK WALL|C|OL|hold|-|hi
+ZONE STEPPER|C|OL|holdR|-|lo
+KICK SLIDE|C|OL|holdP|-|lo
+THIRD DOWN TACKLE|C|OL|holdP|long|xh
+MOVE THE PILE|C|OL|holdR|d3|xh
+RED ZONE BULLDOG|C|OL|holdR|rz|xh
+DROPBACK BODYGUARD|C|OL|holdP|rz|hi
+LATE SHIFT|M|OL|hold|late|xh
+FOCUSED|M|OL|holdP|-|md
+GRUMPY VET|M|OL|holdR|-|md
+NASTY STREAK|M|BLK|holdR|trail|hi
+NIGHT SHIFT|S|OL|holdP|night|xh
+ROAD CREW|S|OL|holdR|away|xh
+GOAL LINE FORTRESS|S|OL|hold|goal|xh
+TWO MINUTE SHIELD|S|OL|holdP|2min|hi
+SHORT YARDAGE SNOW|S|BLK|holdR|snow|hi
+ANCHOR LEGS|P|OL|hold|-|hi
+STRONG HANDS|P|OL|holdP|-|md
+DRIVE BLOCKER|P|OL|holdR|-|md
+WIDE BASE|P|OL|holdP|d3|hi
+QUICK SET|P|OL|holdP|press|hi
+LONG LEVER|P|DL|shed|-|hi
+EXPLOSIVE HIPS|P|DL|shed|short|xh
+BURST|P|FRONT|spd|late|hi
+EDGE BEND|P|DL|spd|press|xh
+STOUT|P|DL|tkl|-|md
+MOTOR MOUTH|P|FRONT|tkl|q4|hi
+SNOW BEAST|S|FRONT|shed|snow|xh
+MUD DAWG|S|FRONT|shed|wet|hi
+HOMETOWN HEAT|S|FRONT|shed|home|hi
+ROAD RAGE|S|FRONT|shed|away|hi
+UNDER THE LIGHTS|S|FRONT|shed|night|hi
+NEMESIS|S|FRONT|shed|rival|xh
+SUDDEN DEATH|S|FRONT|shed|ot|xh
+TRIGGER STEP|P|BACK7|spd|press|hi
+BALL TRACKER|P|SEC|int|-|lo
+VERTICAL LEAP|P|SEC|catchD|rz|hi
+HIT POWER|P|BACK7|hit|-|md
+STRONG TACKLER|P|DEF|tkl|-|lo
+CHASE DOWN|P|DEF|spd|own|xh
+SURE FOOT|C|K|kick|d3|hi
+CHIP SHOT|C|K|kick|rz|xh
+FIELD POSITION|C|K|kickLong|trail|xh
+NO PRESSURE|M|K|kick|lead|hi
+FOOTBALL GOD|M|K|kickLong|q4|xh
+BLOCK IT OUT|M|K|kick|-|lo
+MOUNTAIN AIR|S|K|kickLong|night|hi
+HURRICANE LEG|S|K|kickLong|wet|xh
+FROZEN BOOT|S|K|kickLong|snow|xh
+POWER LEGS|P|K|kickLong|-|md
+QUAD STRENGTH|P|K|kickLong|-|hi
+FLEXIBLE|P|K|kick|-|md
+FAST SWING|P|K|kick|q4|hi
+`;
+/* tier values: BRONZE / SILVER / GOLD / ELITE (purple). Situational abilities hit harder than always-on ones. */
+const AB_PW={up:{lo:[1.06,1.12,1.2,1.28],md:[1.12,1.24,1.38,1.52],hi:[1.2,1.38,1.58,1.8],xh:[1.3,1.55,1.85,2.15]},
+ spd:{lo:[1.008,1.016,1.024,1.032],md:[1.012,1.024,1.036,1.048],hi:[1.02,1.035,1.05,1.065],xh:[1.03,1.05,1.07,1.09]},
+ dn:{lo:[.97,.94,.9,.87],md:[.95,.9,.85,.8],hi:[.92,.85,.78,.72],xh:[.88,.8,.72,.64]},
+ sec:{lo:[.88,.76,.64,.52],md:[.8,.62,.46,.32],hi:[.68,.5,.34,.22],xh:[.55,.38,.24,.14]},
+ add:{lo:[.015,.03,.045,.06],md:[.025,.05,.075,.1],hi:[.04,.07,.1,.13],xh:[.06,.1,.14,.18]}};
+/* caps so stacked abilities can never get silly */
+const AB_CAP={up:[1,2.4],spd:[1,1.1],dn:[0.5,1],sec:[0.1,1],add:[0,0.22]};
+const AB_KT={err:['dn','PASS ACCURACY +#'],errDeep:['dn','20+ YD THROWS +#'],errShort:['dn','SHORT THROWS +#'],errPress:['dn','UNDER PRESSURE +# ACCURACY'],errMove:['dn','ON THE RUN +# ACCURACY'],
+ brk:['up','BREAKS # MORE TACKLES'],juke:['up','JUKES WORK # MORE'],catch:['add','+# CATCH CHANCE'],catchD:['add','RECEIVERS -# CATCH CHANCE ON HIM'],int:['up','# MORE PICKS'],
+ tkl:['add','+# TACKLING',0.4],fum:['up','FORCES # MORE FUMBLES'],secure:['sec','FUMBLES # LESS'],hit:['up','# MORE HIT STICKS'],shed:['up','SHEDS BLOCKS # FASTER',0.6],
+ hold:['dn','BLOCKS HOLD # LONGER'],holdP:['dn','PASS PRO HOLDS # LONGER'],holdR:['dn','RUN BLOCKS HOLD # LONGER'],spd:['spd','+# SPEED'],kick:['dn','KICK ACCURACY +#'],kickLong:['dn','45+ YD KICKS +#']};
+const AB_CT={'-':'',q4:'4TH QUARTER',q1:'1ST QUARTER',rz:'RED ZONE',goal:'GOAL LINE',d3:'3RD & 4TH DOWN',short:'SHORT YARDAGE',long:'3RD & LONG',own:'BACKED UP',
+ snow:'IN SNOW',wet:'RAIN OR SNOW',night:'NIGHT GAMES',home:'AT HOME',away:'ON THE ROAD',trail:'WHEN TRAILING',lead:'WITH THE LEAD',ot:'OVERTIME',
+ '2min':'LAST 2 MIN OF A HALF',rival:'RIVALRY GAMES',late:'DEEP INTO A PLAY',press:'UNDER PRESSURE'};
+const AB_LIB=AB_SRC.trim().split('\n').map(l=>{const[n,s,g,k,c,w]=l.split('|');const kt=AB_KT[k],sc=kt[2]||1,v=AB_PW[kt[0]][w].map(x=>kt[0]==='add'?x*sc:1+(x-1)*sc),
+ pct=v.map(x=>kt[0]==='add'?Math.round(x*100):Math.round(Math.abs(x-1)*1000)/10).join('/')+'%';
+ return{n,s,pos:(AB_GRP[g]||g).split(' '),k,c,w,v,g,d:kt[1].replace('#',pct)+(c!=='-'?' · '+AB_CT[c]:'')};});
+const AB_BY={};AB_LIB.forEach(a=>AB_BY[a.n]=a);
+const ABP={};AB_LIB.forEach(a=>a.pos.forEach(p=>(ABP[p]=ABP[p]||[]).push(a)));
+/* when does a condition hold, for this player, right now */
+function abCond(c,pl,f){if(c==='-')return true;if(!M)return false;try{
+ const mine=pl.team===L.user,my=mine?M.sc[0]:M.sc[1],th=mine?M.sc[1]:M.sc[0],togo=(M.fdX||0)-(M.los||0);
+ switch(c){case'q4':return M.qtr>=4;case'q1':return M.qtr===1;case'rz':return M.los>=90;case'goal':return M.los>=100;case'd3':return M.down>=3;
+  case'short':return togo<=2.5;case'long':return M.down>=3&&togo>=7;case'own':return M.los<=30;case'snow':return M.wx==='snow';case'wet':return M.wx==='snow'||M.wx==='rain';
+  case'night':return!!M.night;case'home':return mine?!!M.home:!M.home;case'away':return mine?!M.home:!!M.home;case'trail':return my<th;case'lead':return my>th;
+  case'ot':return M.qtr>=5;case'2min':return(M.qtr===2||M.qtr>=4)&&M.clock<=120;case'rival':return!!M.rivalry;case'late':return(M.pt||0)>3;
+  case'press':return!!(f&&f.x!=null&&M.D&&M.D.some(d=>!d.eng&&!(d.stun>0)&&d2(d,f)<2.6));}}catch(e){}return false;}
+const AB_SLOT={C:'CORE',M:'MENTAL',P:'PHYSICAL',S:'SPECIALTY'},AB_SL=['C','M','P','S'],AB_TIER=['BRONZE','SILVER','GOLD','ELITE'],AB_TC=['#d08a4c','#d9e0ec','#ffd84a','#c27bff'],AB_TD=['#6e3d17','#5c6680','#8a6400','#4b1d7a'];
+const abElite=p=>ovrV(ovr(p))>=80||devOf(p)>=2;   /* purple tier: 80+ overall or a star dev trait */
+const AB_ADD={catch:1,catchD:1,tkl:1};
 function archOvr(p,i){const A_=ARCH[p.pos];if(!A_)return ovr(p);const w=A_[i][1];let v=0;for(const k in w)v+=(+(p.a&&p.a[k])||5)*w[k];return v;}
 function archBest(p){const A_=ARCH[p.pos]||[];let b=0;for(let i=1;i<A_.length;i++)if(archOvr(p,i)>archOvr(p,b)+1e-9)b=i;return b;}
 function archOf(p){const A_=ARCH[p&&p.pos];if(!A_)return -1;return p.arch!=null&&p.arch>=0&&p.arch<A_.length?p.arch:archBest(p);}
-function abBudget(p){return clamp(3+Math.floor((ovrV(ovr(p))-60)/10),3,7)+(devOf(p)>=2?1:0);}
+function abBudget(p){const d=devOf(p);return clamp(4+Math.floor((ovrV(ovr(p))-60)/7),4,9)+(d>=2?1:0)+(d>=3?1:0);}
 const AB_C={};
-function abAuto(p){const pool=ABS[p.pos];if(!pool)return[];const bud=abBudget(p),key=p.id+'|'+p.pos+'|'+bud;if(AB_C[key])return AB_C[key];
- const pick=['C','M','P'].map((s,i)=>{const o=pool.map((a,j)=>[a,j]).filter(x=>x[0][1]===s);return o.length?o[Math.floor(devH(p,41+i)*o.length)][1]:-1;}).filter(j=>j>=0);
- const out=pick.map(j=>[j,0]);let left=bud-out.length,i=0;while(left>0&&out.length&&i<12){const e=out[Math.floor(devH(p,60+i)*out.length)];if(e[1]<2){e[1]++;left--;}i++;}
+function abAuto(p){const pool=ABP[p.pos];if(!pool)return[];const bud=abBudget(p),key=p.id+'|'+p.pos+'|'+bud;if(AB_C[key])return AB_C[key];
+ const out=[];AB_SL.forEach((s,i)=>{const o=pool.filter(a=>a.s===s);if(o.length)out.push([o[Math.floor(devH(p,41+i)*o.length)].n,0]);});
+ const mx=abElite(p)?3:2;let left=bud-out.length,i=0;while(left>0&&out.length&&i<24){const e=out[Math.floor(devH(p,60+i)*out.length)];if(e[1]<mx){e[1]++;left--;}i++;}
  while(left<0&&out.length){out.pop();left++;}return AB_C[key]=out;}
-/* the loadout actually used: his own if he has one (trimmed if his points dropped), else the auto one */
-function abLoad(p){if(!p||!ABS[p.pos])return[];if(!Array.isArray(p.ab))return abAuto(p);const pool=ABS[p.pos],bud=abBudget(p),out=[],seen={};let used=0;
- for(const e of p.ab){if(!Array.isArray(e))continue;const a=pool[e[0]];if(!a||seen[a[1]])continue;let t=clamp(e[1]|0,0,2);while(t>=0&&used+t+1>bud)t--;if(t<0)continue;seen[a[1]]=1;used+=t+1;out.push([e[0],t]);}
+/* the loadout actually used: his own if he has one (trimmed if his points dropped), else the auto one. Entries are [name, tier]. */
+function abLoad(p){if(!p||!ABP[p.pos])return[];if(!Array.isArray(p.ab))return abAuto(p);const bud=abBudget(p),out=[],seen={};let used=0;
+ for(const e of p.ab){if(!Array.isArray(e))continue;const a=AB_BY[e[0]];if(!a||!a.pos.includes(p.pos)||seen[a.s])continue;let t=clamp(e[1]|0,0,abElite(p)?3:2);while(t>=0&&used+t+1>bud)t--;if(t<0)continue;seen[a.s]=1;used+=t+1;out.push([a.n,t]);}
  return out;}
 const abUsed=l=>l.reduce((s,e)=>s+e[1]+1,0);
-/* one number for one effect key: multipliers multiply, adds add */
-function abV(x,k){const p=x&&x.pl?x.pl:x;const add=!!AB_ADD[k];let v=add?0:1;if(!p||!p.pos)return v;
+/* one number for one effect key: multipliers multiply, adds add (only abilities whose situation is live count) */
+function abV(x,k){const p=x&&x.pl?x.pl:x,f=x&&x.pl?x:null;const add=!!AB_ADD[k];let v=add?0:1;if(!p||!p.pos||window.__abOff)return v;
  try{const ai=archOf(p);if(ai>=0){const a=ARCH[p.pos][ai];if(a[2]===k)v=add?v+a[3]:v*a[3];}
-  const pool=ABS[p.pos];for(const e of abLoad(p)){const a=pool[e[0]];if(a&&a[2]===k){const n=a[3][e[1]];v=add?v+n:v*n;}}}catch(e){}
- return v;}
+  for(const e of abLoad(p)){const a=AB_BY[e[0]];if(a&&a.k===k&&abCond(a.c,p,f)){const n=a.v[e[1]];v=add?v+n:v*n;}}}catch(e){}
+ const cp=AB_CAP[(AB_KT[k]||['up'])[0]];return clamp(v,cp[0],cp[1]);}
 const abQ4=()=>!!(M&&M.qtr>=4);
 /* effects - each returns a multiplier (or an add) for one spot in the physics */
 const devErr=f=>{let m=(ssOn(f)?0.9:1)*(xfIs(f,'GUNSLINGER')?0.45:xfIs(f,'BAZOOKA')?0.6:xfIs(f,'RED ZONE DEADEYE')&&M.los>=90?0.25:xfIs(f,'SET FEET LEAD')&&Math.hypot(f.vx||0,f.vy||0)<1.5?0.4:1);
- const pr=M&&M.D&&f.x!=null&&M.D.some(d=>!d.eng&&!(d.stun>0)&&d2(d,f)<2.6);if(pr&&xfIs(f,'FEARLESS'))m*=0.5;m*=abV(f,'err')*(pr?abV(f,'errPress'):1)*(abQ4()?abV(f,'errQ4'):1);if(pr&&M.O&&M.O.some(o=>o.role==='OL'&&xfIs(o,'ANCHOR')))m*=0.8;return m;};
+ const pr=M&&M.D&&f.x!=null&&M.D.some(d=>!d.eng&&!(d.stun>0)&&d2(d,f)<2.6);if(pr&&xfIs(f,'FEARLESS'))m*=0.5;m*=abV(f,'err')*(pr?abV(f,'errPress'):1);if(pr&&M.O&&M.O.some(o=>o.role==='OL'&&xfIs(o,'ANCHOR')))m*=0.8;return m;};
 const devBrk=c=>{let m=(ssOn(c)&&c.pl.pos==='RB'?1.2:1)*(xfIs(c,'FREIGHT TRAIN')?2.2:xfIs(c,'ESCAPE ARTIST')?2.4:xfIs(c,'TANK')?2:xfIs(c,'TRUCK STICK')?1.8:xfIs(c,'MISMATCH')?1.6:xfIs(c,'YAC \'EM UP')?1.6:xfIs(c,'SECOND WIND')&&M.pt>3?1.6:1);
- if(M&&M.O&&M.O.some(o=>o.role==='OL'&&xfIs(o,'ROAD GRADER')))m*=1.5;return m*abV(c,'brk')*(abQ4()?abV(c,'brkQ4'):1);};
+ if(M&&M.O&&M.O.some(o=>o.role==='OL'&&xfIs(o,'ROAD GRADER')))m*=1.5;return m*abV(c,'brk');};
 const devJuke=c=>(xfIs(c,'ANKLE BREAKER')?2:1)*abV(c,'juke');
-const devCatch=(r,d)=>(ssOn(r)&&['WR','TE'].includes(r.pl.pos)?0.05:0)+(xfIs(r,'DOUBLE ME')?0.2:xfIs(r,'HIGH POINT')?0.25:xfIs(r,'MISMATCH')?0.15:xfIs(r,'ROUTE TECHNICIAN')?0.12:xfIs(r,'SURE HANDS')?0.1:0)-(d&&xfIs(d,'SHUTDOWN')?0.2:d&&xfIs(d,'MAN UP')?0.15:0)+abV(r,'catch')+(abQ4()?abV(r,'catchQ4'):0)-(d?abV(d,'catchD'):0);
+const devCatch=(r,d)=>(ssOn(r)&&['WR','TE'].includes(r.pl.pos)?0.05:0)+(xfIs(r,'DOUBLE ME')?0.2:xfIs(r,'HIGH POINT')?0.25:xfIs(r,'MISMATCH')?0.15:xfIs(r,'ROUTE TECHNICIAN')?0.12:xfIs(r,'SURE HANDS')?0.1:0)-(d&&xfIs(d,'SHUTDOWN')?0.2:d&&xfIs(d,'MAN UP')?0.15:0)+abV(r,'catch')-(d?abV(d,'catchD'):0);
 const devInt=d=>(ssOn(d)&&d.pl.pos==='DB'?1.2:1)*(xfIs(d,'ZONE HAWK')?1.8:xfIs(d,'LURKER')?2:xfIs(d,'PICK ARTIST')?1.5:xfIs(d,'MAN UP')?1.3:1)*abV(d,'int');
 const devTkl=d=>(ssOn(d)&&d.pl.pos==='LB'?0.08:0)+(xfIs(d,'RUN STUFFER')?0.25:xfIs(d,'HEAT SEEKER')?0.2:xfIs(d,'RELENTLESS')?0.15:0)+abV(d,'tkl');
 const devFum=(d,c)=>(xfIs(d,'RUN STUFFER')?2:xfIs(d,'STRIP SPECIALIST')?3:xfIs(d,'ENFORCER')?2:xfIs(d,'QB HUNTER')&&c&&c.role==='QB'?2.5:1)*(xfIs(c,'SURE GRIP')||xfIs(c,'SURE HANDS')?0.2:1)*abV(d,'fum')*abV(c,'secure');
 const devHit=d=>(xfIs(d,'AVALANCHE')?3:xfIs(d,'ENFORCER')?2:1)*abV(d,'hit');
-const devShed=f=>{let m=(ssOn(f)&&f.role==='DL'?1.2:1)*(xfIs(f,'UNSTOPPABLE FORCE')?3:xfIs(f,'BULL RUSH')?2:1);const b=f.eng;if(b&&b.pl){if(xfIs(b,'THE WALL'))m*=0.6;else if(xfIs(b,'ANCHOR')&&M.play==='pass')m*=0.6;else if(ssOn(b)&&b.role==='OL')m*=0.87;m*=abV(b,'hold')*(M.play==='pass'?abV(b,'holdP'):abV(b,'holdR'))*(abQ4()?abV(b,'holdQ4'):1);}return m*abV(f,'shed')*(abQ4()?abV(f,'shedQ4'):1);};
-const devKick=K=>{if(!K)return 1;const s=xfS(K)||{},on=devOf(K)===3&&s.on,a=on?(xfAbil(K)||[])[0]:'';return(devOf(K)>=2?0.85:1)*(a==='ICE VEINS'?0.4:a==='CLUTCH'&&M.qtr>=4?0.35:1)*abV(K,'kick')*(abQ4()?abV(K,'kickQ4'):1);};
+const devShed=f=>{let m=(ssOn(f)&&f.role==='DL'?1.2:1)*(xfIs(f,'UNSTOPPABLE FORCE')?3:xfIs(f,'BULL RUSH')?2:1);const b=f.eng;if(b&&b.pl){if(xfIs(b,'THE WALL'))m*=0.6;else if(xfIs(b,'ANCHOR')&&M.play==='pass')m*=0.6;else if(ssOn(b)&&b.role==='OL')m*=0.87;m*=Math.max(0.45,abV(b,'hold')*(M.play==='pass'?abV(b,'holdP'):abV(b,'holdR')));}return m*abV(f,'shed');};
+const devKick=K=>{if(!K)return 1;const s=xfS(K)||{},on=devOf(K)===3&&s.on,a=on?(xfAbil(K)||[])[0]:'';return(devOf(K)>=2?0.85:1)*(a==='ICE VEINS'?0.4:a==='CLUTCH'&&M.qtr>=4?0.35:1)*abV(K,'kick');};
 const devKickD=(K,d)=>{const s=K&&M&&M.xf&&M.xf[K.id];const a=s&&s.on?(xfAbil(K)||[])[0]:'';return(a==='BIG LEG'&&d>=45?0.5:a==='MR. AUTOMATIC'&&d<40?0.5:1)*(d>=45?abV(K,'kickLong'):1);};
 const devSpd=(pl,role)=>{if(!pl)return 1;const f={pl};let m=1;
  if(xfIs(f,'ROCKET')||xfIs(f,'DEEP THREAT'))m=1.07;else if(xfIs(f,'ESCAPE ARTIST'))m=1.12;else if(xfIs(f,'SCRAMBLER'))m=1.1;else if(xfIs(f,'SEAM BUSTER')||xfIs(f,'EDGE THREAT')||xfIs(f,'QB HUNTER'))m=1.08;else if(xfIs(f,'SLOT ROCKET'))m=1.06;else if(xfIs(f,'BULL RUSH')||xfIs(f,'PICK ARTIST')||xfIs(f,'ROUTE TECHNICIAN'))m=1.03;else if(xfIs(f,'SECOND WIND'))m=1.04;else if(xfIs(f,'EDGE THREAT'))m=1.08;else if(xfIs(f,'BLOODHOUND'))m=1.06;else if(xfIs(f,'YAC \'EM UP'))m=1.05;return m*abV(pl,'spd');};
@@ -4977,60 +5263,72 @@ SCR.player=()=>{
  </div>
  <div class="row" style="gap:8px;flex:none;margin-top:6px;align-items:flex-end"><button class="bt ico" data-a="pBack">${ICON.back}</button><div class="pmbtns">
   ${mine?`<button class="bt" data-a="pPos">POSITION</button><button class="bt" data-a="pBench">${p.bench?'UNBENCH':'BENCH'}</button><button class="bt" data-a="pBk">${p.bk?'MAKE STAR':'BACKUP'}</button>`:''}
-  <button class="bt" data-a="pStats">STATS</button>${ABS[p.pos]?`<button class="bt" data-a="abOpen" style="display:inline-flex;align-items:center;gap:4px">${abMini(p)} ABILITIES</button>`:''}${cmpBtn(p)}
+  <button class="bt" data-a="pStats">STATS</button>${ABP[p.pos]?`<button class="bt" data-a="abOpen" style="display:inline-flex;align-items:center;gap:4px">${abMini(p)} ABILITIES</button>`:''}${cmpBtn(p)}
   ${mine?`<button class="bt" data-a="pMeet" ${met||L.cc<3?'disabled':''}>MEETING</button><button class="bt" data-a="pTrade">TRADE</button>`:''}
  </div></div></div>`;
 };
 /* ---- archetype + ability loadout screen ---- */
-const AB_BM={C:['..#..','.###.','#####','.###.','..#..'],M:['...##','..##.','.####','.##..','##...'],P:['#...#','##.##','#####','##.##','#...#']};
+const AB_BM={C:['..#..','.###.','#####','.###.','..#..'],M:['...##','..##.','.####','.##..','##...'],P:['#...#','##.##','#####','##.##','#...#'],S:['..#..','.###.','#####','.#.#.','#...#']};
 function abIcon(slot,tier,sz){const b=AB_BM[slot],c=tier==null?'#3a4466':AB_TC[tier],d=tier==null?'#1c2238':AB_TD[tier];sz=sz||20;let r='';
  b.forEach((row,y)=>[...row].forEach((ch,x)=>{if(ch==='#')r+=`<rect x="${x+1}" y="${y+1}" width="1" height="1" fill="${y>2?d:c}"/>`;}));
- return`<svg width="${sz}" height="${sz}" viewBox="0 0 7 7" shape-rendering="crispEdges" style="display:block"><rect x="0" y="0" width="7" height="7" rx="1" fill="#0b0f1e" stroke="${c}" stroke-width=".5"/>${r}</svg>`;}
-const AB_CSS=`.abm{width:600px;gap:6px;max-height:94vh;overflow-y:auto}
+ return`<svg width="${sz}" height="${sz}" viewBox="0 0 7 7" shape-rendering="crispEdges" style="display:block;flex:none${tier===3?';filter:drop-shadow(0 0 2px #b25cff)':''}"><rect x="0" y="0" width="7" height="7" rx="1" fill="${tier===3?'#1d0d33':'#0b0f1e'}" stroke="${c}" stroke-width=".5"/>${r}</svg>`;}
+const AB_FILT=[['all','ALL'],['on','ALWAYS ON'],['clutch','CLUTCH'],['field','SITUATIONAL'],['game','GAME DAY']];
+const AB_FC={on:['-'],clutch:['q4','q1','2min','ot','trail','lead'],field:['rz','goal','d3','short','long','own','late','press'],game:['snow','wet','night','home','away','rival']};
+const ABU={f:'all'};
+const AB_CSS=`.abm{width:620px;gap:5px;max-height:96vh;overflow-y:auto}
 .abarch{display:grid;gap:6px;width:100%}
-.abc{position:relative;background:linear-gradient(180deg,#1b2340,#0f1428);border:2px solid #2f3a62;border-radius:6px;padding:7px 6px 6px;text-align:center;cursor:default;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.abc{position:relative;background:linear-gradient(180deg,#1b2340,#0f1428);border:2px solid #2f3a62;border-radius:6px;padding:6px 5px 5px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
 .abc.mine{cursor:pointer}.abc.mine:hover{border-color:#6f7fb8}
 .abc.on{border-color:#ffd84a;background:linear-gradient(180deg,#3a3214,#16140b);box-shadow:0 0 0 1px #000,0 0 10px rgba(255,216,74,.35)}
-.abc .n{font-size:7px;letter-spacing:1px;white-space:nowrap}.abc .o{font-size:20px;line-height:1}.abc .t{font-size:5px;color:#9aa6c8;line-height:1.4}
+.abc .n{font-size:6px;letter-spacing:1px;white-space:nowrap}.abc .o{font-size:16px;line-height:1}.abc .t{font-size:5px;color:#9aa6c8;line-height:1.4}
 .abc .bst{position:absolute;top:-7px;left:50%;transform:translateX(-50%);background:#ffd84a;color:#000;font-size:5px;padding:2px 4px;border-radius:3px;white-space:nowrap}
 .abpts{display:flex;align-items:center;gap:6px;width:100%;font-size:7px}
-.abpts .abbar{flex:1;display:flex;flex-direction:row;gap:3px;background:none;border:0;height:auto}.abpts .abbar b{display:block;flex:1;height:7px;border-radius:2px;background:#232b48}.abpts .abbar b.u{background:#5ef08a;box-shadow:inset 0 -2px 0 #14703a}
-.abslots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%}
-.abs{background:#10152a;border:2px solid #2a3356;border-radius:6px;padding:6px;display:flex;flex-direction:column;gap:4px;min-width:0}
-.abs .h{font-size:6px;color:#8fa0c8;letter-spacing:2px;display:flex;justify-content:space-between}
-.abo{display:flex;align-items:center;gap:5px;padding:4px;border-radius:4px;border:1px solid transparent;background:#161c36;text-align:left;min-width:0}
+.abpts .abbar{flex:1;display:flex;flex-direction:row;gap:3px}.abpts .abbar b{display:block;flex:1;height:7px;border-radius:2px;background:#232b48}.abpts .abbar b.u{background:#5ef08a;box-shadow:inset 0 -2px 0 #14703a}
+.abfl{display:flex;gap:4px;width:100%;flex-wrap:wrap;align-items:center}.abfl .chip{font-size:6px}
+.abslots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;width:100%}
+.abs{background:#10152a;border:2px solid #2a3356;border-radius:6px;padding:5px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.abs .h{font-size:6px;color:#8fa0c8;letter-spacing:1px;display:flex;justify-content:space-between;gap:4px}
+.abs .eq{min-height:44px}.abs .ls{display:flex;flex-direction:column;gap:3px;max-height:112px;overflow-y:auto;padding-right:2px}
+.abo{display:flex;align-items:center;gap:4px;padding:3px;border-radius:4px;border:1px solid transparent;background:#161c36;text-align:left;min-width:0}
 .abo.mine{cursor:pointer}.abo.mine:hover{border-color:#4a5890}
 .abo.on{border-color:var(--tc);background:linear-gradient(90deg,rgba(255,255,255,.08),#161c36)}
-.abo .tx{display:flex;flex-direction:column;gap:2px;min-width:0}.abo .nm{font-size:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.abo .ds{font-size:4.5px;color:#8b96b8;line-height:1.35}
-.abo .tr{font-size:5px;color:var(--tc)}
+.abo.el{background:linear-gradient(90deg,rgba(178,92,255,.28),#1a1236);box-shadow:0 0 6px rgba(178,92,255,.45)}
+.abo .tx{display:flex;flex-direction:column;gap:2px;min-width:0}.abo .nm{font-size:5.5px;line-height:1.2}.abo .ds{font-size:4.5px;color:#8b96b8;line-height:1.35}
+.abo .tr{font-size:4.5px;color:var(--tc)}.abo .pips{display:flex;gap:1px}.abo .pips i{width:4px;height:4px;border-radius:1px;background:#2a3356}
 .abhelp{font-size:5px;color:#7d88aa;text-align:center;line-height:1.5}
 .abline{display:inline-flex!important;flex-direction:row!important;align-items:center;gap:2px;vertical-align:middle}.abline svg{flex:none}`;
 function abCss(){if(!document.getElementById('abCss')){const st=document.createElement('style');st.id='abCss';st.textContent=AB_CSS;document.head.appendChild(st);}}
-/* three little slot icons for the player card */
-function abMini(p){const pool=ABS[p.pos];if(!pool)return'';const l=abLoad(p),by={};l.forEach(e=>by[pool[e[0]][1]]=e);
- abCss();return`<span class="abline">${['C','M','P'].map(s=>abIcon(s,by[s]?by[s][1]:null,11)).join('')}</span>`;}
-function abHTML(p){abCss();const mine=p.team===L.user,A_=ARCH[p.pos]||[],ai=archOf(p),best=archBest(p),pool=ABS[p.pos]||[],l=abLoad(p),bud=abBudget(p),used=abUsed(l);
+/* little slot icons for the player card */
+function abMini(p){abCss();if(!ABP[p.pos])return'';const by={};abLoad(p).forEach(e=>by[AB_BY[e[0]].s]=e);
+ return`<span class="abline">${AB_SL.map(s=>abIcon(s,by[s]?by[s][1]:null,11)).join('')}</span>`;}
+function abHTML(p){abCss();const mine=p.team===L.user,A_=ARCH[p.pos]||[],ai=archOf(p),best=archBest(p),pool=ABP[p.pos]||[],l=abLoad(p),bud=abBudget(p),used=abUsed(l),el=abElite(p),mx=el?3:2;
  const cards=A_.map((a,i)=>`<div class="abc ${i===ai?'on':''} ${mine?'mine':''}" ${mine?`data-a="abArch" data-i="${i}"`:''}>${i===best?'<span class="bst">BEST FIT</span>':''}<span class="n">${a[0]}</span><span class="o" style="color:${ovrTier(ovrV(archOvr(p,i)))[0]}">${ovrV(archOvr(p,i))}</span><span class="t">${a[4]}</span></div>`).join('');
- const slot=s=>{const on=l.find(e=>pool[e[0]][1]===s);
-  return`<div class="abs"><div class="h"><span>${AB_SLOT[s]}</span>${on?`<span style="color:${AB_TC[on[1]]}">${AB_TIER[on[1]]}</span>`:'<span>EMPTY</span>'}</div>${pool.map((a,j)=>{if(a[1]!==s)return'';const eq=on&&on[0]===j,t=eq?on[1]:null;
-   const nx=eq?(t<2&&used+1<=bud?'TAP: UPGRADE':'TAP: REMOVE'):'';
-   return`<div class="abo ${eq?'on':''} ${mine?'mine':''}" style="--tc:${eq?AB_TC[t]:'#4a5890'}" ${mine?`data-a="abPick" data-j="${j}"`:''}>${abIcon(s,t,18)}<span class="tx"><span class="nm">${a[0]}</span><span class="ds">${a[4]}</span>${eq&&mine?`<span class="tr">${nx}</span>`:''}</span></div>`;}).join('')}</div>`;};
+ const fc=AB_FC[ABU.f];
+ const row=(a,t)=>{const eq=t!=null;let pips='';for(let i=0;i<=mx;i++)pips+=`<i style="${eq&&i<=t?'background:'+AB_TC[i]:''}"></i>`;
+  const nx=eq?(t<mx&&used+1<=bud?'TAP: UPGRADE TO '+AB_TIER[t+1]:'TAP: REMOVE'):'';
+  return`<div class="abo ${eq?'on':''} ${eq&&t===3?'el':''} ${mine?'mine':''}" style="--tc:${eq?AB_TC[t]:'#4a5890'}" ${mine?`data-a="abPick" data-n="${esc(a.n)}"`:''}>${abIcon(a.s,eq?t:null,16)}<span class="tx"><span class="nm" style="${eq?'color:'+AB_TC[t]:''}">${a.n}</span><span class="ds">${a.d}</span>${eq?`<span class="pips">${pips}</span>`:''}${eq&&mine?`<span class="tr">${nx}</span>`:''}</span></div>`;};
+ const slot=s=>{const on=l.find(e=>AB_BY[e[0]].s===s),all=pool.filter(a=>a.s===s),ls=all.filter(a=>(!on||a.n!==on[0])&&(!fc||fc.includes(a.c)));
+  return`<div class="abs"><div class="h"><span>${AB_SLOT[s]}</span>${on?`<span style="color:${AB_TC[on[1]]}">${AB_TIER[on[1]]}</span>`:'<span>EMPTY</span>'}</div>
+   <div class="eq">${on?row(AB_BY[on[0]],on[1]):'<div class="abhelp" style="padding-top:14px">PICK ONE BELOW</div>'}</div>
+   <div class="h"><span>${all.length} OPTIONS</span></div><div class="ls">${ls.map(a=>row(a,null)).join('')||'<div class="abhelp">NONE IN THIS FILTER</div>'}</div></div>`;};
  let pts='';for(let i=0;i<bud;i++)pts+=`<b class="${i<used?'u':''}"></b>`;
  return`<div class="mp abm">${ttl(esc(pname(p).toUpperCase())+' · '+p.pos,true)}
- <div class="lbl" style="align-self:flex-start">ARCHETYPE</div><div class="abarch" style="grid-template-columns:repeat(${A_.length},minmax(0,1fr))">${cards}</div>
+ <div class="abarch" style="grid-template-columns:repeat(${A_.length},minmax(0,1fr))">${cards}</div>
  <div class="abpts"><span>SKILL POINTS</span><span class="abbar">${pts}</span><span style="color:#5ef08a">${bud-used} LEFT</span></div>
- <div class="abslots">${['C','M','P'].map(slot).join('')}</div>
- <div class="abhelp">BRONZE 1 PT · SILVER 2 PTS · GOLD 3 PTS · ONE ABILITY PER SLOT · ALWAYS ON<br>BETTER PLAYERS AND SUPERSTARS EARN MORE POINTS${mine?' · TAP AN EQUIPPED ABILITY TO UPGRADE IT':''}</div>
+ <div class="abfl">${AB_FILT.map(([k,n])=>`<span class="chip ${ABU.f===k?'on':''}" data-a="abFilt" data-v="${k}">${n}</span>`).join('')}<span style="flex:1"></span><span class="abhelp">${pool.length} ABILITIES FOR ${p.pos}</span></div>
+ <div class="abslots">${AB_SL.map(slot).join('')}</div>
+ <div class="abhelp"><span style="color:${AB_TC[0]}">BRONZE 1</span> · <span style="color:${AB_TC[1]}">SILVER 2</span> · <span style="color:${AB_TC[2]}">GOLD 3</span> · <span style="color:${AB_TC[3]}">ELITE 4 PTS</span> · ONE PER SLOT${el?'':' · <span style="color:'+AB_TC[3]+'">ELITE UNLOCKS AT 80 OVR OR STAR DEV</span>'}<br>SITUATIONAL ABILITIES ONLY WORK IN THEIR MOMENT BUT HIT HARDER · BETTER PLAYERS EARN MORE POINTS</div>
  <div class="row" style="gap:8px">${mine?'<button class="bt" data-a="abReset">AUTO</button>':''}<button class="bt y" data-a="abClose">DONE</button></div></div>`;}
-ACT.abOpen=()=>{const p=P(UI.sub.id);if(!p||!ABS[p.pos])return;modal(abHTML(p));};
+ACT.abOpen=()=>{const p=P(UI.sub.id);if(!p||!ABP[p.pos])return;modal(abHTML(p));};
 ACT.abClose=()=>{UI.modal=null;render();};
+ACT.abFilt=d=>{ABU.f=d.v;const p=P(UI.sub.id);if(p)modal(abHTML(p));};
 const abSave=p=>{save();try{if(L.online&&typeof olDirty==='function')olDirty();}catch(e){}sfx('tick');modal(abHTML(p));};
 ACT.abArch=d=>{const p=P(UI.sub.id);if(!p||p.team!==L.user)return;p.arch=+d.i;abSave(p);};
 ACT.abReset=()=>{const p=P(UI.sub.id);if(!p||p.team!==L.user)return;delete p.ab;delete p.arch;abSave(p);};
-ACT.abPick=d=>{const p=P(UI.sub.id);if(!p||p.team!==L.user)return;const pool=ABS[p.pos],j=+d.j,a=pool[j];if(!a)return;
- let l=abLoad(p).map(e=>e.slice());const bud=abBudget(p),cur=l.find(e=>e[0]===j);
- if(cur){if(cur[1]<2&&abUsed(l)+1<=bud)cur[1]++;else l=l.filter(e=>e!==cur);}
- else{l=l.filter(e=>pool[e[0]][1]!==a[1]);if(abUsed(l)+1>bud)return toast('NOT ENOUGH SKILL POINTS');l.push([j,0]);}
+ACT.abPick=d=>{const p=P(UI.sub.id);if(!p||p.team!==L.user)return;const a=AB_BY[d.n];if(!a||!a.pos.includes(p.pos))return;
+ let l=abLoad(p).map(e=>e.slice());const bud=abBudget(p),mx=abElite(p)?3:2,cur=l.find(e=>e[0]===a.n);
+ if(cur){if(cur[1]<mx&&abUsed(l)+1<=bud)cur[1]++;else l=l.filter(e=>e!==cur);}
+ else{l=l.filter(e=>AB_BY[e[0]].s!==a.s);if(abUsed(l)+1>bud)return toast('NOT ENOUGH SKILL POINTS');l.push([a.n,0]);}
  p.ab=l;abSave(p);};
 ACT.pc=d=>{const back=UI.scr==='player'?UI.sub.back:UI.scr,bs=UI.scr==='player'?UI.sub.bs:Object.assign({},UI.sub);UI.modal=null;go('player',{id:+d.id,back,bs});};
 ACT.pBack=()=>go(UI.sub.back||'roster',UI.sub.bs||{});
@@ -7977,7 +8275,7 @@ function aimInfo(a){
  // Max placement error (yd). The ring drawn in the preview is exactly this radius,
  // and the real throw can never land outside it.
  const accMul=1.5-0.09*(clamp(acc,1,11)-1);               // acc 1 -> 1.5x, acc 11 -> 0.6x
- const err=(PASS.ERR_BASE+PASS.ERR_PER_YD*tm.d)*accMul*devErr(q)*(tm.d>20?abV(q,'errDeep'):1)*press*moving*(bullet?PASS.BUL_ERR:1)*(M.def?(1-0.12*diffLvl())*(xo()?0.6:1):(1+0.2*Math.max(0,diffLvl()))*(xd()?1.25:1))*(M.aimShake>0?1.9:1)*wxE().err*(tm.d>18?1+Math.min(25,Math.abs(M.wind||0))*0.012:1)*(1-coO('AIR RAID')*(tm.d>18?0.05:0.035));
+ const err=(PASS.ERR_BASE+PASS.ERR_PER_YD*tm.d)*accMul*devErr(q)*(tm.d>20?abV(q,'errDeep'):1)*(tm.d<=10?abV(q,'errShort'):1)*(Math.hypot(q.vx||0,q.vy||0)>=1.5?abV(q,'errMove'):1)*press*moving*(bullet?PASS.BUL_ERR:1)*(M.def?(1-0.12*diffLvl())*(xo()?0.6:1):(1+0.2*Math.max(0,diffLvl()))*(xd()?1.25:1))*(M.aimShake>0?1.9:1)*wxE().err*(tm.d>18?1+Math.min(25,Math.abs(M.wind||0))*0.012:1)*(1-coO('AIR RAID')*(tm.d>18?0.05:0.035));
  const F=makeFlight(x0,y0,PASS.REL_Z,tx,ty,PASS.CATCH_Z,tm.T,bullet?PASS.G:PASS.G_LOB);
  return{tx,ty,x0,y0,d:tm.d,v:tm.v,T:tm.T,p:tm.p,maxR:tm.maxR,run,err,press,moving,pull,str,acc,bullet,F};
 }
