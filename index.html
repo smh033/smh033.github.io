@@ -10615,7 +10615,7 @@ function collegeMakePlayer(r,team){
    the host can do: difficulty, quarter length and arcade rules are set when the league is made
    and are the same for everyone, and coach vs coach games always play at neutral difficulty.
    ===================================================================== */
-const OL_SEAT_KEYS=['wk','coach','custom','cc','fan','fac','oc','dc','hist','dyn','off','lastPost','lastOffer','jobs','jobWhy','titles','champShow','career','picks','cap','capBuys','capRef','style','awardsShow'];
+const OL_SEAT_KEYS=['wk','coach','custom','cc','fan','fac','oc','dc','hist','dyn','off','lastPost','lastOffer','jobs','jobWhy','titles','champShow','career','picks','cap','capBuys','capRef','style','awardsShow','pk'];
 const OL_SET_KEYS=['sound','replay','play','dir','ball','autoSw','tgB','joyS'];   /* everything else in settings is the host's and shared */
 const OL_STEPS=['sum','prog','con','dwait','draft','jobs','new','swait'];
 const OL_DW=OL_STEPS.indexOf('dwait'),OL_SW=OL_STEPS.indexOf('swait');
@@ -10648,7 +10648,7 @@ function olMount(c){
  bkCapUp(c);L=c;const S=L.seats[OL.me];if(S.wk==null)S.wk=L.phase==='REG'?L.week:1;   /* leagues from before play-ahead */
  const D=olSeatNew(S.coach,S.tkh,S.pinh);for(const k in D)if(S[k]===undefined)S[k]=D[k];
  for(const k of OL_SEAT_KEYS)L[k]=S[k];const ss=S.set||{};for(const k of OL_SET_KEYS)if(ss[k]!==undefined)L.settings[k]=ss[k];
- L.user=OL.me;indexPlayers();if(L.nflPower)NFL_POWER=L.nflPower;applyCustomTeam();if(olPoFix()|olPoInjFix())setTimeout(()=>{if(OL)olDirty();},0);
+ L.user=OL.me;indexPlayers();if(L.nflPower)NFL_POWER=L.nflPower;applyCustomTeam();if(olPoFix()|olPoInjFix()|(()=>{try{return pkSettle()>0;}catch(e){return false;}})())setTimeout(()=>{if(OL)olDirty();},0);
  olCapRefund();}
 /* the salary cap is gone: every coach gets back the coins they spent raising it (once, the next time they open the league) */
 function capRefundAmt(n){let c=0;for(let i=0;i<n;i++)c+=CFG.capCost+5*i;return c;}
@@ -11042,7 +11042,7 @@ ACT.olKick2=d=>{UI.modal=null;const t=+d.t;olTx(()=>{if(L.online.host!==L.user||
 function olHubBar(){const W=olWaiting(),me=W.find(x=>x.t===L.user),mine=!!me&&!me.blocked,others=W.filter(x=>x.t!==L.user).length,n=(OL.on||[]).filter(t=>t!==L.user&&isHuman(t)).length;
  const st=OL.err?`<span class="rdt">${OL.err==='OFFLINE'?'OFFLINE · RETRYING':'SYNCING'}</span>`:mine?'<span class="yl">YOUR MOVE</span>':me?`<span>${esc(me.what)}</span>`:others?`<span>WAITING ON ${others}</span>`:'<span class="grt">ALL DONE</span>';
  const inc=olOffers().filter(x=>x.st==='open'&&x.to===L.user).length;
- return`<div class="row ctr" style="gap:8px;cursor:pointer" data-a="go" data-s="olcoaches"><span class="s10 yl" style="letter-spacing:3px">${esc(L.online.code)}</span><span class="s7">${st}</span>${inc?`<span class="s7 yl blink" data-a="go" data-s="oltrades">TRADE OFFER${inc>1?'S':''} (${inc})</span>`:''}<span class="s7 grt">● ${n} ON</span><span class="s7 dim">COACHES &gt;</span><span class="bt chbt" data-a="olChat" id="chB">${pxeImg('chat')}CHAT${chUnread()?'<i>'+chUnread()+'</i>':''}</span></div>`;}
+ return`<div class="row ctr" style="gap:8px;cursor:pointer" data-a="go" data-s="olcoaches"><span class="s10 yl" style="letter-spacing:3px">${esc(L.online.code)}</span><span class="s7">${st}</span>${inc?`<span class="s7 yl blink" data-a="go" data-s="oltrades">TRADE OFFER${inc>1?'S':''} (${inc})</span>`:''}<span class="s7 grt">● ${n} ON</span><span class="s7 dim">COACHES &gt;</span><span class="bt chbt" data-a="go" data-s="pickem">🏈 PICK'EM${(()=>{try{const n=pkOpenCount();return n?'<i>'+n+'</i>':'';}catch(e){return'';}})()}</span><span class="bt chbt" data-a="olChat" id="chB">${pxeImg('chat')}CHAT${chUnread()?'<i>'+chUnread()+'</i>':''}</span></div>`;}
 /* ---------- pixel emoji: a hand-made 16x16 set for league chat (reactions, the emoji picker, emoji in messages).
    Shapes are drawn fill-only; a dark outline is added around them automatically. ---------- */
 const PXE_PAL={k:'#20141e',y:'#ffd23f',Y:'#fff3a0',o:'#f0962c',O:'#c0561c',r:'#e8423a',R:'#8e1a26',p:'#ff8fa8',w:'#ffffff',g:'#cfd5e2',G:'#8b93a6',d:'#3b4152',
@@ -11168,11 +11168,11 @@ ACT.chRe=d=>{LCH.pick=null;chPost({t:L.user,re:+d.i,e:d.e});};
 ACT.chDelQ=d=>{const m=LCH.m.find(x=>x.id===+d.i);if(!m)return;modal(`<div class="mp" style="width:340px;align-items:center;text-align:center">${ttl('DELETE MESSAGE?',true)}<div class="chx" style="max-width:300px;opacity:.85">${chText(m.x)}</div><div class="row" style="gap:8px"><button class="bt" data-a="close">CANCEL</button><button class="bt r" data-a="chDel" data-i="${m.id}">DELETE</button></div></div>`);};
 ACT.chDel=d=>{UI.modal=null;render();chPost({t:L.user,del:+d.i});};
 /* profile card (tap an avatar or a name) */
-ACT.chCard=d=>{const t=+d.t;if(!L||!L.teams||!L.teams[t])return;tcCss();const p=chProf(t),R=L.teams[t],on=t===L.user||(OL.on||[]).includes(t);
+ACT.chCard=d=>{const t=+d.t;if(!L||!L.teams||!L.teams[t])return;tcCss();if(!document.getElementById('chcScroll')){const st=document.createElement('style');st.id='chcScroll';st.textContent='.chcard{max-height:94vh;overflow-y:auto}';document.head.appendChild(st);}const p=chProf(t),R=L.teams[t],on=t===L.user||(OL.on||[]).includes(t);
  modal(`<div class="chcard"><div class="chcb" style="${chBan(t)}"></div><div class="chcp">${chAv(t,'xl')}<span class="chcon ${on?'on':''}"></span></div>
   <div class="chcbody"><div class="s12">${esc(chName(t))}</div><div class="s7 dim" style="margin-top:3px">${esc(T(t).name)} · ${R.w}-${R.l}${R.t?'-'+R.t:''}${L.online&&t===L.online.host?' · <span class="yl">HOST</span>':''}</div>
   <div class="chcsec"><div class="s6 dim">ABOUT ME</div><div class="chx" style="white-space:pre-wrap">${p.bio?chText(p.bio):'<span class="dim">NO BIO YET.</span>'}</div></div>
-  ${trophyCase(t)}
+  ${trophyCase(t,1)}
   <div class="row" style="gap:6px;justify-content:flex-end">${t===L.user?'<button class="bt y" data-a="chEdit">EDIT PROFILE</button>':''}<button class="bt" data-a="close">CLOSE</button></div></div></div>`);};
 /* ---------- TROPHY CASE ----------
    Every coach's trophies, built from their own season history and the league's award book: league titles,
@@ -11181,7 +11181,7 @@ ACT.chCard=d=>{const t=+d.t;if(!L||!L.teams||!L.teams[t])return;tcCss();const p=
    as dark silhouettes to chase. Shown on coach cards in online leagues and from the Hall of Fame offline. */
 const TC_CSS=`.tcase{position:relative;margin-top:8px;border-radius:5px;padding:8px 8px 6px;background:linear-gradient(180deg,#1a1410,#0e0b08);border:2px solid #3a2a1a;box-shadow:inset 0 0 0 1px rgba(255,220,160,.08),0 4px 14px rgba(0,0,0,.5);overflow:hidden}
 .tcase:before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% -10%,rgba(255,230,170,.28),transparent 60%),linear-gradient(115deg,transparent 30%,rgba(255,255,255,.06) 36%,transparent 42%);pointer-events:none}
-.tch{display:flex;justify-content:space-between;align-items:baseline;white-space:nowrap;gap:8px;font-size:7px;letter-spacing:2px;color:#ffd23f;margin-bottom:4px;position:relative}
+.tch{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:2px 8px;font-size:7px;letter-spacing:2px;color:#ffd23f;margin-bottom:4px;position:relative}
 .tch span{color:#c9b48a;letter-spacing:1px}
 .tshelf{position:relative;display:flex;flex-wrap:wrap;gap:6px 4px;justify-content:center;align-items:flex-end;padding:4px 2px 6px;min-height:58px}
 .tshelf:after{content:'';position:absolute;left:-8px;right:-8px;bottom:0;height:5px;background:linear-gradient(#6b4a2a,#3c2814);box-shadow:0 2px 3px rgba(0,0,0,.6)}
@@ -11191,7 +11191,8 @@ const TC_CSS=`.tcase{position:relative;margin-top:8px;border-radius:5px;padding:
 .tro b{position:absolute;top:0;right:4px;background:#c8202f;color:#fff;font-size:6px;font-weight:normal;padding:1px 3px;border-radius:6px;box-shadow:0 1px 0 #000}
 .tro span{font-size:5px;letter-spacing:.5px;color:#e8dcc0;text-align:center;line-height:1.35;margin-top:2px;white-space:normal}
 .tro.lock span{color:#6d6150}
-.tro i{font-style:normal;font-size:5px;color:#9d8c6c;text-align:center;line-height:1.3}`;
+.tro i{font-style:normal;font-size:5px;color:#9d8c6c;text-align:center;line-height:1.3}
+.tcase.sm{padding:6px 4px 4px}.tcase.sm .tro{width:44px}.tcase.sm .tro img{width:30px;height:39px}.tcase.sm .tshelf{min-height:46px;gap:4px 2px}.tcase.sm .tro span{font-size:4.5px}`;
 const TCI={};
 function tcIcon(kind,col){const k=kind+(col||'');if(TCI[k])return TCI[k];const c=document.createElement('canvas');c.width=20;c.height=26;const g=c.getContext('2d'),R=(x,y,w,h,f)=>{g.fillStyle=f;g.fillRect(x,y,w,h);};
  const base=(w)=>{const x=10-w/2;R(x,21,w,5,'#3b2414');R(x,21,w,1,'#6b4426');R(x+1,23,w-2,1,'#c9a24a');};
@@ -11210,6 +11211,7 @@ function tcIcon(kind,col){const k=kind+(col||'');if(TCI[k])return TCI[k];const c
   R(9,12,2,1,'#fff7d0');R(8,13,4,1,'#fff7d0');R(7,14,6,1,'#fff7d0');R(8,15,4,2,'#fff7d0');R(7,17,2,1,'#fff7d0');R(11,17,2,1,'#fff7d0');R(7,12,1,2,'rgba(255,255,255,.5)');}
  else if(kind==='perfect'){base(12);g.fillStyle='#8fe8ff';g.beginPath();g.moveTo(10,2);g.lineTo(16,11);g.lineTo(10,20);g.lineTo(4,11);g.closePath();g.fill();
   g.fillStyle='#d8fbff';g.beginPath();g.moveTo(10,2);g.lineTo(10,20);g.lineTo(4,11);g.closePath();g.fill();R(7,9,2,2,'#ffffff');R(12,13,1,1,'#ffffff');R(10,1,1,1,'#ffffff');}
+ else if(kind==='pick'){R(3,20,14,6,'#2a2f4a');R(3,20,14,1,'#4a5170');R(4,6,12,13,'#f4f4f4');R(4,6,12,2,'#c8202f');for(let i=0;i<4;i++){R(6,10+i*2,1,1,'#3ad66a');R(8,10+i*2,6,1,'#9aa4b4');}R(5,10,2,1,'#3ad66a');R(13,4,3,9,'#ffd23f');R(13,13,3,2,'#e8a020');R(14,15,1,1,'#333');}
  else if(kind==='ten'){base(10);g.fillStyle='#c8961a';const st=(cx,cy,r)=>{g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*0.45:r;g.lineTo(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr);}g.closePath();g.fill();};
   st(10,12,9);g.fillStyle='#ffd23f';st(10,12,7.5);R(9,8,2,2,'#fff7d0');R(9,19,2,2,'#c9d1dc');}
  return TCI[k]=c.toDataURL();}
@@ -11219,21 +11221,109 @@ function tcData(t){const S=seatOf(t)||{},H=(S.hist||[]).filter(Boolean),yrs=k=>H
  for(const A of aw)for(const w of A.list||[]){if(w.team!==(tmY[A.year]!=null?tmY[A.year]:t))continue;if(w.a==='COY')coy.push(A.year);else{(pl[w.a]=pl[w.a]||[]).push(A.year+' '+String(w.name||'').toUpperCase());}}
  const plN=Object.values(pl).reduce((s,a)=>s+a.length,0);
  return{champ,conf,po,ten,perfect,coy,pl,plN,seasons:H.length};}
-function trophyCase(t){const d=tcData(t),col=teamCol(t).c1,it=[];
+function trophyCase(t,sm){const d=tcData(t),col=teamCol(t).c1,it=[];
  const add=(kind,label,years,lockable,col2,tip)=>{const n=years.length;if(!n&&!lockable)return;const ys=years.slice().sort((a,b)=>a-b);
   it.push(`<div class="tro${n?'':' lock'}" title="${esc(tip||(n?label+': '+ys.join(', '):'NOT WON YET'))}"><img src="${tcIcon(kind,col2)}" alt="">${n>1?`<b>×${n}</b>`:''}<span>${esc(label)}</span>${n?`<i>${esc(n>2?ys[0]+'–'+ys[n-1]:ys.join(' · '))}</i>`:'<i>—</i>'}</div>`);};
  add('champ',(CFG&&CFG.champ?String(CFG.champ):'LEAGUE')+' TITLE',d.champ,true);
  add('conf','CONF. TITLE',d.conf,true);
  add('perfect','PERFECT SEASON',d.perfect,true);
  add('coy','COACH OF THE YEAR',d.coy,true);
+ if(L.online)add('pick',"PICK'EM CHAMP",(()=>{try{return pkChamps(t);}catch(e){return[];}})(),false);
  const shelf2=[];const it1=it.splice(0);
  add('po','PLAYOFF TRIPS',d.po,true,col);
  add('ten','10-WIN SEASONS',d.ten,true);
  for(const a in d.pl){const L2=d.pl[a];it.push(`<div class="tro" title="${esc(L2.join('\n'))}"><img src="${tcIcon('mvp')}" alt="">${L2.length>1?`<b>×${L2.length}</b>`:''}<span>${esc(a)}</span><i>${esc(L2.length>1?L2.length+' WINNERS':String(L2[0]).split(' ')[0])}</i></div>`);}
  const total=d.champ.length+d.conf.length+d.perfect.length+d.coy.length+d.po.length+d.ten.length+d.plN;
- return`<div class="tcase"><div class="tch">TROPHY CASE<span>${total?total+' AWARD'+(total>1?'S':'')+' · '+d.seasons+' SEASON'+(d.seasons===1?'':'S'):'EMPTY · GO WIN SOMETHING'}</span></div><div class="tshelf">${it1.join('')}</div><div class="tshelf">${it.join('')}</div></div>`;}
+ return`<div class="tcase${sm?' sm':''}"><div class="tch">TROPHY CASE<span>${total?total+' AWARD'+(total>1?'S':'')+' · '+d.seasons+' SEASON'+(d.seasons===1?'':'S'):'EMPTY · GO WIN SOMETHING'}</span></div><div class="tshelf">${it1.join('')}</div><div class="tshelf">${it.join('')}</div></div>`;}
 function tcCss(){if(document.getElementById('tcCss'))return;const s=document.createElement('style');s.id='tcCss';s.textContent=TC_CSS;document.head.appendChild(s);}
 ACT.tcOpen=d=>{tcCss();const t=d&&d.t!=null?+d.t:L.user;modal(`<div class="mp" style="width:360px;max-width:96%">${ttl('COACH '+esc(String(coachNm(t)).toUpperCase()))}${trophyCase(t)}<div class="row" style="justify-content:flex-end;margin-top:8px"><button class="bt" data-a="close">CLOSE</button></div></div>`);};
+/* ---------- PICK'EM (online leagues) ----------
+   Each week every coach picks the winner of every game. A game locks the moment it has a score. Correct picks pay
+   coins (3 each, a perfect week +20) once the whole week is final, and a season leaderboard ranks the coaches.
+   Picks live in each coach's own seat data (L.pk), so coaches never write over each other; the leaderboard reads
+   every seat. Last season's totals are kept (pk.hist) so the trophy case can show Pick'em titles. */
+const PK_COIN=3,PK_PERFECT=20;
+function pkMine(){if(!L)return null;if(!L.pk||L.pk.year!==L.year){const old=L.pk;const hist=(old&&old.hist)||[];
+  if(old&&old.year!=null&&old.year!==L.year){const s=pkScore(old,old.year);if(s.n)hist.unshift({year:old.year,c:s.c,n:s.n});}
+  L.pk={year:L.year,w:{},paid:{},hist:hist.slice(0,20)};}return L.pk;}
+function pkFinal(g){return g&&g.hs!=null&&g.as!=null;}
+function pkScore(pk,yr){const o={c:0,n:0,wk:{}};if(!pk||!pk.w||(yr!=null&&pk.year!==yr&&yr!==L.year)||!L.sched)return o;
+ for(const wk in pk.w){const gs=L.sched[wk-1];if(!gs)continue;let c=0,n=0;for(const i in pk.w[wk]){const g=gs[i];if(!pkFinal(g)||g.hs===g.as)continue;n++;if(winnerOf(g)===pk.w[wk][i])c++;}o.wk[wk]={c,n};o.c+=c;o.n+=n;}return o;}
+function pkWeek(){if(!L||!L.sched||L.phase!=='REG')return null;for(let i=0;i<L.sched.length;i++)if(L.sched[i].some(g=>!pkFinal(g)))return i+1;return null;}
+function pkOpenCount(){const wk=pkWeek();if(!wk)return 0;const pk=pkMine(),m=(pk.w[wk]||{});return L.sched[wk-1].filter((g,i)=>!pkFinal(g)&&m[i]==null).length;}
+/* pay out finished weeks (own seat only) */
+function pkSettle(){if(!L||!L.online||!L.sched)return 0;const pk=pkMine();let got=0;
+ for(const wk in pk.w){if(pk.paid[wk])continue;const gs=L.sched[wk-1];if(!gs||!gs.every(pkFinal))continue;
+  const picks=pk.w[wk];let c=0,n=0;for(const i in picks){n++;if(gs[i]&&gs[i].hs!==gs[i].as&&winnerOf(gs[i])===picks[i])c++;}
+  const perfect=n>=gs.length&&c===n&&n>0,coins=c*PK_COIN+(perfect?PK_PERFECT:0);pk.paid[wk]=coins||1;if(coins){L.cc=(L.cc||0)+coins;got+=coins;}
+}
+ if(got){setTimeout(()=>toast("PICK'EM · +"+got+' COINS'),400);}return got;}
+function pkBoard(){const out=[];for(const t of humans()){const S=seatOf(t)||{},pk=S.pk&&S.pk.year===L.year?S.pk:null,s=pkScore(pk,L.year);let best=0;for(const k in s.wk)best=Math.max(best,s.wk[k].c);
+  out.push({t,c:s.c,n:s.n,best,pct:s.n?s.c/s.n:0});}
+ out.sort((a,b)=>b.c-a.c||b.pct-a.pct||a.t-b.t);let r=0,prev=null;out.forEach((o,i)=>{if(!prev||o.c!==prev.c)r=i+1;o.r=r;prev=o;});return out;}
+function pkChamps(t){/* seasons this coach finished first in Pick'em, from everyone's kept totals */
+ const yrs=[],S=seatOf(t)||{},mine=(S.pk&&S.pk.hist)||[];
+ for(const h of mine){if(!h.n)continue;let top=true;for(const o of humans()){if(o===t)continue;const O=seatOf(o)||{},oh=((O.pk&&O.pk.hist)||[]).find(x=>x.year===h.year);if(oh&&oh.c>h.c){top=false;break;}}if(top)yrs.push(h.year);}
+ return yrs;}
+const PK_CSS=`.pkw{display:flex;flex-direction:column;gap:6px}
+.pkg{display:grid;grid-template-columns:1fr 40px 1fr;align-items:stretch;background:rgba(6,10,30,.75);border:1px solid rgba(255,255,255,.12);border-radius:4px;overflow:hidden;position:relative}
+.pkt{display:flex;align-items:center;gap:6px;padding:5px 7px;cursor:pointer;position:relative;transition:background .15s;min-width:0}
+.pkt.h{flex-direction:row-reverse;text-align:right}
+.pkt:hover{background:rgba(255,255,255,.06)}
+.pkt .lg{width:26px;height:26px;object-fit:contain;flex:none;filter:drop-shadow(0 1px 0 rgba(0,0,0,.6))}
+.pkt .nm{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pkt .nm b{font-size:9px;font-weight:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pkt .nm span{font-size:6px;opacity:.65}
+.pkt.on{background:linear-gradient(90deg,var(--c) 0%,transparent 130%)}
+.pkt.h.on{background:linear-gradient(270deg,var(--c) 0%,transparent 130%)}
+.pkt.on:after{content:'✓';position:absolute;top:3px;font-size:8px;color:#fff;text-shadow:0 1px 0 #000}
+.pkt.a.on:after{right:5px}.pkt.h.on:after{left:5px}
+.pkt .sc{font-size:12px;margin-left:auto;padding:0 2px}
+.pkt.h .sc{margin-left:0;margin-right:auto}
+.pkt.win .sc{color:#ffd23f}
+.pkm{display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:7px;opacity:.75;gap:2px}
+.pkg.lock .pkt{cursor:default}
+.pkg.ok{box-shadow:inset 3px 0 0 #3ad66a}.pkg.bad{box-shadow:inset 3px 0 0 #ff4a3a}
+.pkres{font-size:9px}.pkres.ok{color:#3ad66a}.pkres.bad{color:#ff4a3a}
+.pksp{grid-column:1/4;height:3px;display:flex;background:rgba(255,255,255,.06)}
+.pksp i{display:block;height:100%}
+.pkhd{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pktab{font-size:8px;padding:4px 8px;border:1px solid rgba(255,255,255,.25);border-radius:3px;cursor:pointer;opacity:.7}
+.pktab.on{opacity:1;background:#ffd23f;color:#0b0f22;border-color:#ffd23f}
+.pklb{width:100%;border-collapse:collapse;font-size:8px}
+.pklb td{padding:5px 4px;border-bottom:1px solid rgba(255,255,255,.08)}
+.pklb tr.me td{background:rgba(255,210,63,.1)}
+.pkr{width:22px;text-align:center}
+.pkmed{display:inline-block;width:14px;height:14px;line-height:14px;border-radius:50%;text-align:center;font-size:7px;color:#0b0f22}
+.pkfoot{font-size:6px;opacity:.6;text-align:center;line-height:1.6;margin-top:6px}
+.pkbanner{display:flex;justify-content:space-between;align-items:center;background:linear-gradient(90deg,rgba(255,210,63,.18),transparent);border-left:3px solid #ffd23f;padding:5px 8px;font-size:8px;margin:6px 0}`;
+function pkCss(){if(document.getElementById('pkCss'))return;const s=document.createElement('style');s.id='pkCss';s.textContent=PK_CSS;document.head.appendChild(s);}
+const PKU={tab:'wk',wk:null};
+function pkLogo(t){const im=NFL_FIELD_LOGOS[t];if(im&&im.complete&&im.naturalWidth)return`<img class="lg" src="${esc(im.src)}" alt="">`;return avatarT(t,2,false).replace('class="ava"','class="lg" style="image-rendering:pixelated"');}
+SCR.pickem=()=>{if(!olLive())return SCR.hub();pkCss();const pk=pkMine(),cur=pkWeek();
+ const wk=PKU.wk&&L.sched[PKU.wk-1]?PKU.wk:(cur||L.sched.length),gs=L.sched[wk-1]||[],mp=pk.w[wk]||{},sc=pkScore(pk,L.year),ws=sc.wk[wk]||{c:0,n:0};
+ const split=(i)=>{const H=humans();let a=0,h=0;const g=gs[i];for(const t of H){const S=seatOf(t)||{},p=S.pk&&S.pk.year===L.year&&S.pk.w&&S.pk.w[wk]?S.pk.w[wk][i]:null;if(p===g.a)a++;else if(p===g.h)h++;}return[a,h];};
+ const card=(g,i)=>{const fin=pkFinal(g),pick=mp[i],cA=teamCol(g.a).c1,cH=teamCol(g.h).c1,w=fin&&g.hs!==g.as?winnerOf(g):null,res=fin&&pick!=null?(w===pick?'ok':'bad'):'';
+  const side=(t,cls,col,score)=>`<div class="pkt ${cls}${pick===t?' on':''}${w===t?' win':''}" style="--c:${col}" ${fin?'':`data-a="pkPick" data-w="${wk}" data-i="${i}" data-t="${t}"`}>${pkLogo(t)}<div class="nm"><b>${esc(abbr(t))} ${esc(T(t).name.split(' ').slice(-1)[0].toUpperCase())}</b><span>${esc(recStr(t))}${isHuman(t)?' · '+esc(String(coachNm(t)).toUpperCase()):''}</span></div>${fin?`<span class="sc">${score}</span>`:''}</div>`;
+  const[sa,sh]=split(i),tot=sa+sh;
+  return`<div class="pkg${fin?' lock':''}${res?' '+res:''}">${side(g.a,'a',cA,g.as)}<div class="pkm">${fin?`<span class="pkres ${res}">${res==='ok'?'✓':res==='bad'?'✗':'FINAL'}</span>`:'<span>AT</span>'}${fin?'':'<span style="font-size:5px;white-space:nowrap">'+(tot?tot+' IN':'')+'</span>'}</div>${side(g.h,'h',cH,g.hs)}
+   <div class="pksp">${tot?`<i style="width:${sa/tot*100}%;background:${cA}"></i><i style="width:${sh/tot*100}%;background:${cH}"></i>`:''}</div></div>`;};
+ const B=pkBoard(),mine=B.find(o=>o.t===L.user)||{c:0,n:0,r:'-'},open=gs.filter((g,i)=>!pkFinal(g)&&mp[i]==null).length;
+ const weeks=[];for(let w=Math.max(1,(cur||wk)-3);w<=Math.min(L.sched.length,(cur||wk)+1);w++)weeks.push(w);
+ const body=PKU.tab==='lb'?`<div class="scroll grow"><table class="pklb">${B.map(o=>{const med=o.r<=3?`<span class="pkmed" style="background:${['#ffd23f','#c9d1dc','#cd7f32'][o.r-1]}">${o.r}</span>`:o.r;
+   return`<tr class="${o.t===L.user?'me':''}"><td class="pkr">${med}</td><td>${esc(String(coachNm(o.t)).toUpperCase())} <span class="dim">· ${esc(abbr(o.t))}</span></td><td class="r">${o.c}-${o.n-o.c}</td><td class="r dim">${o.n?Math.round(o.pct*100)+'%':'—'}</td><td class="r dim">BEST WK ${o.best}</td></tr>`;}).join('')}</table>
+   ${(()=>{const ch=humans().map(t=>[t,pkChamps(t)]).filter(x=>x[1].length);return ch.length?`<div class="pkfoot">PAST CHAMPIONS: ${ch.map(([t,y])=>esc(String(coachNm(t)).toUpperCase())+' ('+y.join(', ')+')').join(' · ')}</div>`:'';})()}</div>`
+  :`<div class="pkhd">${weeks.map(w=>`<span class="pktab${w===wk?' on':''}" data-a="pkWk" data-w="${w}">WK ${w}${w===cur?' •':''}</span>`).join('')}<span class="grow"></span><span class="s7 ${open?'yl blink':'grt'}">${open?open+' TO PICK':'ALL PICKED ✓'}</span></div>
+   <div class="pkbanner"><span>WEEK ${wk} · ${ws.c}/${ws.n} CORRECT SO FAR</span><span class="yl">${pk.paid[wk]>1?'PAID +'+pk.paid[wk]+' COINS':gs.length?'UP TO +'+(gs.length*PK_COIN+PK_PERFECT)+' COINS':''}</span></div>
+   <div class="scroll grow"><div class="pkw">${gs.map(card).join('')||'<div class="dim s7">NO GAMES THIS WEEK.</div>'}</div>
+   <div class="pkfoot">TAP A TEAM TO PICK IT · PICKS LOCK WHEN A GAME HAS A SCORE · +${PK_COIN} COINS PER CORRECT PICK · PERFECT WEEK +${PK_PERFECT} · COINS PAY OUT WHEN THE WHOLE WEEK IS FINAL</div></div>`;
+ return`<div class="screen"><div class="row"><button class="bt ico" data-a="go" data-s="hub">${ICON.back}</button><div class="grow">${ttl("PICK'EM")}</div><div class="coin">#${mine.r} · ${mine.c}-${mine.n-mine.c}</div></div>
+  <div class="row" style="gap:6px;margin:6px 0"><span class="pktab${PKU.tab!=='lb'?' on':''}" data-a="pkTab" data-t="wk">MY PICKS</span><span class="pktab${PKU.tab==='lb'?' on':''}" data-a="pkTab" data-t="lb">LEADERBOARD</span></div>
+  <div class="col grow" style="min-height:0;gap:4px">${body}</div></div>`;};
+ACT.pkTab=d=>{PKU.tab=d.t;render();};
+ACT.pkWk=d=>{PKU.wk=+d.w;render();};
+ACT.pkPick=d=>{if(!olLive())return;const wk=+d.w,i=+d.i,t=+d.t,g=L.sched[wk-1]&&L.sched[wk-1][i];if(!g||pkFinal(g))return toast('THAT GAME IS LOCKED');
+ const pk=pkMine();pk.w[wk]=pk.w[wk]||{};if(pk.w[wk][i]===t)delete pk.w[wk][i];else pk.w[wk][i]=t;try{sfx('coin');}catch(e){}render();olDirty();};
 /* profile editor */
 const CH_BC=['#5865f2','#e8423a','#f0962c','#ffd23f','#46c262','#1f8a3c','#4aa8ff','#9b59ff','#ff6fb5','#20141e','#8b93a6','#ffffff'];
 ACT.chEdit=()=>{if(!olLive())return;const p=chProf(L.user);LCH.edit={pfp:p.pfp||'',ban:p.ban||'',bc:p.bc||'',bio:p.bio||''};UI.modal=null;go('olprof');};
