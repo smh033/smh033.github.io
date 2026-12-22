@@ -1810,22 +1810,87 @@ function xfPlay(kind,x){if(!M||!L)return;try{
  if(gain>0)for(const f of O)if(f.role==='OL')xfAdd(f.pl,gain);
  if(gain<0&&!M.thrown)for(const f of O)if(f.role==='OL')xfOut(f.pl);
 }catch(e){}}
+/* ---------- ARCHETYPES + ABILITY LOADOUTS ----------
+   Every player plays as one archetype (its own overall from his attributes, plus a small built-in trait) and
+   equips up to 3 always-on abilities, one CORE, one MENTAL, one PHYSICAL. Each comes in BRONZE / SILVER / GOLD
+   and costs 1 / 2 / 3 skill points; better (and superstar) players get more points. The computer's players
+   get a sensible loadout of their own, so both sides play by the same rules. */
+const ARCH={
+ QB:[['CONDUCTOR',{acc:.55,str:.25,spd:.2},'errPress',.92,'CALMER UNDER PRESSURE'],['CANNON',{str:.55,acc:.3,spd:.15},'errDeep',.9,'DEEP BALLS MORE ACCURATE'],['ROADRUNNER',{spd:.55,acc:.3,str:.15},'spd',1.02,'FASTER ON THE RUN'],['SANDLOT',{acc:.4,spd:.35,str:.25},'brk',1.15,'SHRUGS OFF TACKLERS']],
+ RB:[['BATTERING RAM',{str:.55,spd:.25,cat:.2},'brk',1.12,'BREAKS MORE TACKLES'],['SLASHER',{spd:.55,str:.15,cat:.3},'juke',1.15,'JUKES WORK MORE'],['SWISS ARMY',{cat:.5,spd:.35,str:.15},'catch',.03,'BETTER HANDS']],
+ FB:[['LEAD DOG',{blk:.6,str:.3,spd:.1},'hold',.93,'HOLDS BLOCKS LONGER'],['SWISS ARMY',{spd:.35,cat:.35,str:.3},'catch',.03,'BETTER HANDS']],
+ WR:[['BURNER',{spd:.55,cat:.3,stm:.15},'spd',1.015,'EXTRA GEAR'],['CHAIN MOVER',{cat:.45,spd:.3,stm:.25},'catch',.03,'SURE HANDS ON 3RD DOWN'],['BIG BODY',{str:.4,cat:.4,spd:.2},'brk',1.12,'HARD TO BRING DOWN']],
+ TE:[['SEAM STRETCHER',{cat:.4,spd:.4,str:.2},'spd',1.015,'EXTRA GEAR'],['SAFETY VALVE',{cat:.6,str:.2,blk:.2},'catch',.03,'BETTER HANDS'],['SIXTH LINEMAN',{blk:.6,str:.3,cat:.1},'hold',.92,'HOLDS BLOCKS LONGER']],
+ OL:[['PASS SHIELD',{blk:.55,stm:.25,str:.2},'holdP',.92,'PASS PRO HOLDS LONGER'],['ROAD PAVER',{str:.55,blk:.35,stm:.1},'holdR',.9,'RUN BLOCKS HOLD LONGER'],['ATHLETE',{blk:.45,stm:.35,str:.2},'hold',.95,'STEADY IN EVERYTHING']],
+ DL:[['TRENCH BULLY',{str:.6,tkl:.25,spd:.15},'shed',1.1,'SHEDS BLOCKS FASTER'],['EDGE BURNER',{spd:.55,str:.2,tkl:.25},'spd',1.015,'QUICKER OFF THE EDGE'],['GAP PLUGGER',{tkl:.5,str:.4,spd:.1},'tkl',.03,'SURER TACKLER']],
+ LB:[['THUMPER',{tkl:.55,str:.35,spd:.1},'hit',1.15,'BIGGER HITS'],['SPACE ROVER',{spd:.55,tkl:.25,str:.2},'int',1.12,'READS THE QB'],['CHASER',{spd:.45,tkl:.4,str:.15},'spd',1.015,'CLOSES FASTER']],
+ DB:[['SHADOW',{spd:.5,stm:.35,str:.15},'catchD',.03,'STICKY AT THE CATCH'],['CENTER FIELDER',{stm:.45,spd:.4,str:.15},'int',1.1,'MORE PICKS'],['PRESS BULLY',{str:.45,spd:.3,stm:.25},'hit',1.15,'BIGGER HITS']],
+ S:[['DEEP ROAMER',{spd:.4,stm:.4,tkl:.2},'int',1.1,'MORE PICKS'],['BOX ENFORCER',{tkl:.55,spd:.25,stm:.2},'tkl',.03,'SURER TACKLER'],['HYBRID',{spd:.35,tkl:.35,stm:.3},'hit',1.15,'BIGGER HITS']],
+ K:[['METRONOME',{kac:.7,str:.3},'kick',.93,'STRAIGHTER KICKS'],['BOOMER',{str:.7,kac:.3},'kickLong',.9,'45+ YD KICKS STAY ON LINE']]};
+/* abilities: [name, slot C/M/P, effect key, bronze/silver/gold values, what it does at each tier] */
+const ABS={
+ QB:[['ON TARGET','C','err',[.94,.9,.85],'PASS ACCURACY +6/10/15%'],['DEEP DIME','C','errDeep',[.9,.84,.76],'20+ YD THROWS +10/16/24% ACCURACY'],
+     ['POCKET POISE','M','errPress',[.88,.8,.7],'UNDER PRESSURE +12/20/30% ACCURACY'],['COLD BLOODED','M','errQ4',[.9,.84,.76],'4TH QUARTER +10/16/24% ACCURACY'],
+     ['ESCAPE HATCH','P','spd',[1.02,1.035,1.05],'+2/3.5/5% SPEED'],['IRON BODY','P','brk',[1.15,1.3,1.5],'BREAKS 15/30/50% MORE TACKLES']],
+ RB:[['BELL COW','C','brk',[1.15,1.3,1.5],'BREAKS 15/30/50% MORE TACKLES'],['SHIFTY','C','juke',[1.15,1.3,1.5],'JUKES WORK 15/30/50% MORE'],
+     ['TWO HANDS','M','secure',[.75,.55,.35],'FUMBLES 25/45/65% LESS'],['CLOSER','M','brkQ4',[1.25,1.5,1.8],'4TH QUARTER: 25/50/80% MORE BROKEN TACKLES'],
+     ['AFTERBURNER','P','spd',[1.015,1.03,1.045],'+1.5/3/4.5% SPEED'],['NIMBLE','P','juke',[1.1,1.2,1.35],'JUKES WORK 10/20/35% MORE']],
+ WR:[['VELCRO','C','catch',[.03,.06,.1],'+3/6/10% CATCH CHANCE'],['BULLY BALL','C','brk',[1.15,1.3,1.5],'BREAKS 15/30/50% MORE TACKLES'],
+     ['TWO HANDS','M','secure',[.75,.55,.35],'FUMBLES 25/45/65% LESS'],['CLUTCH HANDS','M','catchQ4',[.05,.09,.14],'4TH QUARTER: +5/9/14% CATCH CHANCE'],
+     ['AFTERBURNER','P','spd',[1.015,1.03,1.045],'+1.5/3/4.5% SPEED'],['NIMBLE','P','juke',[1.1,1.2,1.35],'JUKES WORK 10/20/35% MORE']],
+ OL:[['PASS WALL','C','holdP',[.92,.85,.75],'PASS PRO: HIS MAN SHEDS 8/15/25% SLOWER'],['MAULER','C','holdR',[.9,.82,.72],'RUN BLOCK: HIS MAN SHEDS 10/18/28% SLOWER'],
+     ['STEADY','M','hold',[.95,.9,.85],'EVERY BLOCK HOLDS 5/10/15% LONGER'],['NO FLAGS','M','holdQ4',[.9,.82,.72],'4TH QUARTER: BLOCKS HOLD 10/18/28% LONGER'],
+     ['IRON BASE','P','hold',[.95,.9,.85],'EVERY BLOCK HOLDS 5/10/15% LONGER'],['LONG ARMS','P','holdP',[.95,.9,.84],'PASS PRO: HIS MAN SHEDS 5/10/16% SLOWER']],
+ DL:[['SWIM MOVE','C','shed',[1.12,1.25,1.4],'SHEDS BLOCKS 12/25/40% FASTER'],['BALL PUNCH','C','fum',[1.3,1.6,2],'FORCES 30/60/100% MORE FUMBLES'],
+     ['MOTOR','M','tkl',[.03,.06,.1],'+3/6/10% TACKLING'],['FINISHER','M','shedQ4',[1.15,1.3,1.5],'4TH QUARTER: SHEDS 15/30/50% FASTER'],
+     ['FIRST STEP','P','spd',[1.015,1.03,1.045],'+1.5/3/4.5% SPEED'],['HEAVY HANDS','P','shed',[1.08,1.16,1.25],'SHEDS BLOCKS 8/16/25% FASTER']],
+ LB:[['SURE TACKLE','C','tkl',[.03,.06,.1],'+3/6/10% TACKLING'],['BALL PUNCH','C','fum',[1.3,1.6,2],'FORCES 30/60/100% MORE FUMBLES'],
+     ['READ & REACT','M','int',[1.15,1.3,1.5],'15/30/50% MORE INTERCEPTIONS'],['HAMMER','M','hit',[1.2,1.45,1.8],'20/45/80% MORE HIT STICKS'],
+     ['SIDELINE TO SIDELINE','P','spd',[1.015,1.03,1.045],'+1.5/3/4.5% SPEED'],['STACK & SHED','P','shed',[1.1,1.2,1.35],'SHEDS BLOCKS 10/20/35% FASTER']],
+ DB:[['THIEF','C','int',[1.15,1.3,1.5],'15/30/50% MORE INTERCEPTIONS'],['BLANKET','C','catchD',[.03,.06,.1],'RECEIVERS -3/6/10% CATCH CHANCE ON HIM'],
+     ['HAMMER','M','hit',[1.2,1.45,1.8],'20/45/80% MORE HIT STICKS'],['SURE TACKLE','M','tkl',[.03,.06,.1],'+3/6/10% TACKLING'],
+     ['RECOVERY SPEED','P','spd',[1.015,1.03,1.045],'+1.5/3/4.5% SPEED'],['BALL PUNCH','P','fum',[1.2,1.4,1.7],'FORCES 20/40/70% MORE FUMBLES']],
+ K:[['STEADY FOOT','C','kick',[.93,.87,.8],'KICK ACCURACY +7/13/20%'],['ICE COLD','M','kickQ4',[.88,.78,.68],'4TH QUARTER: ACCURACY +12/22/32%'],
+    ['LONG RANGE','P','kickLong',[.9,.82,.74],'45+ YDS: ACCURACY +10/18/26%']]};
+ABS.FB=ABS.RB;ABS.TE=ABS.WR;ABS.S=ABS.DB;
+const AB_SLOT={C:'CORE',M:'MENTAL',P:'PHYSICAL'},AB_TIER=['BRONZE','SILVER','GOLD'],AB_TC=['#d08a4c','#d9e0ec','#ffd84a'],AB_TD=['#6e3d17','#5c6680','#8a6400'];
+const AB_ADD={catch:1,catchQ4:1,catchD:1,tkl:1};
+function archOvr(p,i){const A_=ARCH[p.pos];if(!A_)return ovr(p);const w=A_[i][1];let v=0;for(const k in w)v+=(+(p.a&&p.a[k])||5)*w[k];return v;}
+function archBest(p){const A_=ARCH[p.pos]||[];let b=0;for(let i=1;i<A_.length;i++)if(archOvr(p,i)>archOvr(p,b)+1e-9)b=i;return b;}
+function archOf(p){const A_=ARCH[p&&p.pos];if(!A_)return -1;return p.arch!=null&&p.arch>=0&&p.arch<A_.length?p.arch:archBest(p);}
+function abBudget(p){return clamp(3+Math.floor((ovrV(ovr(p))-60)/10),3,7)+(devOf(p)>=2?1:0);}
+const AB_C={};
+function abAuto(p){const pool=ABS[p.pos];if(!pool)return[];const bud=abBudget(p),key=p.id+'|'+p.pos+'|'+bud;if(AB_C[key])return AB_C[key];
+ const pick=['C','M','P'].map((s,i)=>{const o=pool.map((a,j)=>[a,j]).filter(x=>x[0][1]===s);return o.length?o[Math.floor(devH(p,41+i)*o.length)][1]:-1;}).filter(j=>j>=0);
+ const out=pick.map(j=>[j,0]);let left=bud-out.length,i=0;while(left>0&&out.length&&i<12){const e=out[Math.floor(devH(p,60+i)*out.length)];if(e[1]<2){e[1]++;left--;}i++;}
+ while(left<0&&out.length){out.pop();left++;}return AB_C[key]=out;}
+/* the loadout actually used: his own if he has one (trimmed if his points dropped), else the auto one */
+function abLoad(p){if(!p||!ABS[p.pos])return[];if(!Array.isArray(p.ab))return abAuto(p);const pool=ABS[p.pos],bud=abBudget(p),out=[],seen={};let used=0;
+ for(const e of p.ab){if(!Array.isArray(e))continue;const a=pool[e[0]];if(!a||seen[a[1]])continue;let t=clamp(e[1]|0,0,2);while(t>=0&&used+t+1>bud)t--;if(t<0)continue;seen[a[1]]=1;used+=t+1;out.push([e[0],t]);}
+ return out;}
+const abUsed=l=>l.reduce((s,e)=>s+e[1]+1,0);
+/* one number for one effect key: multipliers multiply, adds add */
+function abV(x,k){const p=x&&x.pl?x.pl:x;const add=!!AB_ADD[k];let v=add?0:1;if(!p||!p.pos)return v;
+ try{const ai=archOf(p);if(ai>=0){const a=ARCH[p.pos][ai];if(a[2]===k)v=add?v+a[3]:v*a[3];}
+  const pool=ABS[p.pos];for(const e of abLoad(p)){const a=pool[e[0]];if(a&&a[2]===k){const n=a[3][e[1]];v=add?v+n:v*n;}}}catch(e){}
+ return v;}
+const abQ4=()=>!!(M&&M.qtr>=4);
 /* effects - each returns a multiplier (or an add) for one spot in the physics */
 const devErr=f=>{let m=(ssOn(f)?0.9:1)*(xfIs(f,'GUNSLINGER')?0.45:xfIs(f,'BAZOOKA')?0.6:xfIs(f,'RED ZONE DEADEYE')&&M.los>=90?0.25:xfIs(f,'SET FEET LEAD')&&Math.hypot(f.vx||0,f.vy||0)<1.5?0.4:1);
- const pr=M&&M.D&&f.x!=null&&M.D.some(d=>!d.eng&&!(d.stun>0)&&d2(d,f)<2.6);if(pr&&xfIs(f,'FEARLESS'))m*=0.5;if(pr&&M.O&&M.O.some(o=>o.role==='OL'&&xfIs(o,'ANCHOR')))m*=0.8;return m;};
+ const pr=M&&M.D&&f.x!=null&&M.D.some(d=>!d.eng&&!(d.stun>0)&&d2(d,f)<2.6);if(pr&&xfIs(f,'FEARLESS'))m*=0.5;m*=abV(f,'err')*(pr?abV(f,'errPress'):1)*(abQ4()?abV(f,'errQ4'):1);if(pr&&M.O&&M.O.some(o=>o.role==='OL'&&xfIs(o,'ANCHOR')))m*=0.8;return m;};
 const devBrk=c=>{let m=(ssOn(c)&&c.pl.pos==='RB'?1.2:1)*(xfIs(c,'FREIGHT TRAIN')?2.2:xfIs(c,'ESCAPE ARTIST')?2.4:xfIs(c,'TANK')?2:xfIs(c,'TRUCK STICK')?1.8:xfIs(c,'MISMATCH')?1.6:xfIs(c,'YAC \'EM UP')?1.6:xfIs(c,'SECOND WIND')&&M.pt>3?1.6:1);
- if(M&&M.O&&M.O.some(o=>o.role==='OL'&&xfIs(o,'ROAD GRADER')))m*=1.5;return m;};
-const devJuke=c=>xfIs(c,'ANKLE BREAKER')?2:1;
-const devCatch=(r,d)=>(ssOn(r)&&['WR','TE'].includes(r.pl.pos)?0.05:0)+(xfIs(r,'DOUBLE ME')?0.2:xfIs(r,'HIGH POINT')?0.25:xfIs(r,'MISMATCH')?0.15:xfIs(r,'ROUTE TECHNICIAN')?0.12:xfIs(r,'SURE HANDS')?0.1:0)-(d&&xfIs(d,'SHUTDOWN')?0.2:d&&xfIs(d,'MAN UP')?0.15:0);
-const devInt=d=>(ssOn(d)&&d.pl.pos==='DB'?1.2:1)*(xfIs(d,'ZONE HAWK')?1.8:xfIs(d,'LURKER')?2:xfIs(d,'PICK ARTIST')?1.5:xfIs(d,'MAN UP')?1.3:1);
-const devTkl=d=>(ssOn(d)&&d.pl.pos==='LB'?0.08:0)+(xfIs(d,'RUN STUFFER')?0.25:xfIs(d,'HEAT SEEKER')?0.2:xfIs(d,'RELENTLESS')?0.15:0);
-const devFum=(d,c)=>(xfIs(d,'RUN STUFFER')?2:xfIs(d,'STRIP SPECIALIST')?3:xfIs(d,'ENFORCER')?2:xfIs(d,'QB HUNTER')&&c&&c.role==='QB'?2.5:1)*(xfIs(c,'SURE GRIP')||xfIs(c,'SURE HANDS')?0.2:1);
-const devHit=d=>xfIs(d,'AVALANCHE')?3:xfIs(d,'ENFORCER')?2:1;
-const devShed=f=>{let m=(ssOn(f)&&f.role==='DL'?1.2:1)*(xfIs(f,'UNSTOPPABLE FORCE')?3:xfIs(f,'BULL RUSH')?2:1);const b=f.eng;if(b&&b.pl){if(xfIs(b,'THE WALL'))m*=0.6;else if(xfIs(b,'ANCHOR')&&M.play==='pass')m*=0.6;else if(ssOn(b)&&b.role==='OL')m*=0.87;}return m;};
-const devKick=K=>{if(!K)return 1;const s=xfS(K)||{},on=devOf(K)===3&&s.on,a=on?(xfAbil(K)||[])[0]:'';return(devOf(K)>=2?0.85:1)*(a==='ICE VEINS'?0.4:a==='CLUTCH'&&M.qtr>=4?0.35:1);};
-const devKickD=(K,d)=>{const s=K&&M&&M.xf&&M.xf[K.id];const a=s&&s.on?(xfAbil(K)||[])[0]:'';return a==='BIG LEG'&&d>=45?0.5:a==='MR. AUTOMATIC'&&d<40?0.5:1;};
+ if(M&&M.O&&M.O.some(o=>o.role==='OL'&&xfIs(o,'ROAD GRADER')))m*=1.5;return m*abV(c,'brk')*(abQ4()?abV(c,'brkQ4'):1);};
+const devJuke=c=>(xfIs(c,'ANKLE BREAKER')?2:1)*abV(c,'juke');
+const devCatch=(r,d)=>(ssOn(r)&&['WR','TE'].includes(r.pl.pos)?0.05:0)+(xfIs(r,'DOUBLE ME')?0.2:xfIs(r,'HIGH POINT')?0.25:xfIs(r,'MISMATCH')?0.15:xfIs(r,'ROUTE TECHNICIAN')?0.12:xfIs(r,'SURE HANDS')?0.1:0)-(d&&xfIs(d,'SHUTDOWN')?0.2:d&&xfIs(d,'MAN UP')?0.15:0)+abV(r,'catch')+(abQ4()?abV(r,'catchQ4'):0)-(d?abV(d,'catchD'):0);
+const devInt=d=>(ssOn(d)&&d.pl.pos==='DB'?1.2:1)*(xfIs(d,'ZONE HAWK')?1.8:xfIs(d,'LURKER')?2:xfIs(d,'PICK ARTIST')?1.5:xfIs(d,'MAN UP')?1.3:1)*abV(d,'int');
+const devTkl=d=>(ssOn(d)&&d.pl.pos==='LB'?0.08:0)+(xfIs(d,'RUN STUFFER')?0.25:xfIs(d,'HEAT SEEKER')?0.2:xfIs(d,'RELENTLESS')?0.15:0)+abV(d,'tkl');
+const devFum=(d,c)=>(xfIs(d,'RUN STUFFER')?2:xfIs(d,'STRIP SPECIALIST')?3:xfIs(d,'ENFORCER')?2:xfIs(d,'QB HUNTER')&&c&&c.role==='QB'?2.5:1)*(xfIs(c,'SURE GRIP')||xfIs(c,'SURE HANDS')?0.2:1)*abV(d,'fum')*abV(c,'secure');
+const devHit=d=>(xfIs(d,'AVALANCHE')?3:xfIs(d,'ENFORCER')?2:1)*abV(d,'hit');
+const devShed=f=>{let m=(ssOn(f)&&f.role==='DL'?1.2:1)*(xfIs(f,'UNSTOPPABLE FORCE')?3:xfIs(f,'BULL RUSH')?2:1);const b=f.eng;if(b&&b.pl){if(xfIs(b,'THE WALL'))m*=0.6;else if(xfIs(b,'ANCHOR')&&M.play==='pass')m*=0.6;else if(ssOn(b)&&b.role==='OL')m*=0.87;m*=abV(b,'hold')*(M.play==='pass'?abV(b,'holdP'):abV(b,'holdR'))*(abQ4()?abV(b,'holdQ4'):1);}return m*abV(f,'shed')*(abQ4()?abV(f,'shedQ4'):1);};
+const devKick=K=>{if(!K)return 1;const s=xfS(K)||{},on=devOf(K)===3&&s.on,a=on?(xfAbil(K)||[])[0]:'';return(devOf(K)>=2?0.85:1)*(a==='ICE VEINS'?0.4:a==='CLUTCH'&&M.qtr>=4?0.35:1)*abV(K,'kick')*(abQ4()?abV(K,'kickQ4'):1);};
+const devKickD=(K,d)=>{const s=K&&M&&M.xf&&M.xf[K.id];const a=s&&s.on?(xfAbil(K)||[])[0]:'';return(a==='BIG LEG'&&d>=45?0.5:a==='MR. AUTOMATIC'&&d<40?0.5:1)*(d>=45?abV(K,'kickLong'):1);};
 const devSpd=(pl,role)=>{if(!pl)return 1;const f={pl};let m=1;
- if(xfIs(f,'ROCKET')||xfIs(f,'DEEP THREAT'))m=1.07;else if(xfIs(f,'ESCAPE ARTIST'))m=1.12;else if(xfIs(f,'SCRAMBLER'))m=1.1;else if(xfIs(f,'SEAM BUSTER')||xfIs(f,'EDGE THREAT')||xfIs(f,'QB HUNTER'))m=1.08;else if(xfIs(f,'SLOT ROCKET'))m=1.06;else if(xfIs(f,'BULL RUSH')||xfIs(f,'PICK ARTIST')||xfIs(f,'ROUTE TECHNICIAN'))m=1.03;else if(xfIs(f,'SECOND WIND'))m=1.04;else if(xfIs(f,'EDGE THREAT'))m=1.08;else if(xfIs(f,'BLOODHOUND'))m=1.06;else if(xfIs(f,'YAC \'EM UP'))m=1.05;return m;};
+ if(xfIs(f,'ROCKET')||xfIs(f,'DEEP THREAT'))m=1.07;else if(xfIs(f,'ESCAPE ARTIST'))m=1.12;else if(xfIs(f,'SCRAMBLER'))m=1.1;else if(xfIs(f,'SEAM BUSTER')||xfIs(f,'EDGE THREAT')||xfIs(f,'QB HUNTER'))m=1.08;else if(xfIs(f,'SLOT ROCKET'))m=1.06;else if(xfIs(f,'BULL RUSH')||xfIs(f,'PICK ARTIST')||xfIs(f,'ROUTE TECHNICIAN'))m=1.03;else if(xfIs(f,'SECOND WIND'))m=1.04;else if(xfIs(f,'EDGE THREAT'))m=1.08;else if(xfIs(f,'BLOODHOUND'))m=1.06;else if(xfIs(f,'YAC \'EM UP'))m=1.05;return m*abV(pl,'spd');};
 /* field marker for a player in the zone */
 /* in-the-zone flame over a player's head: a 9x14 pixel-art fire (2x pixels like the players), 12 frames where the
    tongues rise, sway and split, with a dark outline and an ember that drifts up */
@@ -4900,7 +4965,7 @@ SCR.player=()=>{
  <div class="row">${coinBox()}<div class="grow">${ttl(p.pos+' - '+esc(fullname(p).toUpperCase()),true)}</div>${mine?`<button class="bt ico" data-a="pRename">${PENCIL}</button>`:'<div style="width:32px"></div>'}</div>
  <div class="row grow stretch" style="gap:8px;margin-top:6px;min-height:0">
   <button class="bt ico" style="align-self:center" data-a="pnav" data-d="-1">&lt;</button>
-  <div class="box col" style="flex:1;gap:7px;padding:12px 10px 8px;min-height:0;min-width:0;overflow:hidden"><span class="lbl">${POSNAME[p.pos]}</span>
+  <div class="box col" style="flex:1;gap:7px;padding:12px 10px 8px;min-height:0;min-width:0;overflow:hidden"><span class="lbl">${POSNAME[p.pos]}${ARCH[p.pos]?' · '+ARCH[p.pos][archOf(p)][0]:''}</span>
    <div class="row stretch pminfo" style="gap:6px;flex:none"><div class="col" style="gap:6px;flex:1;min-width:0">
     ${ln('AGE',p.age)}${ln('CONTRACT','$'+Math.round(p.sal)+'M ('+p.yrs+'Y)')}${ln('MORALE',MORW(p.mor)+' '+face(p.mor))}${ln('CONDITION',CNDW(p))}${ln('VALUE',VALW(p))}${p.rings||(p.awards&&p.awards.length)||p.bench||p.bk?`<div class="row yl s7" style="gap:6px;align-items:center;flex-wrap:wrap;line-height:1.4">${p.bench?'<span>BENCHED</span>':''}${p.bk?'<span>BACKUP</span>':''}${p.rings?`${ringIcons(p,10)}<span>${p.rings>4?'':p.rings+'x '}CHAMP</span>`:''}${p.awards&&p.awards.length?`<span>${p.awards.slice(-2).map(a=>'★ '+a).join(' ')}</span>`:''}</div>`:''}
    </div><div class="col" style="align-items:center;gap:4px"><img class="ava" ${lookMine(p)?'data-a="pLook" title="EDIT LOOK"':''} src="${portrait(p,t,2)}" width="48" height="48" style="${lookMine(p)?'cursor:pointer;':''}border:2px solid #fff;background:${sideOf(p.pos)==='D'?'#e88686':sideOf(p.pos)==='K'?'#d6a067':'#8cc8f5'}"><span>#${p.num}</span>${lookMine(p)?'<span class="s7 dim" data-a="pLook" style="cursor:pointer">EDIT LOOK</span>':''}${mine?`<span class="s7 yl" data-a="pSkin" style="cursor:pointer;text-align:center;max-width:100px;line-height:1.5">SKIN: ${esc(p.spr?skinName(p.spr):'NONE')}</span>`:''}</div></div>
@@ -4912,10 +4977,61 @@ SCR.player=()=>{
  </div>
  <div class="row" style="gap:8px;flex:none;margin-top:6px;align-items:flex-end"><button class="bt ico" data-a="pBack">${ICON.back}</button><div class="pmbtns">
   ${mine?`<button class="bt" data-a="pPos">POSITION</button><button class="bt" data-a="pBench">${p.bench?'UNBENCH':'BENCH'}</button><button class="bt" data-a="pBk">${p.bk?'MAKE STAR':'BACKUP'}</button>`:''}
-  <button class="bt" data-a="pStats">STATS</button>${cmpBtn(p)}
+  <button class="bt" data-a="pStats">STATS</button>${ABS[p.pos]?`<button class="bt" data-a="abOpen" style="display:inline-flex;align-items:center;gap:4px">${abMini(p)} ABILITIES</button>`:''}${cmpBtn(p)}
   ${mine?`<button class="bt" data-a="pMeet" ${met||L.cc<3?'disabled':''}>MEETING</button><button class="bt" data-a="pTrade">TRADE</button>`:''}
  </div></div></div>`;
 };
+/* ---- archetype + ability loadout screen ---- */
+const AB_BM={C:['..#..','.###.','#####','.###.','..#..'],M:['...##','..##.','.####','.##..','##...'],P:['#...#','##.##','#####','##.##','#...#']};
+function abIcon(slot,tier,sz){const b=AB_BM[slot],c=tier==null?'#3a4466':AB_TC[tier],d=tier==null?'#1c2238':AB_TD[tier];sz=sz||20;let r='';
+ b.forEach((row,y)=>[...row].forEach((ch,x)=>{if(ch==='#')r+=`<rect x="${x+1}" y="${y+1}" width="1" height="1" fill="${y>2?d:c}"/>`;}));
+ return`<svg width="${sz}" height="${sz}" viewBox="0 0 7 7" shape-rendering="crispEdges" style="display:block"><rect x="0" y="0" width="7" height="7" rx="1" fill="#0b0f1e" stroke="${c}" stroke-width=".5"/>${r}</svg>`;}
+const AB_CSS=`.abm{width:600px;gap:6px;max-height:94vh;overflow-y:auto}
+.abarch{display:grid;gap:6px;width:100%}
+.abc{position:relative;background:linear-gradient(180deg,#1b2340,#0f1428);border:2px solid #2f3a62;border-radius:6px;padding:7px 6px 6px;text-align:center;cursor:default;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.abc.mine{cursor:pointer}.abc.mine:hover{border-color:#6f7fb8}
+.abc.on{border-color:#ffd84a;background:linear-gradient(180deg,#3a3214,#16140b);box-shadow:0 0 0 1px #000,0 0 10px rgba(255,216,74,.35)}
+.abc .n{font-size:7px;letter-spacing:1px;white-space:nowrap}.abc .o{font-size:20px;line-height:1}.abc .t{font-size:5px;color:#9aa6c8;line-height:1.4}
+.abc .bst{position:absolute;top:-7px;left:50%;transform:translateX(-50%);background:#ffd84a;color:#000;font-size:5px;padding:2px 4px;border-radius:3px;white-space:nowrap}
+.abpts{display:flex;align-items:center;gap:6px;width:100%;font-size:7px}
+.abpts .abbar{flex:1;display:flex;flex-direction:row;gap:3px;background:none;border:0;height:auto}.abpts .abbar b{display:block;flex:1;height:7px;border-radius:2px;background:#232b48}.abpts .abbar b.u{background:#5ef08a;box-shadow:inset 0 -2px 0 #14703a}
+.abslots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%}
+.abs{background:#10152a;border:2px solid #2a3356;border-radius:6px;padding:6px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.abs .h{font-size:6px;color:#8fa0c8;letter-spacing:2px;display:flex;justify-content:space-between}
+.abo{display:flex;align-items:center;gap:5px;padding:4px;border-radius:4px;border:1px solid transparent;background:#161c36;text-align:left;min-width:0}
+.abo.mine{cursor:pointer}.abo.mine:hover{border-color:#4a5890}
+.abo.on{border-color:var(--tc);background:linear-gradient(90deg,rgba(255,255,255,.08),#161c36)}
+.abo .tx{display:flex;flex-direction:column;gap:2px;min-width:0}.abo .nm{font-size:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.abo .ds{font-size:4.5px;color:#8b96b8;line-height:1.35}
+.abo .tr{font-size:5px;color:var(--tc)}
+.abhelp{font-size:5px;color:#7d88aa;text-align:center;line-height:1.5}
+.abline{display:inline-flex!important;flex-direction:row!important;align-items:center;gap:2px;vertical-align:middle}.abline svg{flex:none}`;
+function abCss(){if(!document.getElementById('abCss')){const st=document.createElement('style');st.id='abCss';st.textContent=AB_CSS;document.head.appendChild(st);}}
+/* three little slot icons for the player card */
+function abMini(p){const pool=ABS[p.pos];if(!pool)return'';const l=abLoad(p),by={};l.forEach(e=>by[pool[e[0]][1]]=e);
+ abCss();return`<span class="abline">${['C','M','P'].map(s=>abIcon(s,by[s]?by[s][1]:null,11)).join('')}</span>`;}
+function abHTML(p){abCss();const mine=p.team===L.user,A_=ARCH[p.pos]||[],ai=archOf(p),best=archBest(p),pool=ABS[p.pos]||[],l=abLoad(p),bud=abBudget(p),used=abUsed(l);
+ const cards=A_.map((a,i)=>`<div class="abc ${i===ai?'on':''} ${mine?'mine':''}" ${mine?`data-a="abArch" data-i="${i}"`:''}>${i===best?'<span class="bst">BEST FIT</span>':''}<span class="n">${a[0]}</span><span class="o" style="color:${ovrTier(ovrV(archOvr(p,i)))[0]}">${ovrV(archOvr(p,i))}</span><span class="t">${a[4]}</span></div>`).join('');
+ const slot=s=>{const on=l.find(e=>pool[e[0]][1]===s);
+  return`<div class="abs"><div class="h"><span>${AB_SLOT[s]}</span>${on?`<span style="color:${AB_TC[on[1]]}">${AB_TIER[on[1]]}</span>`:'<span>EMPTY</span>'}</div>${pool.map((a,j)=>{if(a[1]!==s)return'';const eq=on&&on[0]===j,t=eq?on[1]:null;
+   const nx=eq?(t<2&&used+1<=bud?'TAP: UPGRADE':'TAP: REMOVE'):'';
+   return`<div class="abo ${eq?'on':''} ${mine?'mine':''}" style="--tc:${eq?AB_TC[t]:'#4a5890'}" ${mine?`data-a="abPick" data-j="${j}"`:''}>${abIcon(s,t,18)}<span class="tx"><span class="nm">${a[0]}</span><span class="ds">${a[4]}</span>${eq&&mine?`<span class="tr">${nx}</span>`:''}</span></div>`;}).join('')}</div>`;};
+ let pts='';for(let i=0;i<bud;i++)pts+=`<b class="${i<used?'u':''}"></b>`;
+ return`<div class="mp abm">${ttl(esc(pname(p).toUpperCase())+' · '+p.pos,true)}
+ <div class="lbl" style="align-self:flex-start">ARCHETYPE</div><div class="abarch" style="grid-template-columns:repeat(${A_.length},minmax(0,1fr))">${cards}</div>
+ <div class="abpts"><span>SKILL POINTS</span><span class="abbar">${pts}</span><span style="color:#5ef08a">${bud-used} LEFT</span></div>
+ <div class="abslots">${['C','M','P'].map(slot).join('')}</div>
+ <div class="abhelp">BRONZE 1 PT · SILVER 2 PTS · GOLD 3 PTS · ONE ABILITY PER SLOT · ALWAYS ON<br>BETTER PLAYERS AND SUPERSTARS EARN MORE POINTS${mine?' · TAP AN EQUIPPED ABILITY TO UPGRADE IT':''}</div>
+ <div class="row" style="gap:8px">${mine?'<button class="bt" data-a="abReset">AUTO</button>':''}<button class="bt y" data-a="abClose">DONE</button></div></div>`;}
+ACT.abOpen=()=>{const p=P(UI.sub.id);if(!p||!ABS[p.pos])return;modal(abHTML(p));};
+ACT.abClose=()=>{UI.modal=null;render();};
+const abSave=p=>{save();try{if(L.online&&typeof olDirty==='function')olDirty();}catch(e){}sfx('tick');modal(abHTML(p));};
+ACT.abArch=d=>{const p=P(UI.sub.id);if(!p||p.team!==L.user)return;p.arch=+d.i;abSave(p);};
+ACT.abReset=()=>{const p=P(UI.sub.id);if(!p||p.team!==L.user)return;delete p.ab;delete p.arch;abSave(p);};
+ACT.abPick=d=>{const p=P(UI.sub.id);if(!p||p.team!==L.user)return;const pool=ABS[p.pos],j=+d.j,a=pool[j];if(!a)return;
+ let l=abLoad(p).map(e=>e.slice());const bud=abBudget(p),cur=l.find(e=>e[0]===j);
+ if(cur){if(cur[1]<2&&abUsed(l)+1<=bud)cur[1]++;else l=l.filter(e=>e!==cur);}
+ else{l=l.filter(e=>pool[e[0]][1]!==a[1]);if(abUsed(l)+1>bud)return toast('NOT ENOUGH SKILL POINTS');l.push([j,0]);}
+ p.ab=l;abSave(p);};
 ACT.pc=d=>{const back=UI.scr==='player'?UI.sub.back:UI.scr,bs=UI.scr==='player'?UI.sub.bs:Object.assign({},UI.sub);UI.modal=null;go('player',{id:+d.id,back,bs});};
 ACT.pBack=()=>go(UI.sub.back||'roster',UI.sub.bs||{});
 ACT.pnav=d=>{const p=P(UI.sub.id),l=plist(p.team>=0?p.team:L.user),i=l.indexOf(p);if(i<0||!l.length)return;UI.sub.id=l[(i+ +d.d+l.length)%l.length].id;render();};
@@ -6808,8 +6924,8 @@ function pgiShow(g,uHome,lab,wxTxt){try{
  const me=L.user,op=M.op,A=uHome?op:me,H=uHome?me:op;   /* away team on the left, home team on the right, like a broadcast */
  const cA=teamCol(A),cH=teamCol(H),RA=teamRatings(A),RH=teamRatings(H),rec=t=>{try{return recStr(t);}catch(e){return'';}};
  const nm=t=>t===op?T(op).name:teamName(t);
- const row=(k,a,h,fmt)=>{const mx=Math.max(a,h,1),wa=a>=h,wh=h>=a;return`<div class="row"><span class="v">${fmt(a)}</span><span class="bar l"><i class="${wa?'w':''}" style="--w:${Math.round(a/mx*100)}%;background:${cA.c1};color:${cA.c1}"></i></span><span class="k">${k}</span><span class="bar"><i class="${wh?'w':''}" style="--w:${Math.round(h/mx*100)}%;background:${cH.c1};color:${cH.c1}"></i></span><span class="v">${fmt(h)}</span></div>`;};
- const kp=(t,side)=>pgiKey(t).slice(0,2).map(p=>`<div class="kp ${side}">${avatar(p,t,3,t===A)}<div class="t"><span class="p">${esc(p.pos)} · #${p.num!=null?p.num:''}</span><span class="n">${esc(pname(p).toUpperCase())}</span><span class="o">${Math.round(ovr(p))} OVR</span></div></div>`).join('');
+ const row=(k,a,h,fmt)=>{const mx=Math.max(a,h,1),wa=a>=h,wh=h>=a,W=v=>Math.round(clamp((v-30)/(mx-30||1),0.05,1)*100);return`<div class="row"><span class="v">${fmt(a)}</span><span class="bar l"><i class="${wa?'w':''}" style="--w:${W(a)}%;background:${cA.c1};color:${cA.c1}"></i></span><span class="k">${k}</span><span class="bar"><i class="${wh?'w':''}" style="--w:${W(h)}%;background:${cH.c1};color:${cH.c1}"></i></span><span class="v">${fmt(h)}</span></div>`;};
+ const kp=(t,side)=>pgiKey(t).slice(0,2).map(p=>`<div class="kp ${side}">${avatar(p,t,3,t===A)}<div class="t"><span class="p">${esc(p.pos)} · #${p.num!=null?p.num:''}</span><span class="n">${esc(pname(p).toUpperCase())}</span><span class="o">${ovrV(ovr(p))} OVR</span></div></div>`).join('');
  const tick=[lab,(M.rivalry?rivLevel(M.rivalry.h)+' · SERIES '+M.rivalry.wa+'-'+M.rivalry.wb:''),M.night?M.night+' · UNDER THE LIGHTS':'',wxTxt,M.wind?'WIND '+Math.abs(M.wind)+' MPH':'',esc(abbr(op))+' PLAYBOOK: '+teamStyle(op)].filter(Boolean).join('   ◆   ');
  const d=document.createElement('div');d.id='pgi';
  d.innerHTML=`<div class="side l" style="--c1:${cA.c1};--c2:${cA.c2||'#fff'}"><div class="bg"></div><div class="edge"></div></div><div class="side r" style="--c1:${cH.c1};--c2:${cH.c2||'#fff'}"><div class="bg"></div><div class="edge"></div></div>
@@ -6818,7 +6934,7 @@ function pgiShow(g,uHome,lab,wxTxt){try{
   <div class="tm l">${pgiLogo(A)}<div class="nm">${esc(nm(A).toUpperCase())}</div><div class="rec">${esc(rec(A))}${A===me?' · YOU':''}</div><div class="hc">HC ${esc(String(coachNm(A)).toUpperCase())}</div></div>
   <div class="tm r">${pgiLogo(H)}<div class="nm">${esc(nm(H).toUpperCase())}</div><div class="rec">${esc(rec(H))}${H===me?' · YOU':''}</div><div class="hc">HC ${esc(String(coachNm(H)).toUpperCase())}</div></div>
   <div class="vs">VS</div>
-  <div class="tape">${row('OFFENSE',RA.offT,RH.offT,v=>v.toFixed(1))}${row('DEFENSE',RA.defT,RH.defT,v=>v.toFixed(1))}${row('OVERALL',(RA.offT+RA.defT)/2,(RH.offT+RH.defT)/2,v=>v.toFixed(1))}</div>
+  <div class="tape">${row('OFFENSE',ovrV(RA.offT),ovrV(RH.offT),v=>v)}${row('DEFENSE',ovrV(RA.defT),ovrV(RH.defT),v=>v)}${row('OVERALL',ovrV((RA.offT+RA.defT)/2),ovrV((RH.offT+RH.defT)/2),v=>v)}</div>
   <div class="keys"><div style="display:flex;gap:10px">${kp(A,'l')}</div><div style="display:flex;gap:10px;flex-direction:row-reverse">${kp(H,'r')}</div></div>
   <div class="skip">TAP TO SKIP</div>
   <div class="tick"><b>MATCHUP</b><div class="s">${tick}</div></div>`;
@@ -6903,7 +7019,7 @@ function pgiLines(A,H,me,lab,nm){const L1=[],rec=t=>{try{return L.teams[t];}catc
  else if(gp(rA)+gp(rH)>0){const ba=rA.w-rA.l,bh=rH.w-rH.l;L1.push([1,`The ${nA} come in at ${recStr(A)}, the ${nH} at ${recStr(H)}. ${ba===bh?'Dead even on paper.':(ba>bh?nA:nH)+' have been the better team so far.'}`]);}
  else L1.push([1,`First game of the year, so nobody's played a snap yet. Anything can happen today!`]);
  const ks=[...pgiKey(A).map(p=>[p,A]),...pgiKey(H).map(p=>[p,H])].sort((a,b)=>ovr(b[0])-ovr(a[0]));
- if(ks.length){const[p,t]=ks[0];L1.push([0,`Keep an eye on ${p.fn} ${p.ln}. That's a ${Math.round(ovr(p))} overall ${p.pos} for the ${pgiTitle(nm(t))}, a real game-changer.`]);}
+ if(ks.length){const[p,t]=ks[0];L1.push([0,`Keep an eye on ${p.fn} ${p.ln}. That's a ${ovrV(ovr(p))} overall ${p.pos} for the ${pgiTitle(nm(t))}, a real game-changer.`]);}
  if(W==='snow')L1.push([1,`And look at that snow coming down! Ball security is everything today.`]);
  else if(W==='rain')L1.push([1,`It's wet out there, so expect a slippery football. Protect it!`]);
  else if(Math.abs(M.wind||0)>=12)L1.push([1,`The wind is gusting at ${Math.abs(M.wind)} miles an hour. Kickers better aim into it!`]);
@@ -7861,7 +7977,7 @@ function aimInfo(a){
  // Max placement error (yd). The ring drawn in the preview is exactly this radius,
  // and the real throw can never land outside it.
  const accMul=1.5-0.09*(clamp(acc,1,11)-1);               // acc 1 -> 1.5x, acc 11 -> 0.6x
- const err=(PASS.ERR_BASE+PASS.ERR_PER_YD*tm.d)*accMul*devErr(q)*press*moving*(bullet?PASS.BUL_ERR:1)*(M.def?(1-0.12*diffLvl())*(xo()?0.6:1):(1+0.2*Math.max(0,diffLvl()))*(xd()?1.25:1))*(M.aimShake>0?1.9:1)*wxE().err*(tm.d>18?1+Math.min(25,Math.abs(M.wind||0))*0.012:1)*(1-coO('AIR RAID')*(tm.d>18?0.05:0.035));
+ const err=(PASS.ERR_BASE+PASS.ERR_PER_YD*tm.d)*accMul*devErr(q)*(tm.d>20?abV(q,'errDeep'):1)*press*moving*(bullet?PASS.BUL_ERR:1)*(M.def?(1-0.12*diffLvl())*(xo()?0.6:1):(1+0.2*Math.max(0,diffLvl()))*(xd()?1.25:1))*(M.aimShake>0?1.9:1)*wxE().err*(tm.d>18?1+Math.min(25,Math.abs(M.wind||0))*0.012:1)*(1-coO('AIR RAID')*(tm.d>18?0.05:0.035));
  const F=makeFlight(x0,y0,PASS.REL_Z,tx,ty,PASS.CATCH_Z,tm.T,bullet?PASS.G:PASS.G_LOB);
  return{tx,ty,x0,y0,d:tm.d,v:tm.v,T:tm.T,p:tm.p,maxR:tm.maxR,run,err,press,moving,pull,str,acc,bullet,F};
 }
