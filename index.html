@@ -5917,18 +5917,18 @@ function buildEzStands(only){
 function stadLv(){try{if(!M||!M.g)return 5;const S=seatOf(M.g.h);const v=S&&S.fac&&S.fac.stad;return clamp(Math.round(v||5),1,10);}catch(e){return 5;}}
 function trainLv(){try{return clamp(Math.round(L&&L.fac&&L.fac.train||1),1,10);}catch(e){return 1;}}
 function buildCrowd(){
- const hc=uniCol(M.g.h),oc=uniCol(M.g.a),fr=[],HH=FT-16-ST,lv=stadLv(),empty=[.5,.42,.32,.22,.14,.08,.06,.04,.03,.02][lv-1];
+ const fans=[];const hc=uniCol(M.g.h),oc=uniCol(M.g.a),fr=[],HH=FT-16-ST,lv=stadLv(),empty=[.5,.42,.32,.22,.14,.08,.06,.04,.03,.02][lv-1];
  for(let f=0;f<2;f++){const c=document.createElement('canvas');c.width=640;c.height=HH;const g=c.getContext('2d');
   g.fillStyle='#161830';g.fillRect(0,0,640,HH);
   let seed=11;const R=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
   const misc=['#e8e8e8','#c04040','#3a6ac0','#d0b040','#40a060'];
   for(let row=0;row<4;row++){const y=2+row*5;g.fillStyle=row%2?'#202346':'#262a55';g.fillRect(0,y+3,640,2);
    for(let i=(row%2)*2;i<640;i+=4){const r=R(),r2=R(),r3=R(),re=R();if(re<empty)continue;const col=r<0.55?hc.c1:r<0.75?hc.c2:r<0.85?oc.c1:misc[Math.floor(r2*5)];
-    const up=f===1&&((i*7+row*13)%10)<4?1:0;g.fillStyle=col;g.fillRect(i,y+1-up,3,3);g.fillStyle=SKIN[Math.floor(r3*6)];g.fillRect(i+1,y-1-up,2,2);}}
+    const up=f===1&&((i*7+row*13)%10)<4?1:0;g.fillStyle=col;g.fillRect(i,y+1-up,3,3);g.fillStyle=SKIN[Math.floor(r3*6)];g.fillRect(i+1,y-1-up,2,2);if(!f)fans.push({i,row,c:col,s:SKIN[Math.floor(r3*6)]});}}
   g.fillStyle='#8a8f9a';g.fillRect(0,HH-3,640,3);if(lv>=6){g.fillStyle=hc.c1;g.fillRect(0,HH-3,640,3);g.fillStyle=hc.c2||'#fff';g.fillRect(0,HH-2,640,1);}
   if(lv>=8)for(let bx=40;bx<640;bx+=160){g.fillStyle='#000';g.fillRect(bx-1,0,20,HH-3);g.fillStyle=hc.c1;g.fillRect(bx,0,18,HH-5);g.fillStyle=hc.c2||'#fff';g.fillRect(bx,0,18,2);g.fillRect(bx+8,3,2,HH-10);g.fillRect(bx,HH-7,18,2);}
   fr.push(c);}
- return fr;
+ fr.fans=fans;fr.hc=hc;fr.oc=oc;return fr;
 }
 
 /* ---------- field players ---------- */
@@ -7553,7 +7553,7 @@ function setupPlay(){
  {const r=Math.random();sf.help=r<0.3?w1:r<0.6?w2:r<0.85?te:null;}   /* the safety helps one receiver per play (or sits deep middle), so no single receiver is doubled every snap */
  if(Math.random()<0.10+diffLvl()*0.08+(xd()?0.18:0)+coD('BLITZ')*0.025)lb[0].blitz=true;
  if(Math.random()<0.06+diffLvl()*0.04+(xd()?0.1:0)){lb[2].blitz=true;lb[2].zone=null;}
- for(const f of[c1,c2,...lb,sf,ss])f.acc=(10+A(f,'cov')*1.3)*(xd()?1.35:1)*(1+0.05*coD('LOCKDOWN'));
+ for(const f of[c1,c2,...lb,sf,ss])f.acc=(10+A(f,'cov')*1.3)*(xd()?1.35:1)*(1+0.03*coD('LOCKDOWN'));
  M.O=[...ol,te,w1,w3,w2,rb,qb];M.D=[...dl,...lb,c1,c2,sf,ss];M.w3=w3;M.fb=fb;M.pers='w3';
  M.trick=null;M.hrUsed=false;M.ohrUsed=false;M.hrOpen=false;M.hrK=null;M.helmets=null;M.qb=qb;M.rb=rb;M.w1=w1;M.w2=w2;M.te=te;M.runVar=null;M.celeb=null;M.dpick=false;M.loose=null;M.fum=null;M.big=null;M.qbDraw=false;M.sneak=false;
  // default look: a pass play from your team's playbook (call another from PLAYBOOK)
@@ -8171,15 +8171,15 @@ function upDef(f,dt){
   else for(const o of M.O){if(!SKILL.includes(o.role)||o===M.qb)continue;const dd=Math.hypot(o.x-z.x,o.y-z.y);if(dd<bd){bd=dd;r=o;}}
   if(lbz&&r&&(r.role==='TE'||r.role==='RB')){const sp=Math.max(f.spd,r.spd*1.05),ld=clamp(Math.hypot(f.x-r.x,f.y-r.y)/sp,0.1,0.8);steer(f,Math.min(r.x+r.vx*ld+0.4,119.5),r.y+r.vy*ld,sp*0.97,Math.max(f.acc,21),dt);return;}   /* carrying the TE or back: stay on him like man coverage */
   const k=Math.min(0.92,(lbz?0.85:0.8)+0.02*coD('LOCKDOWN')),tx=r?lerp(z.x,r.x+1,k):z.x,ty=r?lerp(z.y,r.y,k):z.y;steer(f,Math.min(tx,119.5),ty,f.spd*0.95*(M.custF?1.06:1)*(xd()?1.13:1),f.acc*(xd()?1.25:1),dt);return;}
- if(f.man){const lk=coD('LOCKDOWN'),m=f.man,cush=clamp(1.5-M.pt*0.6,0.6,1.5)*(1-0.3*clamp(diffLvl(),-1,2.2))*(1-0.08*lk);   /* LOCKDOWN coordinator: tighter cushion, keeps pace */
+ if(f.man){const lk=coD('LOCKDOWN'),m=f.man,cush=clamp(1.5-M.pt*0.6,0.6,1.5)*(1-0.3*clamp(diffLvl(),-1,2.2))*(1-0.05*lk);   /* LOCKDOWN coordinator: tighter cushion, keeps pace */
   if(f.beat>0){f.beat-=dt;if(f.overrun)steer(f,f.x+f.vx*0.4,f.y+f.vy*0.4,f.spd*0.6,f.acc*0.6,dt);else steer(f,f.x+f.vx*0.2,f.y+f.vy*0.2,f.spd*0.45,f.acc*0.5,dt);return;}
   const parked=m.route&&m.route.length&&m.route[m.route.length-1].stop&&m.ri>=m.route.length-1&&(m.ri>=m.route.length||Math.hypot(m.route[m.route.length-1].x-m.x,m.route[m.route.length-1].y-m.y)<2.5);   /* hitch / curl: drive on him as he settles */
   // receiver sitting down in a curl: defender recovers to a spot behind him, he doesn't teleport onto his hip
   if(parked){steer(f,Math.min(m.x+0.6,119.5),m.y+(M.qb?(M.qb.y-m.y)*0.04:0),f.spd*0.95,f.acc*1.2,dt);return;}
   /* your defenders (defense mode) close back on a receiver who has gotten behind them */
-  const trail=hDef()&&m.x>f.x-0.3&&d2(f,m)<5?1.02+0.015*lk:1;   /* a beaten defender closes a little, more with a LOCKDOWN coordinator */
-  const te=m.role==='TE'&&f.role!=='DL',rb=m.role==='RB'&&f.role==='LB',sp=te||rb?Math.max(f.spd,m.spd*(te?1.1:m.x<M.los+1?1.2:1.05)):f.spd+Math.max(0,m.spd-f.spd)*clamp((hDef()?0.3:0)+0.1*lk,0,0.75),ac=te||rb?Math.max(f.acc,21):f.acc,gap=Math.hypot(f.x-m.x,f.y-m.y),ld=te?(gap>1.5?clamp(gap/sp,0.1,0.8):0.04):rb?clamp(gap/sp,0.2,1.2):0.1;   /* whoever has the TE (the safety on a blitz too) cuts him off once he's behind instead of chasing his back on crossers */   /* the linebacker on the tight end stays on his hip and keeps pace (TEs were running free); on the back he takes an angle to where he's going (screens and swings) */
-  steer(f,Math.min(m.x+m.vx*ld+(hDef()?cush*0.6:cush)*(te?0.25:rb?0:1)*(M.custF?0.6:1)*(xd()?0.35:1),119.5),m.y+m.vy*ld+(te||rb?0:(m.y<26.67?1:-1)*0.85*(aiSide(f.side)?clamp(1-0.3*Math.max(0,diffLvl()),0.35,1):1)),sp*0.97*trail*(1+0.015*lk)*(M.custF?1.06:1)*(xd()?1.13:1),ac*(xd()?1.3:1),dt);return;}   /* custom plays: cover men play a step tighter and quicker */
+  const trail=M.def&&!netHost()&&m.x>f.x-0.3&&d2(f,m)<5?1.01+0.004*lk:1;   /* a beaten defender closes a little, more with a LOCKDOWN coordinator */
+  const te=m.role==='TE'&&f.role!=='DL',rb=m.role==='RB'&&f.role==='LB',fs=f.spd/((f.role==='DB'||f.role==='S')&&!netHost()?1.03:1),sp=te||rb?Math.max(f.spd,m.spd*(te?1.1:m.x<M.los+1?1.2:1.05)):fs+Math.max(0,m.spd-fs)*clamp((M.def&&!netHost()?0.2:0)+0.04*lk,0,0.4),ac=te||rb?Math.max(f.acc,21):f.acc,gap=Math.hypot(f.x-m.x,f.y-m.y),ld=te?(gap>1.5?clamp(gap/sp,0.1,0.8):0.04):rb?clamp(gap/sp,0.2,1.2):0.1;   /* whoever has the TE (the safety on a blitz too) cuts him off once he's behind instead of chasing his back on crossers */   /* the linebacker on the tight end stays on his hip and keeps pace (TEs were running free); on the back he takes an angle to where he's going (screens and swings) */
+  steer(f,Math.min(m.x+m.vx*ld+(M.def&&!netHost()?cush*0.6:cush)*(te?0.25:rb?0:1)*(M.custF?0.6:1)*(xd()?0.35:1),119.5),m.y+m.vy*ld+(te||rb?0:(m.y<26.67?1:-1)*0.85*(aiSide(f.side)?clamp(1-0.3*Math.max(0,diffLvl()),0.35,1):1)),sp*0.97*trail*(1+0.003*lk)*(M.custF?1.06:1)*(xd()?1.13:1),ac*(xd()?1.3:1),dt);return;}   /* custom plays: cover men play a step tighter and quicker */
  steer(f,f.x,f.y,0,10,dt);
 }
 function doCatch(f,bp){
