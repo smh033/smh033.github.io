@@ -8705,6 +8705,80 @@ function drawStands(){
  /* Stadium pulse (division games): the stands throb in the home team's color on the beat. */
  if(M.rival){const hc=uniCol(M.g.h).c1,a=0.1+0.38*Math.pow(1-beat,3)+(M.hype>0?0.1:0),HH=FT-16-ST;
   cx.globalAlpha=a;rect(0,ST,CW,HH,hc);cx.globalAlpha=Math.min(1,a*2.4);rect(0,ST+HH-3,CW,3,hc);cx.globalAlpha=1;}}
+/* ---------- CROWD MOMENTS ----------
+   The home crowd reacts to the game: card stunts on big defensive downs and in the red zone, the wave in quiet
+   stretches, a roar with camera flashes on big plays, and fireworks plus streamers when the home team scores.
+   Everything is drawn from the fans recorded in buildCrowd, so the cards and the wave line up with real seats.
+   Triggers are read from the game state each frame (new down, play result), so nothing in the play code changes. */
+const CM_ROWS=4,CM_BG='#161830',CM_BAR=['#262a55','#202346'];
+function cmHomeOff(){try{return offT()===M.g.h;}catch(e){return false;}}
+function cmStart(k,pat,dur){M.cm={k,pat,t0:M.tt,dur};M.cmLast=M.tt;}
+function cmFlashes(n,spread){const F=M.cmF||(M.cmF=[]),fans=M.crowd&&M.crowd.fans;if(!fans||!fans.length)return;for(let i=0;i<n;i++){const f=fans[(Math.random()*fans.length)|0];F.push({i:f.i,row:f.row,t0:M.tt+Math.random()*spread});}}
+function cmFireworks(n){const W=M.cmW||(M.cmW=[]),hc=M.crowd.hc,cols=[hc.c1,hc.c2||'#ffffff','#ffe27a','#ffffff'];
+ for(let b=0;b<n;b++){const t0=M.tt+b*0.38+Math.random()*0.2,x=40+Math.random()*(CW-80),y=6+Math.random()*12,c=cols[b%cols.length],c2=cols[(b+1)%cols.length],P=[];
+  const N=34+((Math.random()*12)|0);for(let i=0;i<N;i++){const a=i/N*Math.PI*2+Math.random()*0.2,v=42+Math.random()*22;P.push({vx:Math.cos(a)*v,vy:Math.sin(a)*v*0.8,c:i%3?c:c2});}
+  W.push({x,y,t0,P});}}
+function cmStreamers(n){const S=M.cmS||(M.cmS=[]),hc=M.crowd.hc,cols=[hc.c1,hc.c2||'#ffffff','#ffffff','#ffe27a'];
+ for(let i=0;i<n;i++)S.push({x:Math.random()*CW,y:FT-18+Math.random()*4,vx:(Math.random()-.5)*14,vy:16+Math.random()*22,c:cols[i%cols.length],ph:Math.random()*6,t0:M.tt+Math.random()*1.4,life:2.2+Math.random()*1.2});}
+/* game-state triggers */
+function cmTick(){if(!M||M.prac||!M.crowd||!M.crowd.fans)return;
+ if(M.phase==='pre'&&M.cmPlay!==M.plays&&!M.ov){M.cmPlay=M.plays;
+  const homeOff=cmHomeOff(),busy=M.cm&&M.tt-M.cm.t0<M.cm.dur;
+  if(!busy&&!M.conv){
+   if(!homeOff&&M.down>=3){cmStart('cards',M.down===4?'flip':'chev',4.2);M.cmNoise={t0:M.tt,lv:M.down===4?1:0.82};crowd(2.2,M.down===4?.11:.08);}
+   else if(homeOff&&M.ballOn>=90){cmStart('cards','band',3.6);}
+   else if(M.tt-(M.cmLast||0)>45&&Math.random()<0.18){cmStart('wave',null,5.5);}}}
+ if(M.phase==='dead'&&M.res&&M.cmRes!==M.res){M.cmRes=M.res;const k=M.res.kind,homeOff=cmHomeOff(),gain=(M.res.x||0)-(M.los||0);
+  const homeScore=(homeOff&&k==='td')||(!homeOff&&(k==='pick6'||k==='fumtd'));
+  const homeStop=!homeOff&&(['int','intdown','fumble','sack','safety'].includes(k)||(M.down===4&&!M.conv&&(M.res.x||0)<M.fdX&&k!=='td'));
+  if(homeScore){M.hype=Math.max(M.hype||0,3.2);cmFlashes(90,2.2);cmFireworks(M.night?6:4);cmStreamers(70);M.cm=null;M.cmNoise=null;}
+  else if(homeStop){M.hype=Math.max(M.hype||0,2);cmFlashes(45,1.4);M.cm=null;M.cmNoise=null;}
+  else if(homeOff&&gain>=20){M.hype=Math.max(M.hype||0,1.6);cmFlashes(40,1.2);}
+  else if(M.cm&&M.cm.k==='cards'){M.cm.dur=Math.min(M.cm.dur,M.tt-M.cm.t0+0.7);M.cmNoise=null;}}}
+/* card stunts: each seat holds a card; the pattern is laid out on the seats so it stays put as the camera pans.
+   A card that changes colour between frames is drawn mid-flip (squeezed to one pixel and shaded). */
+function cmCard(pat,i,row,t,c1,c2){const u=i/4;
+ if(pat==='chev')return(((u+Math.abs(row-1.5)*2.2-t*14)%14)+14)%14<7?c1:c2;
+ if(pat==='flip')return((Math.floor((i-t*230)/96)%2)+2)%2?c1:c2;
+ if(pat==='band'){const k=Math.floor(t*2.2);return(row+k)%2?c1:c2;}
+ return c1;}
+function cmStands(ox){cmTick();const fans=M.crowd&&M.crowd.fans;if(!fans)return;const HH=FT-16-ST,t=M.tt;
+ const pos=(f,cb)=>{for(const off of[0,640]){const x=Math.round(ox)+off+f.i;if(x<-4||x>CW+2)continue;cb(x,ST+2+f.row*5);}};
+ const C=M.cm;
+ if(C&&t-C.t0<C.dur){const e=t-C.t0,hc=M.crowd.hc,c1=hc.c1,c2=hc.c2&&hc.c2.toLowerCase()!==c1.toLowerCase()?hc.c2:'#ffffff';
+  if(C.k==='cards'){const up=Math.min(1,e/0.45),down=Math.min(1,(C.dur-e)/0.45),vis=Math.min(up,down);
+   for(const f of fans){const st=((f.i*7+f.row*13)%17)/17*0.3;if(e<st||C.dur-e<st*0.6)continue;   /* cards go up (and down) in a ripple, not all at once */
+    const col=cmCard(C.pat,f.i,f.row,e,c1,c2),prev=cmCard(C.pat,f.i,f.row,e-0.07,c1,c2),flip=col!==prev,dy=vis<1?Math.round((1-vis)*3):0;
+    pos(f,(x,y)=>{cx.fillStyle=flip?'#0d0f1f':col;if(flip){cx.fillRect(x+1,y-1+dy,1,4);return;}cx.fillRect(x,y-1+dy,3,4);
+     cx.fillStyle='rgba(255,255,255,.28)';cx.fillRect(x,y-1+dy,3,1);cx.fillStyle='rgba(0,0,0,.22)';cx.fillRect(x,y+2+dy,3,1);});}}
+  else if(C.k==='wave'){const sp=210,w=26,cxw=((e*sp)%(CW+140))-70;
+   for(const f of fans)pos(f,(x,y)=>{const d=Math.abs(x+1-cxw);if(d>w)return;const l=Math.round(3*Math.cos(d/w*Math.PI/2));if(l<1)return;
+    cx.fillStyle=CM_BG;cx.fillRect(x-1,y-2,5,5);cx.fillStyle=CM_BAR[f.row%2];cx.fillRect(x-1,y+3,5,2);
+    cx.fillStyle=f.c;cx.fillRect(x,y+1-l,3,3);cx.fillStyle=f.s;cx.fillRect(x+1,y-1-l,2,2);if(l>=2){cx.fillRect(x,y-2-l,1,2);cx.fillRect(x+3,y-2-l,1,2);}});}}
+ else if(C)M.cm=null;
+ /* camera flashes */
+ if(M.cmF&&M.cmF.length){const F=M.cmF;for(let k=F.length-1;k>=0;k--){const q=F[k],a=t-q.t0;if(a<0)continue;if(a>0.16){F.splice(k,1);continue;}
+   const al=1-a/0.16;pos(q,(x,y)=>{cx.globalAlpha=al*0.45;cx.fillStyle='#ffffff';cx.fillRect(x-1,y-2,5,5);cx.globalAlpha=al;cx.fillRect(x+1,y-1,1,1);cx.fillRect(x,y,3,1);cx.fillRect(x+1,y-2,1,3);cx.globalAlpha=1;});}}
+ /* fireworks over the stands */
+ if(M.cmW&&M.cmW.length){const W=M.cmW;for(let k=W.length-1;k>=0;k--){const b=W[k],a=t-b.t0;if(a<0){const r=Math.min(1,(a+0.35)/0.35);if(r>0){cx.fillStyle='#ffe27a';cx.fillRect(Math.round(b.x),Math.round(b.y+(1-r)*26),1,2);}continue;}
+   if(a>1.5){W.splice(k,1);continue;}
+   if(a<0.12){cx.globalAlpha=(0.12-a)/0.12*0.6;cx.fillStyle='#ffffff';cx.beginPath();cx.arc(b.x,b.y,10,0,7);cx.fill();cx.globalAlpha=1;}
+   for(const p of b.P){const dr=1-Math.exp(-a*3.2),px=b.x+p.vx*dr*0.42,py=b.y+p.vy*dr*0.42+a*a*7,al=Math.max(0,1-a/1.5);
+    cx.globalAlpha=al*0.35;cx.fillStyle=p.c;cx.fillRect(Math.round(b.x+p.vx*dr*0.3),Math.round(b.y+p.vy*dr*0.3+a*a*5),1,1);
+    cx.globalAlpha=al;cx.fillRect(Math.round(px),Math.round(py),a<0.9||((t*20+p.vx)|0)%2?1:0,1);if(a<0.5){cx.fillStyle='#ffffff';cx.globalAlpha=al*0.8;cx.fillRect(Math.round(px),Math.round(py),1,1);}}
+   cx.globalAlpha=1;}}
+ /* crowd noise meter on big defensive downs */
+ const N=M.cmNoise;if(N&&M.phase==='pre'&&!M.ov){const e=t-N.t0;if(e<5){const lv=Math.min(N.lv,e/1.2*N.lv)*(0.9+0.1*Math.sin(t*23)),x0=6,y0=ST+HH-18,segs=12,on=Math.round(lv*segs);
+   cx.globalAlpha=Math.min(1,e*4,(5-e)*3);cx.fillStyle='rgba(6,8,20,.82)';cx.fillRect(x0,y0,84,15);cx.fillStyle=M.crowd.hc.c1;cx.fillRect(x0,y0,2,15);
+   cx.font='5px "Press Start 2P",monospace';cx.textAlign='left';cx.textBaseline='top';cx.fillStyle='#cfd6ff';cx.fillText('CROWD',x0+5,y0+2);
+   for(let s=0;s<segs;s++){const c=s<6?'#3ad66a':s<9?'#ffd23f':'#ff4a3a';cx.fillStyle=s<on?c:'rgba(255,255,255,.1)';cx.fillRect(x0+5+s*6,y0+9,5,3);}
+   if(on>=segs-1&&((t*6)|0)%2){cx.fillStyle='#ff4a3a';cx.fillText('LOUD',x0+48,y0+2);}cx.globalAlpha=1;}else M.cmNoise=null;}}
+/* streamers rain down onto the near edge of the field (drawn over the field, under the HUD) */
+function cmFront(){if(!M||!M.cmS||!M.cmS.length)return;const S=M.cmS,t=M.tt;
+ for(let k=S.length-1;k>=0;k--){const q=S[k],a=t-q.t0;if(a<0)continue;if(a>q.life){S.splice(k,1);continue;}
+  const x=q.x+q.vx*a+Math.sin(a*5+q.ph)*4,y=q.y+q.vy*a,w=Math.abs(Math.cos(a*7+q.ph));cx.globalAlpha=Math.min(1,(q.life-a)*1.5);cx.fillStyle=q.c;
+  cx.fillRect(Math.round(x),Math.round(y),w>0.5?2:1,w>0.5?1:3);cx.globalAlpha=1;}}
+const cmOx=()=>-((((viewDir()<0?120-viewCam():viewCam())*PXY*0.6)%640+640)%640);
 /* Rival-game crowd chant: stomp, stomp, clap. Only between plays, quietly. */
 function stadiumBeat(dt){
  if(!M.rival||M.phase!=='pre'||M.paused||M.ov)return;M.bt=(M.bt||0)+dt;if(M.bt<0.55)return;M.bt-=0.55;M.bi=((M.bi||0)+1)%4;
@@ -9215,6 +9289,7 @@ function drawAimSpot(){
  drawCross(sx,sy,col);
 }
 function drawFX(){
+ try{cmFront();}catch(e){}
  for(const p of M.pops){const sx=clamp(wx(p.x),70,CW-70),sy=wy(p.y)-52-p.a*26-(p.row||0)*13;cx.globalAlpha=clamp(1.4-p.a,0,1);ctext(p.t,sx,sy,p.col);cx.globalAlpha=1;}
  for(const p of M.parts){if(M.wx==='snow'){const z=p.s>1.15?2:1;rect(Math.round(p.x),Math.round(p.y),z,z,p.s>0.9?'#ffffff':'rgba(255,255,255,.7)');}else rect(p.x,p.y,1,6,'rgba(180,200,255,.5)');}
  for(const c of M.conf)rect(c.x,c.y,3,3,c.c);
@@ -9299,7 +9374,7 @@ function draw(){
  if(M.phase==='replay'&&M.rec){drawReplay();if(M.santa)drawSanta();drawLogoLayer(0,CH-42);return;}
  const sh=M.shake>0?(Math.random()-.5)*M.shake:0;
  cx.save();cx.translate(Math.round(sh),Math.round(sh*0.6));
- drawField();drawDownPaint();
+ drawField();try{if(!M.prac)cmStands(cmOx());}catch(e){}drawDownPaint();
  if(M.phase==='pre'&&!M.def)drawRoutes();
  if(M.phase==='pre'&&M.def&&!M.ov)drawDefArt();
  drawTarget();if(M.aim)drawAimSpot();   /* the landing crosshair shows on offense and on defense */drawPlayers();drawBall();if(M.trick)drawTrickBall();if(M.netTB)drawBallAt(M.netTB.x,M.netTB.y,M.netTB.z,M.tt*20);if(M.loose)drawLoose();if(M.helmets)drawHelmets();try{drawEmos();}catch(e){}
