@@ -5267,69 +5267,59 @@ SCR.player=()=>{
   ${mine?`<button class="bt" data-a="pMeet" ${met||L.cc<3?'disabled':''}>MEETING</button><button class="bt" data-a="pTrade">TRADE</button>`:''}
  </div></div></div>`;
 };
-/* ---- archetype + ability loadout screen ---- */
+/* ---- archetype + ability loadout screen (same boxes, buttons and chips as the player screen) ---- */
 const AB_BM={C:['..#..','.###.','#####','.###.','..#..'],M:['...##','..##.','.####','.##..','##...'],P:['#...#','##.##','#####','##.##','#...#'],S:['..#..','.###.','#####','.#.#.','#...#']};
-function abIcon(slot,tier,sz){const b=AB_BM[slot],c=tier==null?'#3a4466':AB_TC[tier],d=tier==null?'#1c2238':AB_TD[tier];sz=sz||20;let r='';
- b.forEach((row,y)=>[...row].forEach((ch,x)=>{if(ch==='#')r+=`<rect x="${x+1}" y="${y+1}" width="1" height="1" fill="${y>2?d:c}"/>`;}));
- return`<svg width="${sz}" height="${sz}" viewBox="0 0 7 7" shape-rendering="crispEdges" style="display:block;flex:none${tier===3?';filter:drop-shadow(0 0 2px #b25cff)':''}"><rect x="0" y="0" width="7" height="7" rx="1" fill="${tier===3?'#1d0d33':'#0b0f1e'}" stroke="${c}" stroke-width=".5"/>${r}</svg>`;}
-const AB_FILT=[['all','ALL'],['on','ALWAYS ON'],['clutch','CLUTCH'],['field','SITUATIONAL'],['game','GAME DAY']];
+function abIcon(slot,tier,sz){const b=AB_BM[slot],c=tier==null?'rgba(255,255,255,.3)':AB_TC[tier];sz=sz||14;let r='';
+ b.forEach((row,y)=>[...row].forEach((ch,x)=>{if(ch==='#')r+=`<rect x="${x+1}" y="${y+1}" width="1" height="1" fill="${c}"/>`;}));
+ return`<svg width="${sz}" height="${sz}" viewBox="0 0 7 7" shape-rendering="crispEdges" style="display:block;flex:none"><rect x="0" y="0" width="7" height="7" fill="#000"/>${r}</svg>`;}
+const AB_FILT=[['all','ALL'],['on','ALWAYS'],['clutch','CLUTCH'],['field','FIELD'],['game','GAME']];
 const AB_FC={on:['-'],clutch:['q4','q1','2min','ot','trail','lead'],field:['rz','goal','d3','short','long','own','late','press'],game:['snow','wet','night','home','away','rival']};
-const ABU={f:'all'};
-const AB_CSS=`.abm{width:620px;gap:5px;max-height:96vh;overflow-y:auto}
-.abarch{display:grid;gap:6px;width:100%}
-.abc{position:relative;background:linear-gradient(180deg,#1b2340,#0f1428);border:2px solid #2f3a62;border-radius:6px;padding:6px 5px 5px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
-.abc.mine{cursor:pointer}.abc.mine:hover{border-color:#6f7fb8}
-.abc.on{border-color:#ffd84a;background:linear-gradient(180deg,#3a3214,#16140b);box-shadow:0 0 0 1px #000,0 0 10px rgba(255,216,74,.35)}
-.abc .n{font-size:6px;letter-spacing:1px;white-space:nowrap}.abc .o{font-size:16px;line-height:1}.abc .t{font-size:5px;color:#9aa6c8;line-height:1.4}
-.abc .bst{position:absolute;top:-7px;left:50%;transform:translateX(-50%);background:#ffd84a;color:#000;font-size:5px;padding:2px 4px;border-radius:3px;white-space:nowrap}
-.abpts{display:flex;align-items:center;gap:6px;width:100%;font-size:7px}
-.abpts .abbar{flex:1;display:flex;flex-direction:row;gap:3px}.abpts .abbar b{display:block;flex:1;height:7px;border-radius:2px;background:#232b48}.abpts .abbar b.u{background:#5ef08a;box-shadow:inset 0 -2px 0 #14703a}
-.abfl{display:flex;gap:4px;width:100%;flex-wrap:wrap;align-items:center}.abfl .chip{font-size:6px}
-.abslots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;width:100%}
-.abs{background:#10152a;border:2px solid #2a3356;border-radius:6px;padding:5px;display:flex;flex-direction:column;gap:3px;min-width:0}
-.abs .h{font-size:6px;color:#8fa0c8;letter-spacing:1px;display:flex;justify-content:space-between;gap:4px}
-.abs .eq{min-height:44px}.abs .ls{display:flex;flex-direction:column;gap:3px;max-height:112px;overflow-y:auto;padding-right:2px}
-.abo{display:flex;align-items:center;gap:4px;padding:3px;border-radius:4px;border:1px solid transparent;background:#161c36;text-align:left;min-width:0}
-.abo.mine{cursor:pointer}.abo.mine:hover{border-color:#4a5890}
-.abo.on{border-color:var(--tc);background:linear-gradient(90deg,rgba(255,255,255,.08),#161c36)}
-.abo.el{background:linear-gradient(90deg,rgba(178,92,255,.28),#1a1236);box-shadow:0 0 6px rgba(178,92,255,.45)}
-.abo .tx{display:flex;flex-direction:column;gap:2px;min-width:0}.abo .nm{font-size:5.5px;line-height:1.2}.abo .ds{font-size:4.5px;color:#8b96b8;line-height:1.35}
-.abo .tr{font-size:4.5px;color:var(--tc)}.abo .pips{display:flex;gap:1px}.abo .pips i{width:4px;height:4px;border-radius:1px;background:#2a3356}
-.abhelp{font-size:5px;color:#7d88aa;text-align:center;line-height:1.5}
-.abline{display:inline-flex!important;flex-direction:row!important;align-items:center;gap:2px;vertical-align:middle}.abline svg{flex:none}`;
-function abCss(){if(!document.getElementById('abCss')){const st=document.createElement('style');st.id='abCss';st.textContent=AB_CSS;document.head.appendChild(st);}}
-/* little slot icons for the player card */
-function abMini(p){abCss();if(!ABP[p.pos])return'';const by={};abLoad(p).forEach(e=>by[AB_BY[e[0]].s]=e);
- return`<span class="abline">${AB_SL.map(s=>abIcon(s,by[s]?by[s][1]:null,11)).join('')}</span>`;}
-function abHTML(p){abCss();const mine=p.team===L.user,A_=ARCH[p.pos]||[],ai=archOf(p),best=archBest(p),pool=ABP[p.pos]||[],l=abLoad(p),bud=abBudget(p),used=abUsed(l),el=abElite(p),mx=el?3:2;
- const cards=A_.map((a,i)=>`<div class="abc ${i===ai?'on':''} ${mine?'mine':''}" ${mine?`data-a="abArch" data-i="${i}"`:''}>${i===best?'<span class="bst">BEST FIT</span>':''}<span class="n">${a[0]}</span><span class="o" style="color:${ovrTier(ovrV(archOvr(p,i)))[0]}">${ovrV(archOvr(p,i))}</span><span class="t">${a[4]}</span></div>`).join('');
- const fc=AB_FC[ABU.f];
- const row=(a,t)=>{const eq=t!=null;let pips='';for(let i=0;i<=mx;i++)pips+=`<i style="${eq&&i<=t?'background:'+AB_TC[i]:''}"></i>`;
-  const nx=eq?(t<mx&&used+1<=bud?'TAP: UPGRADE TO '+AB_TIER[t+1]:'TAP: REMOVE'):'';
-  return`<div class="abo ${eq?'on':''} ${eq&&t===3?'el':''} ${mine?'mine':''}" style="--tc:${eq?AB_TC[t]:'#4a5890'}" ${mine?`data-a="abPick" data-n="${esc(a.n)}"`:''}>${abIcon(a.s,eq?t:null,16)}<span class="tx"><span class="nm" style="${eq?'color:'+AB_TC[t]:''}">${a.n}</span><span class="ds">${a.d}</span>${eq?`<span class="pips">${pips}</span>`:''}${eq&&mine?`<span class="tr">${nx}</span>`:''}</span></div>`;};
- const slot=s=>{const on=l.find(e=>AB_BY[e[0]].s===s),all=pool.filter(a=>a.s===s),ls=all.filter(a=>(!on||a.n!==on[0])&&(!fc||fc.includes(a.c)));
-  return`<div class="abs"><div class="h"><span>${AB_SLOT[s]}</span>${on?`<span style="color:${AB_TC[on[1]]}">${AB_TIER[on[1]]}</span>`:'<span>EMPTY</span>'}</div>
-   <div class="eq">${on?row(AB_BY[on[0]],on[1]):'<div class="abhelp" style="padding-top:14px">PICK ONE BELOW</div>'}</div>
-   <div class="h"><span>${all.length} OPTIONS</span></div><div class="ls">${ls.map(a=>row(a,null)).join('')||'<div class="abhelp">NONE IN THIS FILTER</div>'}</div></div>`;};
- let pts='';for(let i=0;i<bud;i++)pts+=`<b class="${i<used?'u':''}"></b>`;
- return`<div class="mp abm">${ttl(esc(pname(p).toUpperCase())+' · '+p.pos,true)}
- <div class="abarch" style="grid-template-columns:repeat(${A_.length},minmax(0,1fr))">${cards}</div>
- <div class="abpts"><span>SKILL POINTS</span><span class="abbar">${pts}</span><span style="color:#5ef08a">${bud-used} LEFT</span></div>
- <div class="abfl">${AB_FILT.map(([k,n])=>`<span class="chip ${ABU.f===k?'on':''}" data-a="abFilt" data-v="${k}">${n}</span>`).join('')}<span style="flex:1"></span><span class="abhelp">${pool.length} ABILITIES FOR ${p.pos}</span></div>
- <div class="abslots">${AB_SL.map(slot).join('')}</div>
- <div class="abhelp"><span style="color:${AB_TC[0]}">BRONZE 1</span> · <span style="color:${AB_TC[1]}">SILVER 2</span> · <span style="color:${AB_TC[2]}">GOLD 3</span> · <span style="color:${AB_TC[3]}">ELITE 4 PTS</span> · ONE PER SLOT${el?'':' · <span style="color:'+AB_TC[3]+'">ELITE UNLOCKS AT 80 OVR OR STAR DEV</span>'}<br>SITUATIONAL ABILITIES ONLY WORK IN THEIR MOMENT BUT HIT HARDER · BETTER PLAYERS EARN MORE POINTS</div>
- <div class="row" style="gap:8px">${mine?'<button class="bt" data-a="abReset">AUTO</button>':''}<button class="bt y" data-a="abClose">DONE</button></div></div>`;}
-ACT.abOpen=()=>{const p=P(UI.sub.id);if(!p||!ABP[p.pos])return;modal(abHTML(p));};
-ACT.abClose=()=>{UI.modal=null;render();};
-ACT.abFilt=d=>{ABU.f=d.v;const p=P(UI.sub.id);if(p)modal(abHTML(p));};
-const abSave=p=>{save();try{if(L.online&&typeof olDirty==='function')olDirty();}catch(e){}sfx('tick');modal(abHTML(p));};
-ACT.abArch=d=>{const p=P(UI.sub.id);if(!p||p.team!==L.user)return;p.arch=+d.i;abSave(p);};
-ACT.abReset=()=>{const p=P(UI.sub.id);if(!p||p.team!==L.user)return;delete p.ab;delete p.arch;abSave(p);};
+const ABU={f:'all',slot:'C'};
+/* tier pips drawn like the overall bars: little blocks with a dark bottom edge */
+const abPips=(t,mx)=>{let o='';for(let i=0;i<=mx;i++)o+=`<i style="display:block;width:6px;height:5px;background:${t!=null&&i<=t?AB_TC[i]:'rgba(255,255,255,.15)'};${t!=null&&i<=t?'box-shadow:inset 0 -1px 0 '+AB_TD[i]:''}"></i>`;return`<span style="display:inline-flex;gap:1px">${o}</span>`;};
+function abMini(p){if(!ABP[p.pos])return'';const by={};abLoad(p).forEach(e=>by[AB_BY[e[0]].s]=e);
+ return`<span style="display:inline-flex;flex-direction:row;gap:1px;vertical-align:middle">${AB_SL.map(s=>abIcon(s,by[s]?by[s][1]:null,9)).join('')}</span>`;}
+SCR.abil=()=>{
+ const p=P(UI.sub.id);if(!p||!ABP[p.pos])return SCR.roster();
+ const mine=p.team===L.user,A_=ARCH[p.pos]||[],ai=archOf(p),best=archBest(p),pool=ABP[p.pos],l=abLoad(p),bud=abBudget(p),used=abUsed(l),el=abElite(p),mx=el?3:2;
+ if(!AB_SLOT[ABU.slot])ABU.slot='C';const sl=ABU.slot,fc=AB_FC[ABU.f],on=l.find(e=>AB_BY[e[0]].s===sl);
+ const arch=A_.map((a,i)=>{const o=ovrV(archOvr(p,i));return`<button class="bt ${i===ai?'y':''}" style="display:flex;align-items:center;max-width:none;width:100%;padding:5px 6px 4px;gap:4px" ${mine?`data-a="abArch" data-i="${i}"`:'disabled'}>${i===best?'<span style="position:absolute;top:-6px;right:3px;background:#ffd84a;color:#000;font-size:5px;padding:1px 3px;text-shadow:none;border:1px solid #000">BEST</span>':''}<span style="flex:1;text-align:left">${a[0]}</span><span style="color:${i===ai?'#fff':ovrTier(o)[0]}">${o}</span></button>`;}).join('');
+ let pts='';for(let i=0;i<bud;i++)pts+=`<i style="display:block;flex:1;height:5px;background:${i<used?'#5ef08a':'rgba(255,255,255,.15)'};${i<used?'box-shadow:inset 0 -1px 0 #14703a':''}"></i>`;
+ const slots=AB_SL.map(s=>{const e=l.find(x=>AB_BY[x[0]].s===s);
+  return`<button class="bt ${s===sl?'y':''}" style="display:flex;align-items:center;gap:5px;max-width:none;width:100%;padding:5px 5px 4px;text-align:left" data-a="abSlot" data-v="${s}">${abIcon(s,e?e[1]:null,16)}<span style="display:flex;flex-direction:column;gap:3px;min-width:0;flex:1"><span style="font-size:5px;opacity:.8">${AB_SLOT[s]}</span><span style="font-size:7px;white-space:nowrap;overflow:hidden">${e?e[0]:'EMPTY'}</span>${e?abPips(e[1],mx):''}</span></button>`;}).join('');
+ const list=pool.filter(a=>a.s===sl&&(!on||a.n!==on[0])&&(!fc||fc.includes(a.c)));
+ const row=a=>`<button class="bt" style="display:flex;align-items:center;gap:6px;max-width:none;width:100%;padding:5px 6px 4px;text-align:left;flex:none" ${mine?`data-a="abPick" data-n="${esc(a.n)}"`:'disabled'}>${abIcon(a.s,null,14)}<span style="display:flex;flex-direction:column;gap:3px;min-width:0"><span class="s7">${a.n}</span><span class="dim" style="white-space:normal;line-height:1.4">${a.d}</span></span></button>`;
+ const cur=on?AB_BY[on[0]]:null,canUp=on&&on[1]<mx&&used+1<=bud;
+ return`<div class="screen">
+ <div class="row">${coinBox()}<div class="grow">${ttl('ABILITIES - '+esc(fullname(p).toUpperCase()),true)}</div><div style="width:32px"></div></div>
+ <div class="row grow stretch" style="gap:8px;margin-top:6px;min-height:0">
+  <div class="box col" style="width:150px;flex:none;gap:5px;padding:12px 8px 8px;min-height:0"><span class="lbl">ARCHETYPE</span>
+   ${arch}<div class="dim" style="line-height:1.5;text-align:center">${A_[ai]?A_[ai][4]:''}</div><div class="sp"></div>
+   <div class="row s7" style="justify-content:space-between"><span>SKILL PTS</span><span style="color:#5ef08a">${bud-used}/${bud}</span></div><div style="display:flex;gap:2px">${pts}</div>
+  </div>
+  <div class="box col" style="width:150px;flex:none;gap:5px;padding:12px 8px 8px;min-height:0"><span class="lbl">LOADOUT</span>${slots}<div class="sp"></div>
+   <div class="dim" style="line-height:1.6;text-align:center"><div style="white-space:nowrap"><span style="color:${AB_TC[0]}">1</span> · <span style="color:${AB_TC[1]}">2</span> · <span style="color:${AB_TC[2]}">3</span> · <span style="color:${AB_TC[3]}">4</span> PTS</div>${el?'':'<div>ELITE: 80 OVR OR STAR DEV</div>'}</div></div>
+  <div class="box col" style="flex:1;gap:5px;padding:12px 8px 8px;min-height:0;min-width:0"><span class="lbl">${AB_SLOT[sl]} · ${pool.filter(a=>a.s===sl).length}</span>
+   ${cur?`<div class="row" style="gap:6px;align-items:center;flex:none;padding-bottom:5px;border-bottom:2px solid rgba(255,255,255,.25)">${abIcon(sl,on[1],18)}<div class="col" style="gap:3px;flex:1;min-width:0"><span class="s7" style="color:${AB_TC[on[1]]};white-space:nowrap">${cur.n}</span><span class="dim" style="color:${AB_TC[on[1]]}">${AB_TIER[on[1]]}</span><span class="dim" style="line-height:1.4">${cur.d}</span>${abPips(on[1],mx)}</div>
+    ${mine?`<div class="col" style="gap:4px;flex:none"><button class="bt" style="padding:4px 6px 3px" data-a="abUp" ${canUp?'':'disabled'}>UPGRADE</button><button class="bt" style="padding:4px 6px 3px" data-a="abRm">REMOVE</button></div>`:''}</div>`:''}
+   <div class="row" style="gap:3px;flex-wrap:wrap;flex:none">${AB_FILT.map(([k,n])=>`<span class="chip ${ABU.f===k?'on':''}" data-a="abFilt" data-v="${k}">${n}</span>`).join('')}</div>
+   <div class="scroll col" style="gap:5px;flex:1;padding:2px 2px 4px">${list.map(row).join('')||'<div class="dim" style="text-align:center;padding-top:10px">NONE IN THIS FILTER</div>'}</div>
+  </div>
+ </div>
+ <div class="row" style="gap:8px;flex:none;margin-top:6px;align-items:flex-end"><button class="bt ico" data-a="abBack">${ICON.back}</button><div class="sp"></div>${mine?'<button class="bt" data-a="abReset">AUTO</button>':''}</div></div>`;
+};
+ACT.abOpen=()=>{const p=P(UI.sub.id);if(!p||!ABP[p.pos])return;go('abil',{id:p.id,pb:Object.assign({},UI.sub)});};
+ACT.abBack=()=>go('player',UI.sub.pb||{id:UI.sub.id});
+ACT.abSlot=d=>{ABU.slot=d.v;render();};
+ACT.abFilt=d=>{ABU.f=d.v;render();};
+const abSave=()=>{save();try{if(L.online&&typeof olDirty==='function')olDirty();}catch(e){}sfx('tick');render();};
+ACT.abArch=d=>{const p=P(UI.sub.id);if(!p||p.team!==L.user)return;p.arch=+d.i;abSave();};
+ACT.abReset=()=>{const p=P(UI.sub.id);if(!p||p.team!==L.user)return;delete p.ab;delete p.arch;abSave();};
+ACT.abUp=()=>{const p=P(UI.sub.id);if(!p||p.team!==L.user)return;const l=abLoad(p).map(e=>e.slice()),e=l.find(x=>AB_BY[x[0]].s===ABU.slot);if(!e)return;
+ if(e[1]>=(abElite(p)?3:2))return;if(abUsed(l)+1>abBudget(p))return toast('NOT ENOUGH SKILL POINTS');e[1]++;p.ab=l;abSave();};
+ACT.abRm=()=>{const p=P(UI.sub.id);if(!p||p.team!==L.user)return;p.ab=abLoad(p).filter(x=>AB_BY[x[0]].s!==ABU.slot);abSave();};
 ACT.abPick=d=>{const p=P(UI.sub.id);if(!p||p.team!==L.user)return;const a=AB_BY[d.n];if(!a||!a.pos.includes(p.pos))return;
- let l=abLoad(p).map(e=>e.slice());const bud=abBudget(p),mx=abElite(p)?3:2,cur=l.find(e=>e[0]===a.n);
- if(cur){if(cur[1]<mx&&abUsed(l)+1<=bud)cur[1]++;else l=l.filter(e=>e!==cur);}
- else{l=l.filter(e=>AB_BY[e[0]].s!==a.s);if(abUsed(l)+1>bud)return toast('NOT ENOUGH SKILL POINTS');l.push([a.n,0]);}
- p.ab=l;abSave(p);};
+ let l=abLoad(p).map(e=>e.slice()).filter(e=>AB_BY[e[0]].s!==a.s);if(abUsed(l)+1>abBudget(p))return toast('NOT ENOUGH SKILL POINTS');l.push([a.n,0]);p.ab=l;abSave();};
 ACT.pc=d=>{const back=UI.scr==='player'?UI.sub.back:UI.scr,bs=UI.scr==='player'?UI.sub.bs:Object.assign({},UI.sub);UI.modal=null;go('player',{id:+d.id,back,bs});};
 ACT.pBack=()=>go(UI.sub.back||'roster',UI.sub.bs||{});
 ACT.pnav=d=>{const p=P(UI.sub.id),l=plist(p.team>=0?p.team:L.user),i=l.indexOf(p);if(i<0||!l.length)return;UI.sub.id=l[(i+ +d.d+l.length)%l.length].id;render();};
